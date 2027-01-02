@@ -3,12 +3,14 @@
  * through the doors, a crowd nobody can kill, or a room with nobody. The dark room, the duel and the wounded reuse what
  * Act 1 and the wounded already do. Host/solo decides. Pure headless TypeScript.
  */
+import { crowdFor } from '../core/config';
 import { getWorldCampaignContext } from '../core/rpg/campaignAndContracts';
 import type { EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import type { EncounterZoneEntityIR, SectorGateEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { ARENA_BOSS_MAP } from '../data/arenaBosses';
 import { getBossConfig } from '../data/bosses';
+import { isDescentRoom } from '../data/descent';
 import { dressInterludeRoom, hasLitSquare, LIT_SQUARE_WAVES } from './interludeRules';
 import { CLIMAX_LINES, CLIMAX_RULES as RULES, FIXED_CLIMAXES, MID_BOSS_HP_SHARE, MID_BOSS_STORY, type MidBossId, type RoomClimaxKind } from '../data/roomClimax';
 import { createEnemy } from '../entities/Enemy';
@@ -16,6 +18,8 @@ import { ACT_SQUADS_BY_REGION } from '../data/actSquads';
 import { tickBossTrace } from './bossTrace';
 import { findPlannedClimax, isArenaBossId, type PlannedClimax } from './climaxPlan';
 import { raiseFromTheFloor } from './corpseRising';
+import { DEPOSITO_ZONE } from '../data/deposito';
+import { closeDeposito, isDepositoPending, startDeposito } from './depositoBattle';
 import { spawnDuelists } from './duelRoom';
 import { ENCOUNTER_COMPOSITION_MAP } from './encounterDirector';
 import { spawnArenaBoss } from './enemyAI/arenaBossAI';
@@ -61,6 +65,7 @@ export const midBossName = (id: MidBossId): string => (isArenaBossId(id) ? ARENA
 /** A room that is dark or a duel has to be so before anybody walks in. */
 export function dressClimaxRoom(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
   dressInterludeRoom(world, sector.id, state);
+  if (isDescentRoom(sector.id)) world.room.lightKind = 'penumbra';
   for (const z of sector.encounterZones) {
     if (state.clearedZoneIds.includes(z.zoneId)) continue;
     const kind = getZoneClimax(world, state, z.zoneId)?.kind;
@@ -153,10 +158,10 @@ export function startZoneClimax(world: World, sector: WorldSectorIR, state: Worl
   if (state.regionId === 'bastionAct1') return false;
   if (climax.kind === 'stalk') return spawnStalkers(world);
   if (climax.kind === 'duel') return spawnDuelists(world);
+  if (zone.zoneId === DEPOSITO_ZONE && startDeposito(world)) return true;
   if (climax.kind === 'rescue') say(world, CLIMAX_LINES.rescue);
   if (climax.kind !== 'siege' && climax.kind !== 'flight' && climax.kind !== 'quiet') return false;
 
-  const extra = world.playerCount - 1;
   const rt: ClimaxRuntime = { zoneId: zone.zoneId, kind: climax.kind, clock: 0, nextIn: 0, waves: [], knocks: 0, pool: climax.kind === 'siege' ? siegePool(state.regionId, zone, world) : CROWD };
   world.enemies = [];
   runtimes.set(world, rt);
@@ -164,17 +169,17 @@ export function startZoneClimax(world: World, sector: WorldSectorIR, state: Worl
   Object.assign(world.encounter, { totalWaves: 1, wavesSpawned: 1 });
   if (climax.kind === 'siege') {
     const written = FIXED_CLIMAXES.get(zone.zoneId);
-    const [first, ...rest] = (hasLitSquare(state, zone.zoneId) ? LIT_SQUARE_WAVES : written?.waves ?? RULES.siege.waves).map((n) => n + extra * RULES.siege.perExtraPlayer);
+    const [first, ...rest] = (hasLitSquare(state, zone.zoneId) ? LIT_SQUARE_WAVES : written?.waves ?? RULES.siege.waves).map((n) => crowdFor(n, world.playerCount));
     rt.waves = rest;
     rt.nextIn = RULES.siege.everySec;
     say(world, written?.line ?? CLIMAX_LINES.siege);
     sendThroughDoors(world, sector, state, rt, first);
   } else if (climax.kind === 'flight') {
     const { pool, group, first, graceSec } = RULES.flight;
-    rt.waves = Array.from({ length: Math.ceil(pool / group) }, () => group + extra);
+    rt.waves = Array.from({ length: Math.ceil(pool / group) }, () => crowdFor(group, world.playerCount));
     rt.nextIn = graceSec;
     say(world, CLIMAX_LINES.flight);
-    sendCrowd(world, sector, state, world.room.enemySpawns, first);
+    sendCrowd(world, sector, state, world.room.enemySpawns, crowdFor(first, world.playerCount));
   } else if (climax.boss !== 'marga_soler') say(world, CLIMAX_LINES.quiet[0]);
   return true;
 }
@@ -188,6 +193,7 @@ const active = (world: World, state: WorldRegionRuntimeState): ClimaxRuntime | n
 
 /** People still to come, or a room that has not finished being empty. */
 export function isClimaxPending(world: World, state: WorldRegionRuntimeState): boolean {
+  if (state.activeEncounterZoneId === DEPOSITO_ZONE && isDepositoPending(world)) return true;
   const rt = active(world, state);
   if (!rt) return false;
   return rt.kind === 'quiet' ? rt.clock < RULES.quiet.holdSec : rt.waves.length > 0;
@@ -265,6 +271,7 @@ export function escapeFlight(world: World, state: WorldRegionRuntimeState): void
 /** What is said over the boss that has just fallen. */
 export function closeZoneClimax(world: World, state: WorldRegionRuntimeState, zoneId: string): MidBossId | null {
   runtimes.delete(world);
+  if (zoneId === DEPOSITO_ZONE) closeDeposito(world);
   const boss = getZoneMidBoss(world, state, zoneId);
   if (!boss) return null;
   world.room.isBossRoom = false;

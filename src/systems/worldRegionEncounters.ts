@@ -7,6 +7,7 @@
  *   solo Act 1 casts (`truceSystem`, `stalkRoom`, `duelRoom`, `act1RoomsSystem`, `squadAllySystem`).
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
+import { crowdFor } from '../core/config';
 import type { EnemyArchetype, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
 import { injectActOddity } from './enemyAI/oddArchetypesAI';
@@ -48,6 +49,7 @@ import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 import { isActFinaleZone, spawnActFinaleBoss } from './regionActBoss';
 import { closeZoneClimax, getZoneClimax, midBossName, startZoneClimax } from './roomClimax';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
+import { returnEchoToRoom } from './fallenEchoSystem';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import {
   BASTION_REGION_ID,
@@ -165,7 +167,9 @@ export function triggerRegionEncounterZone(
   const wholeRoom = isWholeRoomZone(world, state.regionId, sector, zone);
   world.room.enemySpawns = wholeRoom ? collectRoomFightSpawns(world, sector, state) : collectWalkableZoneSpawns(sector, state, zone);
   spawnZoneSquad(world, sector, state, zone);
-  if (wholeRoom && state.activeEncounterZoneId === zone.zoneId) settleRoomFight(world, sector, state);
+  if (!wholeRoom || state.activeEncounterZoneId !== zone.zoneId) return;
+  settleRoomFight(world, sector, state);
+  returnEchoToRoom(world, sector, state, zone);
 }
 
 function spawnZoneSquad(
@@ -219,9 +223,9 @@ function spawnZoneSquad(
     : null;
   const baseBudgetUnits = Math.max(
     4,
-    Math.round((zone.budget / 2.2) * (ownerProfile?.unitCountMultiplier ?? 1) + (world.playerCount - 1) * 2),
+    Math.round((zone.budget / 2.2) * (ownerProfile?.unitCountMultiplier ?? 1)),
   );
-  const desiredTotal =
+  const aloneTotal =
     bastionKind === 'marea'
       ? Math.max(30, baseBudgetUnits)
       : bastionKind === 'horda_media'
@@ -233,6 +237,7 @@ function spawnZoneSquad(
             : bastionKind === 'escuadra'
               ? Math.max(5, Math.min(9, baseBudgetUnits))
               : baseBudgetUnits;
+  const desiredTotal = crowdFor(aloneTotal, world.playerCount);
 
   const wavePlan = buildEncounterWavePlan(bastionKind ?? 'escuadra', desiredTotal, MAX_SIMULTANEOUS_REGION_ENEMIES);
   const firstWaveSize = wavePlan.waveSizes[0] ?? Math.min(desiredTotal, MAX_SIMULTANEOUS_REGION_ENEMIES);

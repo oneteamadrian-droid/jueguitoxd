@@ -9,23 +9,16 @@ import { HOME_SCENES, LISTENING_SCENES, LISTENING_WRONG, POSITION_HELD } from '.
 import { ROOM_TRAILS } from '../../data/roomTrails';
 import { addReserveAmmo } from '../ammo';
 import { restedRoomMark } from '../infectionState';
-import { getPlayerMedkitState, refillPlayerMedkits } from '../medkitSystem';
 import { raiseRiftPressure } from '../riftPressure';
 import { planRoutePiece, planTrailSpot, trailMark } from '../roomTrail';
+import { giveCures, hasCure, spendCure } from './cures';
 import type { StoryBeat, StoryBeatContext } from './storyBeatTypes';
 import { isStoryTalking, type StoryLine } from './storyLinePlayer';
+import { VOICE_BEATS } from './voiceBeats';
 
 const say = (lines: readonly string[]): readonly StoryLine[] => lines.map((text) => ({ speaker: 'narrator', text }));
 const mark = (world: World, id: string): void => addRegionMark(world.runtime.worldRegion, id);
 const marked = ({ world }: StoryBeatContext, id: string): boolean => hasRegionMark(world.runtime.worldRegion, id);
-const giveCures = (world: World): void => world.livingPlayers().forEach((p) => refillPlayerMedkits(world, p, 1, 'supply_cache'));
-
-/** Of the whole squad, whoever has most gives one. */
-function spendCure(world: World): void {
-  const [giver] = [...world.livingPlayers()].map((p) => getPlayerMedkitState(world, p)).sort((a, b) => b.charges - a.charges);
-  if (giver && giver.charges > 0) giver.charges -= 1;
-}
-const hasCure = (world: World): boolean => world.livingPlayers().some((p) => getPlayerMedkitState(world, p).charges > 0);
 
 const trails = ROOM_TRAILS.flatMap((trail): StoryBeat[] => [
   ...trail.scenes.map((scene, i): StoryBeat => ({
@@ -34,7 +27,7 @@ const trails = ROOM_TRAILS.flatMap((trail): StoryBeat[] => [
     collect: { label: scene.label, run: (world) => { mark(world, trailMark(trail, i)); return say(scene.lines); } },
   })),
   {
-    id: trailMark(trail, 3), sectorId: trail.last.sectorId, at: { exact: (s) => planTrailSpot(trail.regionId, s) },
+    id: trailMark(trail, 3), answeredBy: 'anyone', sectorId: trail.last.sectorId, at: { exact: (s) => planTrailSpot(trail.regionId, s) },
     ready: (ctx) => ctx.sectorCalm, done: (ctx) => marked(ctx, trailMark(trail, 3)),
     knock: {
       label: trail.last.label,
@@ -119,4 +112,4 @@ const listenings = LISTENING_SCENES.flatMap((scene): StoryBeat[] => {
   ];
 });
 
-export const ROOM_BEATS: readonly StoryBeat[] = [...trails, ...positions, ...homes, ...listenings];
+export const ROOM_BEATS: readonly StoryBeat[] = [...trails, ...positions, ...homes, ...listenings, ...VOICE_BEATS];

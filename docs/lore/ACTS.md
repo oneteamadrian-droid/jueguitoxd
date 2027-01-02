@@ -362,7 +362,11 @@ Desde la fase 3 no hay música. Pregunta, espera y ataca. Kael abre canal en cad
 
 **La última orden** (`act4.kael.unheard`, si están relevados). Kael se quita el auricular y lo deja sobre el poste. **[R]**: «Se acabó. Pueden descansar.» Nadie responde. La lluvia sigue; ya no suena sobre cascos. **Si Kael no puede hacerlo** (no reconociste a Ada, o los alistaste), das tú el relevo grabando los nueve nombres.
 
-**Anhel.** Si los relevaste, no vuelve a encender el farol: «Podemos recordar sin verlos.»
+**Anhel.** Si los relevaste, no vuelve a encender el farol: «Podemos recordar sin verlos.» Si los alistaste o les mentiste, alguien tiene que decir sus nombres, y se pone él en el hueco del sargento con el farol en alto. Ocho nombres, y los muertos del cráter van hacia la luz. Si aguanta: «El doscientos doce lo dejo en blanco. Que se note que falta alguien» (`act4.anhel.heard`). Si nadie lo cubre, si te vas o si se lo pides, se queda: «Doscientos doce, Anhel. Así no queda hueco.»
+
+**La torre.** En el último asalto del Depósito le dan a una pata de la torre con **Nadir** arriba. «Si bajo, que sea porque me relevan.» Baja si alguien la releva al pie o si la sala se gana a tiempo (`act4.nadir.relieved`). Si no, cae con ella.
+
+**Quien cae** queda en `fallenAllies` y se borra que se había unido: ningún acto lo da por vivo.
 
 ---
 

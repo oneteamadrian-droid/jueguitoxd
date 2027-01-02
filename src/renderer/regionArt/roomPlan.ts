@@ -121,7 +121,7 @@ export function planWallDecor(sector: WorldSectorIR, look: RoomLook): readonly P
     if (taken || c - last < (r === 0 ? 2 : 1) || hashUnitFloat(seed + 5, i) < 0.36) continue;
     last = c;
     const { decor } = materialsAt(sector, look, x, y - ts / 2);
-    out.push({ kind: decor[Math.floor(hashUnitFloat(seed + 6, i) * decor.length)], col: c, row: r });
+    if (decor.length > 0) out.push({ kind: decor[Math.floor(hashUnitFloat(seed + 6, i) * decor.length)], col: c, row: r });
   }
   return out;
 }

@@ -7,6 +7,7 @@ import {
 import type { EnemyEntity, PlayerEntity } from '../types';
 import type { World } from '../World';
 import { createPickup } from '../../entities/Pickup';
+import { getFurnaceWeaponMult } from '../../systems/furnace';
 import { getRoomGoldDropMultiplier } from '../../systems/encounterHooks';
 import { getRelicDamageMultiplier } from '../../systems/RelicSystem';
 import { getExpandedGoldKillBonus } from '../../systems/relicExpandedHooks';
@@ -92,7 +93,7 @@ export function applyStingerNeedleHit(
   enemy.stingerStacks = 0;
   enemy.stingerTimer = 0;
   const elementalBoost = 1 + (player.buildSnapshot?.elementalPotencyPct ?? player.rpgBonuses?.elementalPotencyPct ?? 0);
-  const blastDmg = Math.max(24, Math.round(player.stats.stingerDetonationDamage * elementalBoost));
+  const blastDmg = Math.max(24, Math.round(player.stats.stingerDetonationDamage * elementalBoost * getFurnaceWeaponMult(world)));
   const blastRadius = STINGER_WEAPON_BALANCE.detonationRadius;
 
   world.spawnShockwave(enemy.x, enemy.y, blastRadius, '#e879f9', 0.32);

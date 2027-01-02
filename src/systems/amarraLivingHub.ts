@@ -11,7 +11,7 @@ import {
   type Act1RouteSeeds,
 } from '../core/narrative/campaignRoutes';
 import type { NarrativeMemory } from '../core/narrative/narrativeMemory';
-import { hasStoryFact, matchesStoryFacts } from '../core/narrative/storyFacts';
+import { hasStoryFact, doesRestAllow, matchesStoryFacts } from '../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import type { World } from '../core/World';
@@ -28,7 +28,7 @@ import {
   type HubReactiveLine,
   type HubResidentId,
 } from '../data/hubNpcs';
-import type { SquadAllyId } from '../data/squadAllies';
+import type { FallenAllyId, SquadAllyId } from '../data/squadAllies';
 import { triggerSomaticFearBeat, type SomaticFearBeatKind } from './somaticFearSystem';
 
 export type AmarraQuarterState = 'default' | 'lit_laundry' | 'untouched_laundry';
@@ -84,11 +84,11 @@ export type AmarraMemorySlice = Pick<
 export type AmarraDialogueMemorySlice = Pick<
   NarrativeMemory,
   'facts' | 'fallenAllies' | 'act1GateSacrificedAllyId'
->;
+> & Partial<Pick<NarrativeMemory, 'restedNames'>>;
 
 export function isSquadAllyLostInMemory(
   memory: Pick<NarrativeMemory, 'fallenAllies' | 'act1GateSacrificedAllyId'>,
-  allyId: SquadAllyId,
+  allyId: FallenAllyId,
 ): boolean {
   return memory.fallenAllies.includes(allyId) || memory.act1GateSacrificedAllyId === allyId;
 }
@@ -234,6 +234,7 @@ export function selectReactiveHubLine(
     if (!matchesStoryFacts(memory, line.requiresFacts, line.forbidsFacts)) continue;
     if (line.requiresAllyAlive && isSquadAllyLostInMemory(memory, line.requiresAllyAlive)) continue;
     if (line.requiresAllyLost && !isSquadAllyLostInMemory(memory, line.requiresAllyLost)) continue;
+    if (!doesRestAllow(line, memory.restedNames)) continue;
     if (!best || line.priority > best.priority) best = line;
   }
   return best;

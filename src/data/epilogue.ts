@@ -6,7 +6,7 @@ import type { EndingLine } from './endings';
 
 export const PLATE_IDS = [
   'relief_sugar', 'relief_night', 'count_wall',
-  'ilsa_alive', 'ilsa_rested', 'ilsa_unrested', 'teo_alive', 'teo_rested', 'nadir', 'anhel', 'orin_rested', 'orin_delivered', 'kael_dry', 'kael_rain',
+  'ilsa_alive', 'ilsa_rested', 'ilsa_unrested', 'teo_alive', 'teo_rested', 'nadir', 'nadir_lost', 'anhel', 'anhel_lost', 'orin_rested', 'orin_delivered', 'kael_dry', 'kael_rain',
   'korvus_spoon', 'korvus_marks', 'vex_contract', 'seren_gone', 'veyra_cups', 'veyra_cord', 'nine', 'amarra_lamps', 'amarra_oil', 'amarra_dark', 'mara_six', 'mara_seven',
 ] as const;
 export type PlateId = (typeof PLATE_IDS)[number];
@@ -32,7 +32,9 @@ export const PLATES: Readonly<Record<PlateId, PlateDef>> = {
   teo_alive: plate('Teo', 'Se aceptan chistes. Se corrigen.'),
   teo_rested: plate('Teo'),
   nadir: plate('Nadir'),
+  nadir_lost: plate('Nadir'),
   anhel: plate('Hermano Anhel'),
+  anhel_lost: plate('Hermano Anhel'),
   orin_rested: plate('Orin'),
   orin_delivered: plate('Orin'),
   kael_dry: plate('Kael'),

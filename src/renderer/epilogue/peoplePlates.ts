@@ -6,6 +6,7 @@ import { mixHex } from '../figures/figureColor';
 import { getHubResidentFigure } from '../figures/hubResidents';
 import { MINER_FIGURE } from '../figures/minerFigure';
 import { DINING_CHAIR } from '../figures/props/endingProps';
+import { LEFT_LANTERN, TOWER_RUIN } from '../figures/props/lineProps';
 import { HOUSE, houseLook, MUG, type FIRST_PLATES } from './firstPlates';
 import {
   ANVIL, ARCHIVE_SHELF, BAR_STOOL, BLACKBOARD, BOAT_CRATE, CANTEEN, COLD_OVEN, CONTRACT_PAGE, CROOKED_SPOON,
@@ -181,6 +182,38 @@ export const PEOPLE_PLATES: Record<PeoplePlateId, PlatePainting> = {
       vignette(ctx, 0.72);
     },
     live: (ctx, clock) => glow(ctx, 351, 84, 84, PROP_GLOW_HEX.flame, 0.42 * flicker(clock)),
+  },
+
+  // The tower nobody has raised again. There is no lamp on it.
+  nadir_lost: {
+    still: (ctx) => {
+      wash(ctx, mixHex(NIGHT, COLD, 0.55), DAWN, 0, 268);
+      wash(ctx, SNOW, SNOW_SHADE, 262, PLATE_H);
+      shadow(ctx, 322, 306, 118);
+      put(ctx, TOWER_RUIN, null, 320, 308, { scale: 2.3 });
+      // The steps of whoever comes to relieve her, and stops.
+      for (let i = 0; i < 7; i++) shadow(ctx, 604 - i * 24, 344 - i * 3 + (i % 2) * 7, 6);
+      vignette(ctx, 0.76);
+    },
+  },
+
+  // His place in the crater: the lantern out, and the gap after eight stones.
+  anhel_lost: {
+    still: (ctx) => {
+      wash(ctx, NIGHT, mixHex(NIGHT, DAWN, 0.5), 0, 226);
+      wash(ctx, mixHex(TILE_HEX.cobble, FIGURE_HEX.hollow, 0.35), FIGURE_HEX.hollow, 220, PLATE_H);
+      grain(ctx, 'rust', 0, 226, PLATE_W, 130, 0.3);
+      for (let i = 0; i < 9; i++) {
+        if (i === 4) continue;
+        const x = 96 + i * 56;
+        shadow(ctx, x, 262, 18);
+        poly(ctx, mixHex(TILE_HEX.ashlar, FIGURE_HEX.ink, 0.25), [x - 13, 260, x - 11, 232, x - 4, 224, x + 7, 226, x + 12, 236, x + 13, 260]);
+      }
+      shadow(ctx, 320, 318, 34);
+      put(ctx, LEFT_LANTERN, null, 320, 318, { scale: 3 });
+      glow(ctx, 320, 190, 260, COLD, 0.3);
+      vignette(ctx, 0.78);
+    },
   },
 
   anhel: {

@@ -6,25 +6,19 @@ import { unlockGameplayAchievement } from '../platform/achievements';
 import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
-import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
-import { interactWithNearbyTacticalProp } from '../world/tacticalRoomProps';
-import { interactWithStoryRoom } from '../../systems/storyRoomSystem';
-import { interactWorldRegionInController } from './controllerWorldRegion';
-import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
+import { getSceneSnapshot } from '../narrative/sceneDirector';
+import { sayLeadOnly } from './guestActions';
+import { interactAs } from './interactions';
+import { isKnockHeldBack } from './controllerRadioComms';
+import { isBlockingSceneActive, isSceneActive, isStageFreezing, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { ODD_CUE } from '../oddTypes';
 import { emitHudNow, type ControllerState } from './controllerState';
 import {
   emitAlignedWorldShockwave,
-  triggerBossPhaseBreakSpectacle,
-  triggerEnemyKilledSpectacle,
-  triggerMeleeOrParrySpectacle,
-  triggerShotCameraChoreography,
-} from './controllerSpectacleBridge';
-import {
   enterBossIntro,
   haptic,
   hitstop,
@@ -34,23 +28,38 @@ import {
   syncSoundtrack,
   trauma,
   triggerBossKillAtmospherePulse,
+  triggerBossPhaseBreakSpectacle,
   triggerCombatHaptic,
+  triggerEnemyKilledSpectacle,
+  triggerMeleeOrParrySpectacle,
   triggerParryAtmospherePulse,
   triggerPeakMomentAtmospherePulse,
+  triggerShotCameraChoreography,
   triggerT3InterruptAtmospherePulse,
 } from './controllerAtmosphereBridge';
-import { isStoryInteractInReach } from '../../systems/story/storyBeatDriver';
 
 export { enterBossIntro, syncSoundtrack };
 
+function skipSceneOrSayWhose(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole === 'client') sayLeadOnly(ctrl, state, 'scene');
+  else skipCurrentScene(ctrl);
+}
+
+/** Inside a scene, a knock: whoever leads answers for everybody. */
+function answerStage(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole !== 'client') ctrl.knockRadio();
+  else if (getSceneSnapshot(ctrl.world).awaitingKnock) sayLeadOnly(ctrl, state, 'scene');
+}
+
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
-  const blockingScene = isBlockingSceneActive(ctrl.world);
+  const frozen = isStageFreezing(ctrl.world);
+  const blockingScene = isBlockingSceneActive(ctrl.world) || frozen;
   const connected = state.gamepad.poll(ctrl.input, {
-    interact: () => { if (!blockingScene) handleShortcut(ctrl, state, 'KeyE'); },
+    interact: () => { if (!blockingScene || frozen) handleShortcut(ctrl, state, 'KeyE'); },
     cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
-    togglePause: () => { if (isSceneActive(ctrl.world)) skipCurrentScene(ctrl); else ctrl.pause(); },
-    radioKnock: () => ctrl.knockRadio(),
+    togglePause: () => { if (isSceneActive(ctrl.world) || frozen) skipSceneOrSayWhose(ctrl, state); else ctrl.pause(); },
+    radioKnock: () => { if (frozen) answerStage(ctrl, state); else if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
   });
   if (connected && state.gamepad.isDriving) {
     globalInputDeviceTracker.reportActivity('gamepad', Date.now());
@@ -81,6 +90,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   });
 
   ctrl.bus.on('reyesShot', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playFlickShot()));
+  ctrl.bus.on('companionShot', ({ id, x }) => ctrl.audio.atWorldX(x, () => (id === 'nadir' ? ctrl.audio.playSniperShot() : ctrl.audio.playFlickShot())));
   ctrl.bus.on('truceShot', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playFlickShot()));
   ctrl.bus.on('reyesFell', ({ x }) => ctrl.audio.atWorldX(x, () => ctrl.audio.playSniperShot()));
 
@@ -125,8 +135,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     );
   });
 
-  ctrl.bus.on('lowMana', () => {
-    ctrl.audio.playLowMana();
+  ctrl.bus.on('lowMana', ({ slot }) => {
+    if (slot === ctrl.world.localSlot) ctrl.audio.playLowMana();
   });
 
   ctrl.bus.on('explosion', ({ kind, x, y }) => {
@@ -265,11 +275,12 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     syncSoundtrack(ctrl);
   });
 
-  ctrl.bus.on('relicAcquired', ({ rarity }) => {
-    ctrl.audio.playRelicPickup(rarity !== 'common');
+  ctrl.bus.on('relicAcquired', ({ rarity, slot }) => {
+    if (slot === ctrl.world.localSlot) ctrl.audio.playRelicPickup(rarity !== 'common');
   });
 
-  ctrl.bus.on('synergyActivated', () => {
+  ctrl.bus.on('synergyActivated', ({ slot }) => {
+    if (slot !== ctrl.world.localSlot) return;
     ctrl.audio.playSynergyActivated();
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
@@ -307,13 +318,18 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (fx.type === 'corpse_cut' || fx.type === 'levantado_fall') ctrl.audio.playCorpseCut();
       else if (fx.type === 'body_wound') ctrl.audio.playBodyWound(fx.value);
       else if (fx.type === 'boss_piece') ctrl.audio.playBossPiece(fx.value ?? 0);
+      else if (fx.type === 'tower_hit') ctrl.audio.playBossPiece(1);
+      else if (fx.type === 'tower_falls') ctrl.audio.playExplosion('explosive');
+      else if (fx.type === 'echo_warning') ctrl.audio.playEnemyAttack('sniper');
+      else if (fx.type === 'echo_light') ctrl.audio.playLampLever(fx.x);
+      else if (fx.type === 'lantern_out') ctrl.audio.playLampsDie();
       else if (fx.type === 'odd_cue') {
         if (fx.value === ODD_CUE.statue) ctrl.audio.playStatueSet();
         else if (fx.value === ODD_CUE.lifted) ctrl.audio.playStretcherLift();
         else if (fx.value === ODD_CUE.dinnerOver) ctrl.audio.playDinnerOver();
       }
     });
-    if (fx.type === 'boss_piece') {
+    if (fx.type === 'boss_piece' || fx.type === 'tower_hit' || fx.type === 'tower_falls') {
       ctrl.audio.triggerImpactDuck('heavy');
       hitstop(ctrl, FEEL.hitstop.explosionLight);
       trauma(ctrl, FEEL.shake.trauma.explosionHeavy);
@@ -358,10 +374,11 @@ function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, 
 export function handleShortcut(ctrl: GameController, state: ControllerState, code: string): void {
   const phase = ctrl.fsm.phase;
   if (phase === 'title') return; // `TitleOverlay` owns its keys.
-  if (isSceneActive(ctrl.world)) {
-    if (code === 'Escape') { skipCurrentScene(ctrl); return; }
-    if (isBlockingSceneActive(ctrl.world)) {
-      if (code === 'KeyT') ctrl.knockRadio();
+  const frozen = isStageFreezing(ctrl.world);
+  if (isSceneActive(ctrl.world) || frozen) {
+    if (code === 'Escape') { skipSceneOrSayWhose(ctrl, state); return; }
+    if (isBlockingSceneActive(ctrl.world) || frozen) {
+      if (code === 'KeyT' || (code === 'KeyE' && frozen)) answerStage(ctrl, state);
       else if (code === 'KeyN') ctrl.toggleMute();
       return;
     }
@@ -382,30 +399,9 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     if (code === 'Escape' || code === 'KeyP') {
       ctrl.pause();
     } else if (code === 'KeyE') {
-      const local = ctrl.world.getLocalPlayer();
-      if (isWaveringEchoInReach(ctrl.world, local) || isStoryInteractInReach(ctrl.world, local)) {
-        return; // Holding Interact here recognizes the echo (`echoWavering.ts`) or decides a scene.
-      } else if (ctrl.world.netRole === 'client') {
-        ctrl.net.sendAction({ type: 'interact' });
-      } else if (ctrl.world.isNearBonusAltar()) {
-        ctrl.openBonusAltar();
-      } else if (ctrl.world.isNearGashapon()) {
-        ctrl.spinGashapon();
-      } else if (ctrl.world.isNearChallengeObelisk()) {
-        ctrl.startChallengeWaves();
-      } else if (ctrl.world.isNearNpc()) {
-        ctrl.openRoomNpc();
-      } else if (ctrl.world.isNearWeaponDrop()) {
-        ctrl.interactWeaponDrop();
-      } else if (interactWithNearbyTacticalProp(ctrl.world)) {
-        emitHudNow(ctrl, state);
-      } else if (interactWithStoryRoom(ctrl.world)) {
-        emitHudNow(ctrl, state);
-      } else if (interactWorldRegionInController(ctrl, state)) {
-        return;
-      } else {
-        ctrl.openNarrativeEvent();
-      }
+      // Beside an echo or a mark of a scene, [E] is held instead: `interactAs` leaves it alone.
+      if (ctrl.world.netRole === 'client') ctrl.net.sendAction({ type: 'interact' });
+      else interactAs(ctrl, state, ctrl.world.localSlot);
     } else if (code === 'KeyF' && ctrl.world.room.isBonusRoom) {
       ctrl.transmuteCommonRelics();
     } else if (code === 'Digit1') {
@@ -415,7 +411,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     } else if (code === 'KeyV') {
       ctrl.handleDecisionAction({ kind: 'tactical_ping' });
     } else if (code === 'KeyT') {
-      ctrl.knockRadio();
+      if (!isKnockHeldBack(ctrl)) ctrl.knockRadio();
     } else if (code === 'KeyO') {
       requestGlance();
     }

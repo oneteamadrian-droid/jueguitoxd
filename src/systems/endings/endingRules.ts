@@ -46,8 +46,8 @@ export function listDiners(memory: EndingMemory): EndingPersonId[] {
   if (memory.activeRouteId === 'la_orilla') out.push('yhara', 'sahri', 'sahri');
   if (memory.activeRouteId === 'el_umbral') out.push('mara', 'name', 'name');
   if (has('act1.lia.finished') || has('act1.lia.rested')) out.push('lia');
-  if (has('act2.nadir.joined')) out.push('nadir');
-  if (has('act3.anhel.joined')) out.push('anhel');
+  if (has('act2.nadir.joined') || memory.fallenAllies.includes('nadir')) out.push('nadir');
+  if (has('act3.anhel.joined') || memory.fallenAllies.includes('anhel')) out.push('anhel');
   if (has('act4.leal.spared')) out.push('leal');
   if (has('act1.brun.saved')) out.push('brun');
   while (out.length < 8) out.push('name');

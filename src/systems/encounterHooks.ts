@@ -1,4 +1,4 @@
-import { getCoopScaling } from '../core/config';
+import { crowdFor } from '../core/config';
 import { resolveWorldDifficultyContext } from '../core/difficultyCurve';
 import type { EnemyArchetype, EnemyEntity, RoomMutatorId } from '../core/types';
 import type { World } from '../core/World';
@@ -172,10 +172,9 @@ export function onEnemyKilledEncounter(world: World, enemy: EnemyEntity): void {
 export function spawnAmbushSecondWave(world: World): void {
   const roomNumber = world.room.roomNumber;
   const waveRng = new SeededRng(`${world.seed}:ambush_wave2:${roomNumber}`);
-  const coop = getCoopScaling(world.playerCount);
   const count = Math.min(
     ENCOUNTER_CONSTANTS.maxRoomEnemiesCap - world.livingEnemyCount(),
-    Math.max(3, Math.round((3 + Math.floor(roomNumber * 0.85)) * 0.72) + coop.enemyCountBonus),
+    crowdFor(Math.max(3, Math.round((3 + Math.floor(roomNumber * 0.85)) * 0.72)), world.playerCount),
   );
   const pool: EnemyArchetype[] =
     roomNumber <= 2

@@ -20,6 +20,10 @@ import { ensureAct5StoryState } from './act5StorySystem';
 import { isCentinelaZone } from './bastionCentinelaZone';
 import { BASTION_REGION_ID } from './frontStateSystem';
 import { isActFinaleZone } from './regionActBoss';
+import { isDescentRoom } from '../data/descent';
+import { isDescentDoorHeld } from './descentState';
+import { isDepositoHoldingFire } from './depositoBattle';
+import { isFalseVoiceOn } from './falseVoice';
 import { isInterludeHoldingFire } from './interludeRules';
 import { isOnMovingWagon } from './regionWagon';
 import { getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
@@ -88,7 +92,7 @@ export function pickZoneToStart(
       state.nextFightDelaySec = Math.max(0, state.nextFightDelaySec! - dt);
       return null;
     }
-    if (isInterludeHoldingFire(state, roomFight.zoneId)) return null;
+    if (isInterludeHoldingFire(state, roomFight.zoneId) || isDepositoHoldingFire(world, roomFight.zoneId)) return null;
     return isStoryHoldingFire(world, roomFight.zoneId) && !alive.some((p) => isInside(p, roomFight)) ? null : roomFight;
   }
   return (
@@ -102,6 +106,7 @@ export function pickZoneToStart(
 export function areRegionDoorsHeld(world: World): boolean {
   const active = getActiveSectorLookup(world);
   if (!active) return false;
+  if (isDescentDoorHeld(world) || isFalseVoiceOn(world)) return true;
   const { sector, state } = active;
   if (world.netRole === 'client') {
     // The host decides. A client only paints it, from the enemies it can see.
@@ -220,7 +225,7 @@ const watches = new WeakMap<World, StrayWatch>();
 
 /** The doors need every enemy dead, so one that ends where nobody can walk comes back to the floor. */
 export function returnStrayEnemies(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, dt: number): void {
-  if (!state.activeEncounterZoneId) {
+  if (!state.activeEncounterZoneId && !isDescentRoom(sector.id)) {
     watches.delete(world);
     return;
   }

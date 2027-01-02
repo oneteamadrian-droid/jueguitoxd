@@ -1,69 +1,58 @@
 # AGENTS.md — Contrato de Ingeniería del Repositorio
 
-Estas pautas orientan a cualquier persona o agente que trabaje en `oneteamadrian-droid/jueguitoxd`. Distinguen las invariantes técnicas de las preferencias de trabajo: las primeras se cumplen; las segundas se aplican con criterio y sin fragmentar artificialmente el proyecto.
+Reglas técnicas y de flujo para cualquier persona o agente que trabaje en `oneteamadrian-droid/jueguitoxd` (agnóstico de herramienta o modelo). Distingue invariantes obligatorias (vigiladas por CI) de pautas de ingeniería.
 
-**Dirección del juego y redacción de órdenes:** [`.agents/skills/atem-echoes/SKILL.md`](.agents/skills/atem-echoes/SKILL.md). Léela solo al dirigir, diseñar o escribir órdenes; una orden cerrada solo necesita este archivo y los que nombre. Este archivo contiene solo las reglas técnicas.
+**Dirección creativa del juego:** [`.agents/skills/atem-echoes/SKILL.md`](.agents/skills/atem-echoes/SKILL.md). Cárgalo solo al diseñar mecánicas, arte, historia o decidir «qué sigue»; para tareas puramente técnicas basta este archivo y el código afectado.
 
-## 1. Fuente de verdad y alcance
+## 1. Fuente de verdad, alcance y optimización de cuota
 
-- El código, las pruebas, las configuraciones y el CI de la rama objetivo son la fuente de verdad sobre el comportamiento actual. La documentación describe ese estado, pero no lo reemplaza.
-- Antes de trabajar, comprueba la rama, el estado del árbol, el commit base y los cambios existentes. No sobrescribas trabajo ajeno ni asumas que un handoff o una auditoría histórica siguen vigentes.
-- Mantén el cambio dentro del alcance solicitado. Una tarea documental no autoriza cambios en lógica de juego, servidor, empaquetado o despliegue.
-- Quien dirige con la skill decide diseño, balance y arquitectura, y anota la decisión. Solo se consulta al dueño lo que contradiga `docs/design/DECISIONES.md`, borre partidas, cueste dinero o no se pueda deshacer. Un agente que ejecuta una orden cerrada no la rediseña: si encuentra un hueco, lo informa.
-- Busca antes de abrir un archivo y lee solo el tramo que necesites. De `ARCHITECTURE.md` y `scripts/feature-manifest.json`, lee únicamente las secciones o entradas que toque la tarea.
+- El código, los tests, las configuraciones y el CI de la rama objetivo mandan sobre cualquier documento.
+- Antes de editar, comprueba rama, estado del árbol y cambios existentes; no sobrescribas trabajo ajeno ni des por vigentes auditorías históricas.
+- Mantén el cambio enfocado al alcance pedido. No modifiques `server*.ts`, `electron/` o `.github/workflows/` salvo que la tarea lo requiera expresamente.
+- **Eficiencia de contexto y cuota:**
+  <!-- Evita quemar tokens leyendo archivos completos, cargando skills creativas en bugs técnicos o repitiendo verificaciones ya verdes -->
+  - Busca símbolos/rutas antes de abrir archivos y lee solo el tramo necesario. De `ARCHITECTURE.md` y `docs/`, lee únicamente la sección que toque.
+  - No cargues la skill de dirección creativa en tareas técnicas cerradas.
+  - No repitas comprobaciones que ya pasaron sobre el mismo código. Muestra solo fallos y un resumen breve.
+  - Si no puedes correr una verificación, indícalo explícitamente; nunca marques como verificado algo no ejecutado.
 
-## 2. Fronteras de arquitectura
+## 2. Fronteras de arquitectura (invariantes)
 
-- `src/ui/` presenta estado y emite acciones; no debe mutar directamente el estado interno de simulación. Las interacciones pasan por `GameController` y sus contratos.
-- La simulación de `src/core/`, `src/systems/`, `src/entities/` y `src/engine/` debe permanecer determinista y ejecutable sin DOM para permitir pruebas headless.
-- Los catálogos estáticos nuevos van en `src/data/`. Deben importar únicamente tipos de `src/core/types.ts` u otros módulos permitidos de `src/data/`; evita introducir dependencias de runtime hacia la simulación.
-- No modifiques `server*.ts`, `electron/` o `.github/workflows/` en una tarea limitada a frontend o documentación, salvo que el alcance lo autorice expresamente.
+- `src/ui/` presenta estado y emite acciones vía `GameController` y sus contratos; nunca muta directamente la simulación.
+- `src/core/`, `src/systems/`, `src/entities/` y `src/engine/` deben seguir siendo deterministas y ejecutables sin DOM (`SeededRng` / `RngStreamRegistry`, cero `Math.random()` en producción).
+  <!-- Previene desincronizaciones en co-op, repeticiones no reproducibles y tests headless inestables -->
+- `src/systems/` no importa estado cliente de UI/HUD (`screenClarity`, `src/ui/`). `npm run check:guards` lo vigila.
+- `src/data/` contiene catálogos y configuración estática pura: puede usar `import type`, pero nunca dependencias de runtime hacia `src/systems/`, `src/renderer/` o `src/ui/`.
+  <!-- Impide ciclos de importación y mantiene los catálogos reutilizables en tests y herramientas sin arrastrar simulación -->
 
-## 3. Modularidad y tamaño
+## 3. Modularidad y tamaño orientado a contexto
 
-- **Límite estricto:** los archivos de producción dentro de `src/` no pueden superar 500 líneas. `npm run check:guards` lo verifica.
-- **Objetivo orientativo:** alrededor de 400 líneas es una referencia para módulos nuevos o refactorizados, no una cuota ni una razón para dividir código cohesivo.
-- **Zona de atención:** desde 470 líneas, revisa si el módulo conserva una responsabilidad clara y si la nueva lógica merece un módulo separado. La guarda solo informa esta zona; no impone por sí misma un límite de crecimiento neto.
-- Extrae código cuando mejore la cohesión, las pruebas o la comprensión. No crees archivos diminutos ni capas adicionales solo para cumplir una cifra.
+<!-- El tope antiguo de 500 L fragmentó src/ en >925 archivos; 750 L (1000 L en src/data/) cabe en 1 ventana de lectura (~800 L) sin forzar microarchivos -->
+- **Aviso suave (`> 500` líneas):** revisa si el módulo conserva una responsabilidad clara. Nunca obliga por sí solo a dividir código cohesivo.
+- **Techo estricto (`check:guards`):** `750` líneas para archivos de producción en `src/` y `1000` líneas para catálogos estáticos en `src/data/` (`*.test.*` exentos).
+- Evita crear microarchivos (`< 80` líneas) o fachadas pasamanos solo para bajar el conteo de líneas; consolida cuando mejore cohesión, legibilidad o pruebas.
+- Mantén los docs de gobernanza y `ARCHITECTURE.md` por debajo de `20 KB` (límite de truncamiento en Antigravity: `24 KB`).
 
-## 4. Calidad, pruebas y Pull Requests
+## 4. Tipado y pruebas
 
-- Cada PR entrega algo que el jugador nota o elimina un fallo o límite concreto. Se permiten reescrituras y sustituir sistemas enteros. Los cambios grandes avanzan por partes jugables y con un punto claro al que volver.
-- Añade o ajusta pruebas cuando cambies comportamiento de simulación, combate, red, persistencia, seguridad, renderizado o flujos críticos de UI. Prueba invariantes observables, no cuotas artificiales de líneas o número de tests.
-- Antes de entregar, ejecuta `npm run typecheck`, `npm run check:guards` y las pruebas de lo tocado con `npx tsx --test <archivos>`. Muestra solo la salida de las pruebas que fallen y el resumen final. La suite completa, el build y el arranque del servidor los ejecuta el CI del PR: no los repitas en local.
-- Ejecuta `npm run verify` completo en local solo si cambian guardados, red o el núcleo de la simulación, o si el CI no está disponible.
-- El dueño juega el juego; no se hacen partidas completas por rutina. Si el cambio se ve en pantalla, quien dirige lo mira en capturas de antes y después. Si falla una comprobación, repite solo esa.
-- Trabaja en una rama dedicada y abre un PR hacia `main`. Nadie hace push directo a `main`. Quien dirige la entrega la fusiona cuando cumple todas las puertas de [`docs/FLUJO.md`](docs/FLUJO.md); quien ejecuta una orden cerrada deja los cambios sin commit y no sube ni fusiona.
-- Un PR abierto por zona del juego. Borra en el mismo PR lo que sustituyes.
-- Todo contenido nuevo responde en su PR las cinco preguntas de docs/lore/CANON.md. Para escribir texto de juego, parte de docs/design/HISTORIA.md y docs/lore/BIBLE.md, que indica qué otro archivo leer.
-- Si no puedes ejecutar una comprobación, informa qué quedó sin ejecutar; nunca marques como verificado algo que no corriste.
+- TypeScript conserva `strict: true`.
+- Prohibido `as any`, `@ts-ignore` y `@ts-expect-error` en código de producción de `src/`. Los archivos `*.test.*` están exentos para facilitar mocks y pruebas de payloads malformados.
+- Añade o actualiza pruebas al cambiar simulación, combate, red, persistencia, seguridad, renderizado o flujos críticos de UI. Prueba invariantes y comportamiento observable (rangos, contratos, flujos), no cuotas artificiales ni igualdades frágiles de tuning.
+- **Verificación local eficiente:** ejecuta una sola vez `npm run typecheck`, `npm run check:guards` y las pruebas afectadas con `npx tsx --test <archivos>`. El CI del PR ejecuta la suite completa, el build y el smoke del servidor: no los repitas en local salvo que cambies guardados, red, núcleo de simulación o no haya CI (en cuyo caso ejecuta `npm run verify`). Usa `npm run soak` bajo demanda antes de hitos grandes.
 
-## 5. Tipado y determinismo
+## 5. Flujo de entrega, evolución y guardados
 
-- TypeScript debe conservar `strict: true`.
-- En `src/` no uses `as any`, `@ts-ignore` ni `@ts-expect-error`. Corrige el tipo o introduce un contrato explícito.
-- No uses `Math.random()` en `src/core/`, `src/systems/`, `src/entities/` ni `src/engine/`. Usa `SeededRng` y los streams de `RngStreamRegistry` que correspondan.
-- La guarda `npm run check:guards` comprueba también que las entradas de `scripts/feature-manifest.json` sigan apuntando a archivos, exports y llamadores de producción existentes. No elimines una entrada para ocultar una integración rota: actualiza el manifiesto cuando una feature se retire de verdad.
-- Registra toda feature y contenido nuevo en `scripts/feature-manifest.json`; los números de balance aprobados viven en `src/data/lockedBalanceNumbers.test.ts`.
+- Trabaja en una rama dedicada y abre un PR hacia `main` (nunca push directo a `main`).
+- Un PR está listo para fusionarse cuando: está al día con `main`, el CI está en verde, el diff completo fue revisado contra el objetivo y se borró el código sustituido en el mismo PR.
+- **Evolución de guardados:** conserva compatibilidad en cambios rutinarios; en hitos de limpieza o reforma arquitectónica se permiten cortes limpios versionados (*schema bump* con migración mínima o reinicio limpio documentado) para retirar sistemas legados sin arrastrar adaptadores eternos.
+  <!-- La regla antigua de retrocompatibilidad eterna impedía borrar sistemas sustituidos durante el desarrollo pre-lanzamiento -->
+- Consulta al dueño antes de ejecutar cambios que contradigan decisiones vigentes de `docs/design/DECISIONES.md`, impliquen costes/despliegue/claves o sean irreversibles.
 
-## 6. Dependencias y tooling
+## 6. Dependencias, higiene y zonas protegidas
 
-- Usa npm y `package-lock.json` como gestor y lockfile canónicos.
-- El entorno del proyecto requiere Node.js `>= 22.18`.
-- Se permiten dependencias nuevas si resuelven algo que el código actual no hace bien. El PR indica licencia, peso en el bundle y cómo volver atrás. Cambiar de motor o de renderer exige antes una prueba medida.
-- No introduzcas lockfiles alternativos ni cambies versiones sin una razón verificable.
-
-## 7. Higiene, secretos y zonas protegidas
-
-- La raíz de `public/` contiene iconos y recursos PWA protegidos. Consulta `.agents/rules/frozen-zones.md` antes de tocar esos archivos.
-- `public/assets/` es la ubicación habilitada para assets reales del juego: spritesheets, tilesets, normal maps, mapas LDtk y su manifiesto. No la uses como depósito de prototipos, volcados o temporales.
-- No subas artefactos generados como `dist/`, `dev-dist/`, `electron/dist/`, `electron/server.cjs` o `electron/release/`.
-- No incluyas secretos, claves, tokens ni archivos `.env` reales en commits. Usa `.env.example` para documentar variables no sensibles.
-- Los roles de color provienen de `src/data/visualPalette.ts` (`getPalette`); no hardcodees colores en código nuevo del renderer.
-
-## 8. Mantenimiento de documentación
-
-- Actualiza `ARCHITECTURE.md` cuando cambien las fronteras, los flujos o los backends. Verifica las rutas y nombres contra el código antes de afirmarlos.
-- Trata `docs/integration-ledger.md` como registro de auditoría: sus estados deben incluir procedencia y fecha/commit, y una propuesta de eliminación nunca equivale a autorización para borrar.
-- Mantén los comandos, versiones y rutas de `README.md` alineados con `package.json`, los scripts y CI.
-- Distingue hechos comprobados, decisiones vigentes, propuestas y cuestiones abiertas. Evita cifras volátiles en documentos que deban durar.
+- Gestor y lockfile canónicos: `npm` + `package-lock.json`; Node.js `>= 22.18`.
+- Se permiten dependencias nuevas si resuelven un problema real; indica motivo, licencia y peso en el PR.
+- Respeta [`.agents/rules/frozen-zones.md`](.agents/rules/frozen-zones.md) para los iconos PWA en la raíz de `public/`. Usa `public/assets/` solo para assets reales del pipeline.
+- No subas artefactos generados (`dist/`, `dev-dist/`, `electron/dist/`, `electron/server.cjs`, `electron/release/`) ni secretos/`.env` reales.
+- Usa roles de color de `src/data/visualPalette.ts` (`getPalette`) en código nuevo del renderer.
+- Mantén `ARCHITECTURE.md`, `README.md` y el resumen breve «Retomar aquí» de `docs/PROGRESS.md` alineados con el estado real cuando cambien fronteras o comandos.

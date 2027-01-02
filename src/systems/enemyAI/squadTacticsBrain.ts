@@ -19,6 +19,7 @@ import {
   hasClearLineOfSight,
   segmentIntersectsRect,
 } from './tacticalGeometry';
+import { sendSoldiersUnderRoof } from '../corrosiveRain';
 import { getRegionSolids } from '../regionSolids';
 import { squadAllyTargetFor } from '../squadAllyWounds';
 import { applyDefensiveOrilleroSpacing, isEnemySurrendered } from '../mareaMorale';
@@ -420,6 +421,7 @@ function evaluateSquadOrders(world: World, cache: SquadBrainState, dtHabit: numb
       applyDefensiveOrilleroSpacing(world, e, player, cache.orders[e.id], solids);
     }
   }
+  sendSoldiersUnderRoof(world, livingEnemies, cache.orders);
 }
 
 /** Updates cached room-level squad coordination on a deterministic interval (not every 60Hz tick). */

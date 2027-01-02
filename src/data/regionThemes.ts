@@ -63,6 +63,8 @@ export interface RoomLook extends RegionTheme {
   readonly breach?: Breach;
   /** Words painted on the north wall. */
   readonly sign?: string;
+  /** Optional rationale when non-civil rooms use domestic materials (wood/cobble/brick). */
+  readonly materialReason?: string;
 }
 
 const THEMES = {

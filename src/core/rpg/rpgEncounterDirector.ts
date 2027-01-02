@@ -15,14 +15,12 @@ import {
   type ExtendedEliteAffixId,
 } from '../../data/rpgEncounters';
 import { RPG_XP_REWARDS } from '../../data/rpgCore';
-import type { BiomeId, EnemyArchetype, EnemyEntity } from '../types';
+import type { BiomeId, EnemyEntity } from '../types';
 import type { World } from '../World';
 import { createEnemy } from '../../entities/Enemy';
 import { spawnStatusZoneCapped } from '../../systems/RelicSystem';
 import { findSafeArenaPosition } from '../world/worldGeometry';
-import { grantRpgXp, syncRpgBonusesToPlayer } from './rpgCharacter';
-import { grantWeaponMasteryXp } from './rpgBuilds';
-import { updateCachedRpgProfile } from './rpgPersistence';
+import { earn, earnAll } from './earnings';
 
 /** Deterministically picks a biome-aligned extended elite affix compatible with an optional primary affix. */
 export function rollExtendedEliteAffix(
@@ -260,44 +258,10 @@ export function onEnemyKilledRpgAndAffix(world: World, enemy: EnemyEntity): void
       : RPG_XP_REWARDS.masteryNormalKill;
 
   awardWorldRpgXp(world, xpAmount, enemy.isBoss ? 'Jefe' : enemy.isElite ? 'Élite' : undefined);
-  const mRes = grantWeaponMasteryXp(world.rpgProfile, world.player.activeWeapon, masteryXp, 1);
-  world.rpgProfile = updateCachedRpgProfile(mRes.profile);
-  if (mRes.rankedUp) {
-    world.spawnLocalFloatingText(
-      world.player.x,
-      world.player.y - 54,
-      `¡MAESTRÍA RANGO ${mRes.newRank}!`,
-      '#c9973e',
-      'callout',
-      1.15,
-    );
-  }
+  earn(world, world.player, { kind: 'mastery', weaponId: world.player.activeWeapon, xp: masteryXp });
 }
 
-/** Shared helper to award RPG XP anywhere in simulation (kills, secrets, events, challenges) with level-up banner. */
-export function awardWorldRpgXp(world: World, amount: number, sourceLabel?: string): { levelsGained: number } {
-  const res = grantRpgXp(world.rpgProfile, amount);
-  world.rpgProfile = updateCachedRpgProfile(res.profile);
-  if (res.levelsGained > 0) {
-    for (const p of world.players) {
-      syncRpgBonusesToPlayer(p, world.rpgProfile);
-    }
-    world.rpgLevelUpBanner = {
-      level: res.newLevel,
-      pointsGained: res.pointsGained,
-      timer: 4.5,
-    };
-    world.spawnShockwave(world.player.x, world.player.y, 130, '#fde047', 0.42);
-    world.spawnLocalFloatingText(
-      world.player.x,
-      world.player.y - 46,
-      `¡NIVEL ${res.newLevel}! +${res.pointsGained} PTS [TAB]`,
-      '#fde047',
-      'callout',
-      1.24,
-    );
-  } else if (sourceLabel && res.xpAdded > 0) {
-    world.spawnLocalFloatingText(world.player.x, world.player.y - 34, `+${res.xpAdded} XP (${sourceLabel})`, '#c9973e', 'reward', 0.9);
-  }
-  return { levelsGained: res.levelsGained };
+/** Experience for everybody, each one in their own save (kills, secrets, events, challenges). */
+export function awardWorldRpgXp(world: World, amount: number, label?: string): void {
+  earnAll(world, () => ({ kind: 'xp', amount, ...(label ? { label } : {}) }));
 }

@@ -1,19 +1,19 @@
 import type { GameController } from '../GameController';
+import { getWindowOf } from '../../systems/decisionWindows';
 import { updateEnemyAISystem } from '../../systems/EnemyAISystem';
 import { resolveMidRunDraftContext } from '../../systems/combatDoorRewards';
 import { updateProgressionSystem } from '../../systems/ProgressionSystem';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { clientFixedUpdate } from './controllerCoopClient';
 import { coopHostAfterTick, runHubSquadSystems, runSquadSystems } from './controllerCoopHost';
-import { isSoloFrozenByContextLoss, syncContextLossState } from './controllerContextLoss';
+import { isSoloFrozenByContextLoss, syncContextLossState } from './controllerRenderer';
 import { enterBossIntro, pollGamepad, syncSoundtrack } from './controllerFeedback';
-import { syncAdaptiveAudioScene } from './controllerAtmosphereBridge';
-import { syncLiveBossSpawnSpectacle } from './controllerSpectacleBridge';
+import { syncAdaptiveAudioScene, syncLiveBossSpawnSpectacle } from './controllerAtmosphereBridge';
 import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controllerModals';
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
-import { radioOnDefeat } from './controllerRadioComms';
-import { followAmarraVisitor } from './controllerAmarraBridge';
-import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
+import { radioOnDefeat, stepRadioDialInput, syncRadioStatic } from './controllerRadioComms';
+import { followAmarraVisitor } from './controllerHubActions';
+import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, playStageMusic, stepStagedCinematic, tickSceneForPhase } from './controllerScenes';
 import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { stepAct1GateStandoff } from '../../systems/gateSceneSystem';
@@ -24,7 +24,13 @@ import { syncEndingAudioFrame } from '../narrative/endingCues';
 import { getEndingCamera } from '../../systems/endings/endingRunner';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
+import { stepShownStage } from '../narrative/sceneDirector';
+import { syncStageAudioFrame } from '../narrative/stageCues';
+import { getStageCamera, setStageStill, watchStage } from '../narrative/stagedScenes';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
+import { isRainingOn } from '../../systems/corrosiveRain';
+import { stepDescentSound } from '../../systems/descentSound';
+import { stepForgeWhisper } from '../../systems/furnace';
 import { stepFlashlight } from '../../systems/flashlightBeats';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import { syncTruceAudioFrame } from '../narrative/truceCues';
@@ -109,11 +115,17 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   }
 
   pollGamepad(ctrl, state);
+  if (stepStagedCinematic(ctrl, state, fixedDt)) {
+    ctrl.input.endFixedStep();
+    return;
+  }
   tickSceneForPhase(ctrl, fixedDt);
+  watchStage(ctrl.world, fixedDt);
   stepAct1GateStandoff(ctrl.world, fixedDt);
   state.session.runSeconds += fixedDt;
   tickDecisionModalVote(ctrl, state, fixedDt);
   ctrl.input.tickBuffers(fixedDt);
+  stepRadioDialInput(ctrl, state, fixedDt);
   runSquadSystems(ctrl, state, fixedDt);
 
   const livingBoss = ctrl.world.getLivingBoss();
@@ -210,7 +222,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   } else if (
     !ctrl.world.pendingRelicDraft &&
     ctrl.fsm.is('playing') &&
-    !ctrl.world.runtime.decisions?.activeModal &&
+    !getWindowOf(ctrl.world, ctrl.world.localSlot) &&
     shouldOpenSquadBreachDecision(ctrl.world)
   ) {
     openDecisionSquadBreach(ctrl, state);
@@ -256,11 +268,15 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
 
   syncEndingAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  stepShownStage(ctrl.world, realDt);
+  syncStageAudioFrame(ctrl.world, ctrl.audio, (cue) => playStageMusic(ctrl, cue));
   syncCorpseAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncLampAudioFrame(ctrl.world, ctrl.audio, phase === 'playing');
   syncStalkAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncStoryRoomAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   stepFlashlight(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  stepDescentSound(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  stepForgeWhisper(ctrl.world, ctrl.audio, realDt, phase === 'hub');
   const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();
@@ -296,12 +312,14 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       weatherKind: phase === 'hub' ? 'bastion_dust' : atmo.weatherKind,
       weatherDensity: phase === 'hub' ? 0.25 : maxCap > 0 ? atmo.activeParticleCount / maxCap : 0,
       riftPressure: atmo.riftPressure,
+      sheltered: !isRainingOn(ctrl.world, ctrl.world.getLocalPlayer()),
     });
   } else {
     ctrl.audio.stopAmbientAtmosphere();
   }
   syncAdaptiveAudioScene(ctrl, realDt);
   syncTruceAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
+  syncRadioStatic(ctrl);
   syncMareaBreathAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing' && !isSceneActive(ctrl.world));
 
   if (phase === 'title') {
@@ -348,15 +366,20 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
         : 0;
     const punchOffset = phase === 'playing' ? evaluateElasticPunchOffset(atmo, realDt) : 0;
     const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
-    const sceneCam = getEndingCamera(ctrl.world, ctrl.camera.computeTargetZoom(viewW, viewH, true)) ?? getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
-    const camTargetX = sceneCam
-      ? camTarget.x + (sceneCam.targetX - camTarget.x) * sceneCam.weight
+    const sceneCam = getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
+    setStageStill(atmo.reduceMotion);
+    const ending = getEndingCamera(ctrl.world, ctrl.camera.computeTargetZoom(viewW, viewH, true));
+    const stage = phase === 'playing' ? getStageCamera(ctrl.world) : null;
+    const eye = ending ?? stage ?? sceneCam;
+    const camTargetX = eye
+      ? camTarget.x + (eye.targetX - camTarget.x) * eye.weight
       : camTarget.x + doorLean.x;
-    const camTargetY = sceneCam
-      ? camTarget.y + (sceneCam.targetY - camTarget.y) * sceneCam.weight
+    const camTargetY = eye
+      ? camTarget.y + (eye.targetY - camTarget.y) * eye.weight
       : camTarget.y + doorLean.y;
-    if (sceneCam && sceneCam.weight > 0) {
-      const targetZoom = ctrl.camera.zoom + (sceneCam.zoom - ctrl.camera.zoom) * Math.min(1, realDt * 4);
+    const lens = ending ?? sceneCam;
+    if (lens && lens.weight > 0) {
+      const targetZoom = ctrl.camera.zoom + (lens.zoom - ctrl.camera.zoom) * Math.min(1, realDt * 4);
       ctrl.camera.setZoom(targetZoom);
     }
     const camOut = ctrl.camera.updateCinematic({
@@ -372,6 +395,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       reduceMotion: atmo.reduceMotion,
       lookAheadFrozen: atmo.lookAheadFreezeSec > 0,
       punchScaleOffset: punchOffset,
+      stageZoom: stage?.zoom ?? 1,
       roomWidth: ctrl.world.room.width,
       roomHeight: ctrl.world.room.height,
       viewportWidth: viewW,

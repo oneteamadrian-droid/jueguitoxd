@@ -48,6 +48,7 @@ import {
 } from '../save/runSaveStorage';
 import type { RunSavePreview, RunSaveStorageLike } from '../save/runSaveTypes';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { isDescentFloorUnderway } from '../../systems/descentState';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import {
   blurActiveElement,
@@ -58,7 +59,7 @@ import {
 } from './controllerState';
 
 function isRoomHostile(ctrl: GameController): boolean {
-  return !ctrl.world.room.exitGate.unlocked && !isRoomPacified(ctrl.world);
+  return isDescentFloorUnderway(ctrl.world) || (!ctrl.world.room.exitGate.unlocked && !isRoomPacified(ctrl.world));
 }
 
 /** Subscribes EventBus hooks for automatic room-clear checkpointing and gameover cleanup. */
@@ -70,6 +71,9 @@ export function bindRunSaveEvents(ctrl: GameController, state: ControllerState):
   ctrl.bus.on('squadAllyWound', ({ cue }) => {
     if (cue !== 'wounded') keepSquadAllyInCheckpoint(ctrl, state);
   });
+  ctrl.bus.on('companionWound', ({ cue }) => {
+    if (cue !== 'wounded') keepSquadAllyInCheckpoint(ctrl, state);
+  });
 }
 
 /**
@@ -79,7 +83,8 @@ export function bindRunSaveEvents(ctrl: GameController, state: ControllerState):
 function keepSquadAllyInCheckpoint(ctrl: GameController, state: ControllerState): void {
   const checkpoint = state.roomEntryCheckpoint;
   if (!checkpoint || !isRunSaveEligible(ctrl.world)) return;
-  state.roomEntryCheckpoint = { ...checkpoint, squadAlly: structuredClone(ctrl.world.runtime.squadAlly) };
+  const { squadAlly, companions } = structuredClone({ squadAlly: ctrl.world.runtime.squadAlly, companions: ctrl.world.runtime.companions });
+  state.roomEntryCheckpoint = { ...checkpoint, squadAlly, world: { ...checkpoint.world, runtime: { ...checkpoint.world.runtime, companions } } };
   saveRunSuspendSave(state.roomEntryCheckpoint);
 }
 

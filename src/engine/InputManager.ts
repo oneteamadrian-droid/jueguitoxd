@@ -1,52 +1,7 @@
 import { screenToWorldWithCamera } from '../systems/atmosphereAndCamera';
+import type { InputSnapshot, PlayerInputSource, PointerState } from './inputTypes';
 
-export interface PointerState {
-  screenX: number;
-  screenY: number;
-  worldX: number;
-  worldY: number;
-  inside: boolean;
-  primaryHeld: boolean;
-  secondaryHeld: boolean;
-}
-
-export interface InputSnapshot {
-  moveX: number;
-  moveY: number;
-  dashBuffered: boolean;
-  meleeBuffered: boolean;
-  abilityBuffered: boolean;
-  classSkillBuffered?: boolean;
-  reloadBuffered?: boolean;
-  /** Interact ([E], pad Y or the touch button) is being held. */
-  interactHeld?: boolean;
-  /** Manual medkit key ([H] or virtual touch button) is being held. */
-  medkitHeld?: boolean;
-  /** The buffered melee came from Interact, so it may be claimed by a recognition. */
-  meleeFromInteract?: boolean;
-  primaryHeld: boolean;
-  primaryJustPressed: boolean;
-  secondaryHeld: boolean;
-  virtualAimActive: boolean;
-  virtualAimAngle: number;
-  pointer: PointerState;
-}
-
-/**
- * The minimal input surface consumed by the movement/weapon systems.
- * InputManager (local keyboard/touch) and RemoteInput (network squad member) both implement it,
- * which is what lets the exact same single-player systems drive every player in co-op.
- */
-export interface PlayerInputSource {
-  tickBuffers(dt: number): void;
-  consumeDashBuffer(): boolean;
-  consumeFlickBuffer(): boolean;
-  consumeMeleeBuffer(): boolean;
-  consumeAbilityBuffer(): boolean;
-  consumeClassSkillBuffer?(): boolean;
-  consumeReloadBuffer?(): boolean;
-  getSnapshot(): InputSnapshot;
-}
+export type { InputSnapshot, PlayerInputSource, PointerState } from './inputTypes';
 
 /**
  * Unified input hub separating continuous held intents from edge-triggered
@@ -70,6 +25,9 @@ export class InputManager implements PlayerInputSource {
   private virtualSecondaryHeld = false;
   private virtualInteractHeld = false;
   private virtualMedkitHeld = false;
+  private virtualRadioHeld = false;
+  /** Share of the walking speed left with the radio up, for this step. Null with the hands on the weapon. */
+  private radioStance: number | null = null;
   private meleeFromInteract = false;
 
   private dashBufferTimer = 0;
@@ -196,6 +154,19 @@ export class InputManager implements PlayerInputSource {
     this.virtualMedkitHeld = held;
   }
 
+  public setVirtualRadio(held: boolean): void {
+    this.virtualRadioHeld = held;
+  }
+
+  /** One hand on the radio until the end of the step: slow, and with the weapon down. */
+  public raiseRadio(moveShare: number): void {
+    this.radioStance = moveShare;
+    this.flickBufferTimer = 0;
+    this.meleeBufferTimer = 0;
+    this.abilityBufferTimer = 0;
+    this.classSkillBufferTimer = 0;
+  }
+
   public triggerVirtualMelee(): void {
     this.meleeBufferTimer = 0.16;
     this.meleeFromInteract = false;
@@ -233,6 +204,8 @@ export class InputManager implements PlayerInputSource {
     this.virtualSecondaryHeld = false;
     this.virtualInteractHeld = false;
     this.virtualMedkitHeld = false;
+    this.virtualRadioHeld = false;
+    this.radioStance = null;
     this.pointer.primaryHeld = false;
     this.pointer.secondaryHeld = false;
   }
@@ -338,15 +311,13 @@ export class InputManager implements PlayerInputSource {
       moveY = this.virtualMoveY;
     }
 
-    const secondaryActive =
-      this.virtualSecondaryHeld ||
-      this.keysHeld.has('ShiftLeft') ||
-      this.keysHeld.has('ShiftRight') ||
-      this.keysHeld.has('KeyK');
+    const armed = this.radioStance === null;
+    const secondaryActive = armed &&
+      (this.virtualSecondaryHeld || this.keysHeld.has('ShiftLeft') || this.keysHeld.has('ShiftRight') || this.keysHeld.has('KeyK'));
 
     return {
-      moveX,
-      moveY,
+      moveX: moveX * (this.radioStance ?? 1),
+      moveY: moveY * (this.radioStance ?? 1),
       dashBuffered: this.dashBufferTimer > 0,
       meleeBuffered: this.meleeBufferTimer > 0,
       abilityBuffered: this.abilityBufferTimer > 0,
@@ -354,9 +325,10 @@ export class InputManager implements PlayerInputSource {
       reloadBuffered: this.reloadBufferTimer > 0,
       interactHeld: this.virtualInteractHeld || this.keysHeld.has('KeyE'),
       medkitHeld: this.virtualMedkitHeld || this.keysHeld.has('KeyH'),
+      radioHeld: this.virtualRadioHeld || this.keysHeld.has('KeyT') || this.keysJustPressed.has('KeyT'),
       meleeFromInteract: this.meleeFromInteract,
-      primaryHeld: this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ'),
-      primaryJustPressed: this.primaryJustPressed || this.flickBufferTimer > 0,
+      primaryHeld: armed && (this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ')),
+      primaryJustPressed: armed && (this.primaryJustPressed || this.flickBufferTimer > 0),
       secondaryHeld: secondaryActive,
       virtualAimActive: this.virtualAimActive,
       virtualAimAngle: this.virtualAimAngle,
@@ -365,6 +337,7 @@ export class InputManager implements PlayerInputSource {
   }
 
   public endFixedStep(): void {
+    this.radioStance = null;
     this.keysJustPressed.clear();
     this.primaryJustPressed = false;
   }

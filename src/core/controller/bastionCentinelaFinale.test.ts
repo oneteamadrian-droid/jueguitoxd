@@ -28,7 +28,7 @@ import { launchExpeditionFromHub, returnToCityHub } from './controllerHubActions
 import { hostFixedUpdate } from './controllerLoop';
 import { resumeSuspendedRun } from './controllerSaveActions';
 import type { ControllerState } from './controllerState';
-import { interactWorldRegionInController } from './controllerWorldRegion';
+import { interactWorldRegionInController } from './interactions';
 
 const DT = 1 / 60;
 const ANTESALA = 'bastion_b4_antesala_monolito';

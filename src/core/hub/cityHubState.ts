@@ -25,7 +25,7 @@ export type { AmarraBrunDeskMode, AmarraLivingBridgeState, AmarraLivingHubHooks,
 export type HubStationId =
   | 'blacksmith_forge' | 'contract_board' | 'cartographer_table' | 'training_dummy'
   | 'expedition_portal' | 'name_wall' | 'locker' | 'reyes_notebook'
-  | 'infirmary' | 'brun_desk' | 'square_kids';
+  | 'infirmary' | 'brun_desk' | 'square_kids' | 'listening_table';
 
 export type TrainingDummyMode = 'normal' | 'armored' | 'boss';
 

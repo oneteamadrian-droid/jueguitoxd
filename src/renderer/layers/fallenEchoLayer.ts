@@ -4,8 +4,9 @@
  */
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
-import { FALLEN_ECHO_NAMES } from '../../data/squadAllies';
-import { ELEMENTAL_LIGHT_HEX, getPalette } from '../../data/visualPalette';
+import { ANHEL_ECHO } from '../../data/fallenEchoes';
+import { FALLEN_ECHO_NAMES, type FallenAllyId } from '../../data/squadAllies';
+import { ACT1_LAMP_AMBER_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette } from '../../data/visualPalette';
 import {
   FALLEN_ECHO_ILSA_PULSE,
   FALLEN_ECHO_TEO_SATCHEL,
@@ -13,7 +14,10 @@ import {
 } from '../../systems/fallenEchoSystem';
 import { INK, lerp } from './drawUtils';
 
-/** Draws a wavering double ring under the feet (cyan/violet for Ilsa, amber/violet for Teo). */
+/** The colour each of them had. Violet, the one of the Rift, goes with all four. */
+const TINT: Readonly<Record<FallenAllyId, string | null>> = { ilsa: ELEMENTAL_LIGHT_HEX.frost, teo: null, nadir: FIGURE_HEX.nameRim, anhel: ACT1_LAMP_AMBER_HEX };
+
+/** Draws a wavering double ring under the feet, in the colour of whoever it is and the violet of the Rift. */
 export function drawFallenEchoRimOverlay(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -23,7 +27,7 @@ export function drawFallenEchoRimOverlay(
 ): void {
   if (!e.fallenEchoAllyId || isHitFlash) return;
   const palette = getPalette(world.room.biomeId);
-  const primaryTint = e.fallenEchoAllyId === 'ilsa' ? ELEMENTAL_LIGHT_HEX.frost : palette.pickup;
+  const primaryTint = TINT[e.fallenEchoAllyId] ?? palette.pickup;
   const violetTint = ELEMENTAL_LIGHT_HEX.void;
   const glitchPhase = Math.floor(effClock * 16) + e.id * 3;
   const jitterX = Math.sin(glitchPhase * 12.7) * 2.1;
@@ -90,7 +94,7 @@ export function drawFallenEchoIlsaPulse(
   ctx.restore();
 }
 
-/** Draws the crisp glitching nameplate (`ECO DE ILSA` / `ECO DE TEO`) above affix badges. */
+/** Draws the crisp glitching nameplate (`ECO DE ILSA`...) above affix badges. */
 export function drawFallenEchoNameplate(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -102,7 +106,7 @@ export function drawFallenEchoNameplate(
 ): void {
   if (!e.fallenEchoAllyId) return;
   const palette = getPalette(world.room.biomeId);
-  const primaryTint = e.fallenEchoAllyId === 'ilsa' ? ELEMENTAL_LIGHT_HEX.frost : palette.pickup;
+  const primaryTint = TINT[e.fallenEchoAllyId] ?? palette.pickup;
   const violetTint = ELEMENTAL_LIGHT_HEX.void;
   const label = e.bossName ?? FALLEN_ECHO_NAMES[e.fallenEchoAllyId];
   const glitchTick = Math.sin(Math.floor(effClock * 14) * 9.3 + e.id);
@@ -179,7 +183,44 @@ function drawSatchelCharge(
   ctx.restore();
 }
 
-/** Renders active Eco de Teo telegraphed satchel charges in both `hybrid` and `canvas`. */
+/** A name of Anhel's list: a pool of his lantern that closes, with the name inside. When the ring gets to the name, it is said. */
+function drawListLight(ctx: CanvasRenderingContext2D, light: FallenEchoSatchelCharge, name: string, dangerColor: string, textColor: string): void {
+  const left = Math.max(0, Math.min(1, light.fuseRemaining / Math.max(0.05, light.fuseTotal)));
+  const isStill = light.fuseRemaining <= ANHEL_ECHO.yoursLockSec;
+  const { targetX: x, targetY: y, radius } = light;
+  ctx.save();
+  const pool = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  pool.addColorStop(0, `${ACT1_LAMP_AMBER_HEX}66`);
+  pool.addColorStop(1, `${ACT1_LAMP_AMBER_HEX}10`);
+  ctx.globalAlpha = 0.5 + (1 - left) * 0.5;
+  ctx.fillStyle = pool;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = isStill ? dangerColor : ELEMENTAL_LIGHT_HEX.void;
+  ctx.lineWidth = isStill ? 2.6 : 1.8;
+  if (!isStill) ctx.setLineDash([6, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 0.95;
+  ctx.strokeStyle = dangerColor;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(x, y, Math.max(10, radius * left), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.font = '800 13px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = INK;
+  // Under whoever is standing in it, or their own body would hide it.
+  ctx.strokeText(name, x, y + 30);
+  ctx.fillStyle = textColor;
+  ctx.fillText(name, x, y + 30);
+  ctx.restore();
+}
+
+/** Renders what the echoes leave on the floor, in both `hybrid` and `canvas`. */
 export function drawFallenEchoCharges(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -189,6 +230,11 @@ export function drawFallenEchoCharges(
   if (!charges || charges.length === 0) return;
   const palette = getPalette(world.room.biomeId);
   for (let i = 0; i < charges.length; i++) {
+    const { name } = charges[i];
+    if (name !== undefined) {
+      drawListLight(ctx, charges[i], name, palette.danger, palette.ui);
+      continue;
+    }
     drawSatchelCharge(
       ctx,
       charges[i],

@@ -4,14 +4,15 @@ import { RunStateMachine } from './RunStateMachine';
 import { World } from './World';
 import type { GameController } from './GameController';
 import { pause, resume, startNewRun } from './controller/controllerActions';
+import { launchExpeditionFromHub, retryExpedition } from './controller/controllerHubActions';
+import { fixedUpdate, visualUpdate } from './controller/controllerLoop';
 import {
   bindRendererContextLoss,
   CONTEXT_LOSS_NOTICE_TEXT,
+  getLiveRendererDiagnostics,
   isSoloFrozenByContextLoss,
-} from './controller/controllerContextLoss';
-import { launchExpeditionFromHub, retryExpedition } from './controller/controllerHubActions';
-import { fixedUpdate, visualUpdate } from './controller/controllerLoop';
-import { getLiveRendererDiagnostics, switchRendererBackend } from './controller/controllerRenderer';
+  switchRendererBackend,
+} from './controller/controllerRenderer';
 import { createControllerState, type ControllerState } from './controller/controllerState';
 import type { GameEvents } from './types';
 import { EventBus } from '../engine/EventBus';

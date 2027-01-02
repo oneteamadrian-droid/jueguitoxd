@@ -27,6 +27,13 @@ const ROOMS: Readonly<Record<string, RoomLook>> = {
   obsidian_bridge: makeLook('foundry', 'bands', { ground: 'slag', patches: ['firebrick', 'slag'], decor: ['chain', 'furnace', 'pipe'], marks: [floorMark('cables', [2, 14], [28, 13])] }),
   crucible_sanctum: makeLook('foundry', 'plaza', { ground: 'basalt', path: 'firebrick', patches: ['plate', 'slag'], decor: ['furnace', 'chain'], sign: 'CRISOL', marks: [floorMark('rails', [1, 9], [25, 9]), floorMark('cables', [3, 14], [22, 14])] }),
   architect_forge_arena: makeLook('foundry', 'ring', { decor: ['furnace', 'gauge', 'furnace', 'chain'], sign: 'HORNADA', marks: [floorMark('rails', [1, 12], [30, 12]), floorMark('drain', [16, 12])] }),
+  // The loading shaft: each floor older and hotter than the one above, down to the first stone Namar put
+  descenso_p1: makeLook('foundry', 'halves', { ground: 'plate', path: 'firebrick', patches: ['ash', 'concrete'], face: 'corrugated', decor: ['chain', 'hatch', 'pipe', 'chain'], sign: 'CARGA', marks: [floorMark('rails', [1, 7], [22, 7]), floorMark('number', [19, 12], undefined, '1')] }),
+  descenso_p2: makeLook('foundry', 'nave', { ground: 'ash', path: 'plate', patches: ['slag', 'ash'], face: 'ironwall', decor: ['pipe', 'vent', 'chain', 'pipe'], litter: ['rubble', 'scrap', 'shoes'], sign: 'CARBONERA', marks: [floorMark('rails', [2, 4], [25, 4]), floorMark('ruts', [4, 11], [23, 12]), floorMark('number', [21, 13], undefined, '2')] }),
+  descenso_p3: makeLook('foundry', 'plaza', { ground: 'firebrick', path: 'plate', patches: ['ash', 'slag'], face: 'brick', decor: ['chain', 'gauge', 'chain', 'vent'], litter: ['shoes', 'rubble', 'shoes', 'belts'], sign: 'PESAJE', marks: [floorMark('inlay', [12, 8]), floorMark('drain', [6, 12]), floorMark('drain', [18, 5]), floorMark('number', [20, 14], undefined, '3')] }),
+  // The line: two hundred metres of people who kept their place
+  descenso_p4: makeLook('ancient', 'nave', { ground: 'basalt', path: 'firebrick', patches: ['ash', 'ash'], face: 'brick', trim: 'basalt', decor: ['niche', 'niche', 'chain'], litter: ['shoes', 'letters', 'shoes', 'suitcase'], marks: [floorMark('footprints', [2, 5], [41, 6]), floorMark('footprints', [3, 7], [40, 5])] }),
+  descenso_fogon: makeLook('foundry', 'plaza', { ground: 'firebrick', path: 'firebrick', patches: ['ash', 'ash'], face: 'brick', decor: [], litter: ['rubble', 'scrap', 'rubble'], marks: [] }),
   // Act 3: glass hanging over the frost, a ward that froze and the plant underneath
   sanctum_threshold: makeLook('citadel', 'plaza', { marks: [floorMark('inlay', [12, 8])] }),
   capacitor_nave: makeLook('citadel', 'nave', { ground: 'pane', path: 'frost', patches: ['frost', 'shard'], marks: [floorMark('cables', [2, 3], [21, 4])] }),
@@ -43,7 +50,7 @@ const ROOMS: Readonly<Record<string, RoomLook>> = {
   cenizas_l2_refineria_plagada: makeLook('works', 'halves', { patches: ['mud', 'ash'], sign: 'REFINERÍA', marks: [floorMark('drain', [6, 8]), floorMark('cables', [10, 2], [24, 7]), floorMark('rails', [2, 16], [22, 16])] }),
   cenizas_l3_bastion_ceniza: makeLook('vanguard', 'plaza', { ground: 'ash', path: 'asphalt', patches: ['mud', 'armor'], face: 'concrete', edge: 'bags', sign: 'KM 9', marks: [floorMark('crater', [17, 13]), floorMark('ruts', [1, 8], [25, 8])] }),
   // A barn: the farmers put the boards down so the carts would not sink
-  cenizas_r2_puesto_lluvia: makeLook('salinar', 'plaza', { ground: 'mud', path: 'plank', patches: ['furrow', 'ash'], marks: [floorMark('ruts', [10, 1], [10, 15]), floorMark('rows', [15, 11])] }),
+  cenizas_r2_puesto_lluvia: makeLook('salinar', 'plaza', { ground: 'mud', path: 'plank', patches: ['furrow', 'ash'], marks: [floorMark('ruts', [10, 1], [10, 15]), floorMark('rows', [15, 11])], materialReason: 'a barn: the farmers put the boards down' }),
   cenizas_l4_crater_eclipse: makeLook('salinar', 'ring', { ground: 'ash', path: 'slag', patches: ['furrow', 'mud'], marks: [floorMark('crater', [13, 9]), floorMark('crater', [6, 14]), floorMark('crater', [20, 5])] }),
   // The town hall of the Salinar, with everything a town pays for
   cenizas_l5_tribunal: makeLook('civil', 'nave', { ground: 'marble', path: 'marble', patches: ['ash', 'mud'], face: 'brick', decor: ['boards', 'portrait', 'window'], litter: ['letters', 'letters', 'rubble', 'shoes'], sign: 'TRIBUNAL', marks: [floorMark('inlay', [13, 12]), floorMark('crater', [5, 14])] }),

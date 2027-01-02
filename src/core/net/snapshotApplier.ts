@@ -22,6 +22,7 @@ import {
 } from '../types';
 import type { World } from '../World';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
+import { ensureDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { applyNetPlayerSynergy, ensurePlayerSynergyRuntime } from '../../systems/synergyEvaluator';
 import { applyNetPlayerAmmo } from './ammoNetSync';
 import { applyNetEncounterSnapshot } from './snapshotEncounterApplier';
@@ -128,6 +129,10 @@ export function applyNetSnapshot(
 
   // --- players ---
   const local = world.getLocalPlayer();
+  // Whoever left is not in the place any more.
+  if (world.players.some((p) => p !== local && !snap.players.some((sp) => sp.slot === p.slot))) {
+    world.players = world.players.filter((p) => p === local || snap.players.some((sp) => sp.slot === p.slot));
+  }
   for (const sp of snap.players) {
     let p: PlayerEntity | null = world.getPlayerBySlot(sp.slot);
     if (!p) {
@@ -429,6 +434,8 @@ export function applyNetSnapshot(
 export function applyPrivateState(world: World, priv: NetPrivateState, state: ClientMirrorState): void {
   state.privateState = priv;
   const me = world.getLocalPlayer();
+  if (priv.decisions) ensureDecisionWorldState(world).guestView = priv.decisions;
+  if (priv.medkit) (world.runtime.medkitBySlot ??= {})[me.slot] = priv.medkit;
   me.stats = { ...priv.stats };
   me.synergies = { ...priv.synergies };
   if (priv.relics) {

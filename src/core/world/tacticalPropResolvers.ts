@@ -3,10 +3,9 @@
  * Strictly headless, deterministic via SeededRng, and compliant with combatCaps (14% boss clamp, zero free HP).
  */
 import { FRIENDLY_WARM_HEX } from '../../data/visualPalette';
+import { earn } from '../rpg/earnings';
 import type { World } from '../World';
 import { createEnemy } from '../../entities/Enemy';
-import { grantCraftMaterials } from '../rpg/blacksmithCrafting';
-import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { spawnChainArc, spawnStatusZoneCapped } from '../../systems/RelicSystem';
 import { clampEntityToArena, findSafeArenaPosition } from './worldGeometry';
 import type { TacticalPropEntity } from './tacticalRoomProps';
@@ -29,9 +28,7 @@ export function resolveRiskAltarActivation(world: World, prop: TacticalPropEntit
   const floor = Math.max(1, world.room.floorNumber);
   const slagGain = 12 + floor * 3;
   const essenceGain = 2 + Math.floor(floor * 0.8);
-  world.rpgProfile = updateCachedRpgProfile(
-    grantCraftMaterials(world.rpgProfile, { slag_shard: slagGain, rune_essence: essenceGain }),
-  );
+  earn(world, actor, { kind: 'materials', slag: slagGain, essence: essenceGain });
 
   // Tactical energy recharge (mana + cooldown trim, NEVER free HP heal!)
   world.withPlayer(actor, () => world.restoreMana(Math.round(actor.maxMana * 0.45), false));

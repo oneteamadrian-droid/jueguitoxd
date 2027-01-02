@@ -25,6 +25,9 @@ import {
 } from '../../core/world/tacticalRoomProps';
 import { appendTradeTools } from '../layers/tradeToolsLayer';
 import { drawPet, drawSinglePlayer } from '../layers/actorsLayer';
+import { getCompanions } from '../../systems/companions';
+import { drawCompanion } from '../layers/companionLayer';
+import { appendLineYSortItems } from '../layers/lineSoldierLayer';
 import { drawSquadAlly } from '../layers/squadAllyLayer';
 import {
   getRoomCornerLightAnchors,
@@ -57,6 +60,7 @@ import {
 import { getArenaLook } from '../regionArt/arenaBake';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
 import { appendStoryFigureYSortItems } from '../layers/storyMarkerLayer';
+import { appendStageYSortItems, isPlayingPart } from '../layers/stageLayer';
 
 function drawCornerFixture25D(
   ctx: CanvasRenderingContext2D,
@@ -272,6 +276,20 @@ export function buildRoomYSortQueue(
       draw: (ctx) => drawSquadAlly(ctx, world, squadAlly, alpha, clock),
     });
   }
+
+  getCompanions(world).forEach((c, i) => {
+    if (isPlayingPart(world, c.id)) return;
+    queue.push({
+      // On the tower she goes over it, and behind whoever walks past its feet.
+      footY: computeActorFootY(lerp(c.prevY, c.y, alpha), c.radius) + (c.up ? 14 : 0),
+      subLayer: SORT_SUBLAYER.actor,
+      stableId: 7005 + i,
+      draw: (ctx) => drawCompanion(ctx, world, c, alpha, clock),
+    });
+  });
+
+  appendLineYSortItems(queue, world, alpha, clock);
+  appendStageYSortItems(queue, world, clock);
 
   const reyes = world.runtime.reyes;
   if (reyes && isReyesDrawn(world)) {

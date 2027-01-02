@@ -11,7 +11,7 @@ import type { World } from '../../core/World';
 import { findSafeArenaPosition } from '../../core/world/worldGeometry';
 import { NEW_ARCHETYPE_PARAMS } from '../../data/enemyArchetypesNew';
 import { FEEL } from '../../data/feel';
-import { hitSquadAlly, hittableSquadAlly } from '../squadAllyWounds';
+import { hitAlly, hittableAllies } from '../squadAllyWounds';
 import { armUnifiedEnemyTelegraph, scheduleFairT2ImpactDelay } from '../telegraphSystem';
 import { normalizeAngleDiff } from '../weapons/weaponBallistics';
 import { getAntiStaticCadenceMult } from './antiStaticPressure';
@@ -108,8 +108,7 @@ export function updatePhaseStalkerAI(
         world.withPlayer(victim, () => world.damagePlayer(slashDmg, isSecondT2 ? 'Tajo Pesado del Cazador' : 'Tajo del Cazador'));
       }
       if (parried) return;
-      const ally = hittableSquadAlly(world);
-      if (ally && inSlash(ally)) hitSquadAlly(world, { source: 'enemy', heavy: isSecondT2 });
+      for (const ally of hittableAllies(world)) if (inSlash(ally.body)) hitAlly(world, ally, { source: 'enemy', heavy: isSecondT2 });
 
       world.bus.emit('enemyAttack', { enemyId: e.id, archetype: 'phase_stalker', x: e.x, y: e.y, variant: isSecondT2 ? 'slash_t2' : 'slash_t1' });
       if (!isSecondT2) {

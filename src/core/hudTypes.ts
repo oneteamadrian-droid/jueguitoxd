@@ -200,7 +200,6 @@ export interface HudSnapshot {
   localPlayerSlot: number;
   playerCount: number;
   difficultyLabel: string;
-  difficultyHpPct: number;
   roomCode: string | null;
   isRemoteClient: boolean;
   squad: SquadMemberHud[];

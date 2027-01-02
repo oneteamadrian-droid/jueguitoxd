@@ -5,6 +5,7 @@
  * Defeat threshold Recognize (`act4.ada.rested` + `act4.kael.unheard` when `act4.watch.relieved`) vs Finish (`act4.ada.finished`).
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
+import { offerStage } from '../../../core/narrative/stagedScenes';
 import { hasStoryFact, recordStoryFact } from '../../../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../../../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../../../core/save/worldSaveStore';
@@ -15,7 +16,7 @@ import {
   ADA_PHASE2_LINES, ADA_PHASE3_QUESTION_LINE, ADA_RECOGNIZE_EXCHANGE, LA_ULTIMA_ORDEN_SCENE,
   type Act4DialogueLine, type AdaNarrativeState, type AdaVoiceCue,
 } from '../../../data/act4Scenes';
-import { ensureAct4StoryState, triggerLaUltimaOrden } from '../../act4StorySystem';
+import { ensureAct4StoryState, tellLaUltimaOrden, triggerLaUltimaOrden } from '../../act4StorySystem';
 import { clearAfflictions, standDown } from '../../echoWavering';
 import { noteStoryVoice } from '../../story/storyLinePlayer';
 import { announceBossRoomCleared } from '../../regionActBoss';
@@ -152,15 +153,23 @@ export function tryRecognizeAda(world: World, boss: EnemyEntity, storage?: RunSa
   world.route.bossesDefeated += 1; world.room.exitGate.unlocked = true;
   recordStoryFact(world, 'act4.ada.rested', storage);
   const laUltimaOrdenTriggered = hasStoryFact(getNarrativeMemory(storage), 'act4.watch.relieved')
-    ? triggerLaUltimaOrden(world, storage).ok
+    ? triggerLaUltimaOrden(world, storage, undefined, true).ok
     : false;
   st.laUltimaOrdenTriggered = laUltimaOrdenTriggered;
   const first = ADA_RECOGNIZE_EXCHANGE[0];
-  st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: first.pauseAfterSec ?? 1.4, completed: false };
-  emitAdaCue(world, st, {
-    speaker: first.speaker === 'kael' ? 'kael' : 'ada',
-    breath: first.breath === 'R' ? 'R' : 'S',
-    text: first.text, phase: 'ending', pauseSec: first.pauseAfterSec,
+  st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: 0, completed: true };
+  offerStage(world, {
+    key: laUltimaOrdenTriggered ? 'ada_last_order' : 'ada_rests', x: boss.x, y: boss.y,
+    lines: [...ADA_RECOGNIZE_EXCHANGE, ...(laUltimaOrdenTriggered ? LA_ULTIMA_ORDEN_SCENE.lines : [])],
+    after: () => setPhase3Silence(world, st, boss.id, false, 'ending_complete'),
+  }, () => {
+    if (laUltimaOrdenTriggered) tellLaUltimaOrden(world);
+    st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: first.pauseAfterSec ?? 1.4, completed: false };
+    emitAdaCue(world, st, {
+      speaker: first.speaker === 'kael' ? 'kael' : 'ada',
+      breath: first.breath === 'R' ? 'R' : 'S',
+      text: first.text, phase: 'ending', pauseSec: first.pauseAfterSec,
+    });
   });
   announceBossRoomCleared(world);
   return { ok: true, laUltimaOrdenTriggered, exchange: ADA_RECOGNIZE_EXCHANGE };
@@ -176,7 +185,9 @@ export function finishAda(world: World, boss: EnemyEntity, storage?: RunSaveStor
   ensureAct4StoryState(world).kaelSilentRemainderOfAct = true;
   recordStoryFact(world, 'act4.ada.finished', storage);
   st.activeExchange = { ending: 'finished', beatIndex: 0, beatTimerSec: 0, completed: true };
-  emitAdaCue(world, st, { speaker: 'ada', breath: 'S', text: ADA_FINISH_LINE.text, phase: 'ending', pauseSec: ADA_FINISH_LINE.pauseAfterSec });
+  offerStage(world, { key: 'ada_finished', x: boss.x, y: boss.y, lines: [ADA_FINISH_LINE] }, () => {
+    emitAdaCue(world, st, { speaker: 'ada', breath: 'S', text: ADA_FINISH_LINE.text, phase: 'ending', pauseSec: ADA_FINISH_LINE.pauseAfterSec });
+  });
   setPhase3Silence(world, st, boss.id, false, 'ada_finished');
   return { ok: true, laUltimaOrdenTriggered: false, exchange: [ADA_FINISH_LINE, ADA_FINISH_SILENCE_NOTE] };
 }

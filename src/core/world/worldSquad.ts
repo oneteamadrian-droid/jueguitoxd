@@ -2,11 +2,12 @@ import { MAX_PLAYERS } from '../config';
 import { getCachedWorldSaveV2 } from '../save/worldSaveStore';
 import type { PlayerEntity, RoomLayout, SquadSeat, WeaponId } from '../types';
 import type { World } from '../World';
+import { loadPlayerName, UNNAMED_SEAT } from '../outfits';
 import { createPlayer } from '../../entities/Player';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { applyClassStartingLoadout } from '../rpg/rpgClasses';
-import { hydrateRpgProfileFromLoadout } from '../rpg/squadLoadout';
+import { profileOf } from '../rpg/squadLoadout';
 import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombatHooks';
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 import { initWorldTacticalProps } from './tacticalRoomProps';
@@ -29,7 +30,7 @@ export function initPlayers(world: World): void {
   const seats: SquadSeat[] =
     world.squadRoster.length > 0
       ? world.squadRoster.slice(0, MAX_PLAYERS)
-      : [{ slot: 0, name: 'J1', appearance: world.appearance }];
+      : [{ slot: 0, name: loadPlayerName() || UNNAMED_SEAT, appearance: world.appearance }];
   const spawn = world.room.playerSpawn;
   const list: PlayerEntity[] = seats.map((seat, i) => {
     const off = getSpawnOffset(i, seats.length);
@@ -37,9 +38,7 @@ export function initPlayers(world: World): void {
       { x: spawn.x + off.x, y: spawn.y + off.y },
       { slot: seat.slot, name: seat.name, appearance: seat.appearance },
     );
-    const seatProfile = seat.loadout
-      ? hydrateRpgProfileFromLoadout(seat.loadout, world.rpgProfile)
-      : world.rpgProfile;
+    const seatProfile = profileOf(world, seat);
     if (seat.slot === world.localSlot) p.weaponKills = readLifetimeKills();
     applyClassStartingLoadout(p, seatProfile);
     applyEquipmentStartingLoadout(p, seatProfile);
@@ -47,7 +46,9 @@ export function initPlayers(world: World): void {
     p.buildSnapshot = computeBuildCombatSnapshot(p, seatProfile);
     return p;
   });
-  world.players = list;
+  const isAway = (p: PlayerEntity): boolean => world.awayPlayers.some((gone) => gone.slot === p.slot);
+  world.awayPlayers = list.filter(isAway);
+  world.players = list.filter((p) => !world.awayPlayers.includes(p));
   world.player = list.find((p) => p.slot === world.localSlot) ?? list[0];
 }
 
@@ -66,8 +67,34 @@ export function withPlayer<T>(world: World, p: PlayerEntity, fn: () => T): T {
   try {
     return fn();
   } finally {
-    world.player = prev;
+    // What was done may have rebuilt the squad (a new outing, Amarra): the old bodies are gone.
+    world.player = world.players.includes(prev) || world.players.length === 0 ? prev : getLocalPlayer(world);
   }
+}
+
+/** Their body leaves the place as it is: nothing hurts it, no door and no vote waits for it. */
+export function stepAway(world: World, slot: number): PlayerEntity | null {
+  const at = world.players.findIndex((p) => p.slot === slot);
+  if (at < 0 || slot === world.localSlot) return null;
+  const [gone] = world.players.splice(at, 1);
+  world.awayPlayers.push(gone);
+  return gone;
+}
+
+const BACK_INVULN_SEC = 1.5;
+
+/** Back as they left, beside somebody who is standing: the squad may have gone on. */
+export function comeBack(world: World, slot: number): PlayerEntity | null {
+  const at = world.awayPlayers.findIndex((p) => p.slot === slot);
+  if (at < 0) return null;
+  const [p] = world.awayPlayers.splice(at, 1);
+  const beside = livingPlayers(world)[0] ?? getLocalPlayer(world);
+  const off = getSpawnOffset(1, 2);
+  Object.assign(p, { x: beside.x + off.x, y: beside.y + off.y, prevX: beside.x + off.x, prevY: beside.y + off.y, vx: 0, vy: 0 });
+  p.invulnTimer = Math.max(p.invulnTimer, BACK_INVULN_SEC);
+  world.players.push(p);
+  world.players.sort((a, b) => a.slot - b.slot);
+  return p;
 }
 
 export function livingPlayers(world: World): PlayerEntity[] {

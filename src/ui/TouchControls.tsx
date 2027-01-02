@@ -25,6 +25,8 @@ interface TouchControlsProps {
   onCycleWeapon: () => void;
   onToggleBuildDrawer?: () => void;
   onPause?: () => void;
+  /** Only while playing. */
+  onRadioHold?: (held: boolean) => void;
   hubInteractLabel?: string | null;
   onHubInteract?: () => void;
   /** Present only while a wavering echo is in reach. */
@@ -66,6 +68,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   onCycleWeapon,
   onToggleBuildDrawer,
   onPause,
+  onRadioHold,
   hubInteractLabel,
   onHubInteract,
   onRecognizeHold,
@@ -86,12 +89,15 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   const onAimRef = useRef(onAim);
   onMoveRef.current = onMove;
   onAimRef.current = onAim;
+  const onRadioRef = useRef(onRadioHold);
+  onRadioRef.current = onRadioHold;
 
   // Release any active virtual stick input cleanly if controls unmount (pause, modal, gameover).
   useEffect(() => {
     return () => {
       onMoveRef.current(0, 0);
       onAimRef.current(0, 0, false);
+      onRadioRef.current?.(false);
     };
   }, []);
 
@@ -248,6 +254,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
     onCycleWeapon,
     onToggleBuildDrawer,
     onPause,
+    onRadioHold,
   };
 
   const actionProps = {

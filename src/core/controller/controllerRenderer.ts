@@ -1,7 +1,6 @@
 /**
- * Live renderer lifecycle, diagnostics & clean hybrid <-> canvas switching extracted from `GameController`.
- * Replaces the HTML `<canvas>` element when switching backends so HTML5's permanent 2D/WebGL context lock
- * can never trap the player on canvas or produce a blank screen.
+ * Live renderer lifecycle, diagnostics, solo-safe WebGL context-loss guard,
+ * and clean hybrid <-> canvas switching for `GameController`.
  */
 import {
   createGameRenderer,
@@ -14,15 +13,53 @@ import {
   writeRendererPreference,
 } from '../../renderer/rendererPreference';
 import type { GameController } from '../GameController';
-import { bindRendererContextLoss } from './controllerContextLoss';
+import type { World } from '../World';
 import * as feedback from './controllerFeedback';
 import { emitHudNow, snapCameraToLocal, type ControllerState } from './controllerState';
+
+export const CONTEXT_LOSS_NOTICE_TEXT = 'Recuperando la imagen…' as const;
 
 export interface SwitchRendererOptions {
   readonly persist?: boolean;
   readonly syncUrl?: boolean;
   readonly webglSupported?: boolean;
   readonly ensureHybrid?: () => Promise<void>;
+}
+
+export function isSoloContextLossEligible(world: World): boolean {
+  return world.netRole === 'solo' && world.players.length <= 1;
+}
+
+export function isRendererContextLost(ctrl: GameController): boolean {
+  return Boolean(ctrl.renderer.isContextLost?.());
+}
+
+/** True when solo simulation must remain paused waiting for WebGL recovery or first canvas fallback frame. */
+export function isSoloFrozenByContextLoss(ctrl: GameController, state: ControllerState): boolean {
+  return isSoloContextLossEligible(ctrl.world) && (state.contextLost || isRendererContextLost(ctrl));
+}
+
+/**
+ * Synchronizes `state.contextLost` with the active renderer, resets solo accumulator/inputs on transitions,
+ * and pushes an immediate HUD update so `"Recuperando la imagen…"` appears/clears on the exact frame.
+ */
+export function syncContextLossState(ctrl: GameController, state: ControllerState): boolean {
+  const lost = isRendererContextLost(ctrl);
+  if (lost === state.contextLost) return lost;
+  state.contextLost = lost;
+  if (isSoloContextLossEligible(ctrl.world)) {
+    ctrl.input.clearAll();
+    ctrl.loop.resetAccumulator();
+  }
+  emitHudNow(ctrl, state);
+  return lost;
+}
+
+export function bindRendererContextLoss(ctrl: GameController, state: ControllerState): void {
+  ctrl.renderer.setContextLossListener?.(() => {
+    syncContextLossState(ctrl, state);
+  });
+  syncContextLossState(ctrl, state);
 }
 
 /** Returns live runtime renderer diagnostics (reflects async WebGL fallback without erasing sync fallback causes). */

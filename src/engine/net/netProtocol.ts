@@ -88,7 +88,13 @@ export interface RemoteClientAction {
     | 'vote_door'
     | 'hub_interact'
     | 'hub_portal_ready'
-    | 'tactical_ping';
+    | 'tactical_ping'
+    /** What a guest asks for in a window or in Amarra (`guestActions.ts`). The host reads it with care. */
+    | 'decision'
+    | 'transmute'
+    | 'loadout';
+  decision?: unknown;
+  loadout?: unknown;
   upgradeId?: string;
   slotIndex?: 0 | 1;
   doorId?: string;
@@ -99,7 +105,7 @@ export interface RemoteClientAction {
 
 const SERVER_URL_KEY = 'jueguitoxd.serverUrl';
 /** Must match PROTOCOL_VERSION in serverMultiplayer.ts. */
-export const NET_PROTOCOL_VERSION = '2.0';
+export const NET_PROTOCOL_VERSION = '1.19';
 
 export interface ServerEndpoints {
   /** e.g. http://192.168.1.20:3000 (no trailing slash) */
@@ -470,6 +476,7 @@ export function quantizeInputCommand(cmd: PlayerInputCommand): PlayerInputComman
     ...(cmd.classSkillPressed ? { classSkillPressed: true } : {}),
     ...(cmd.reloadPressed ? { reloadPressed: true } : {}),
     ...(cmd.interactHeld ? { interactHeld: true } : {}),
+    ...(cmd.medkitHeld ? { medkitHeld: true } : {}),
     interactPressed: cmd.interactPressed,
   };
   if (cmd.weaponSwitchSlot === 0 || cmd.weaponSwitchSlot === 1) out.weaponSwitchSlot = cmd.weaponSwitchSlot;

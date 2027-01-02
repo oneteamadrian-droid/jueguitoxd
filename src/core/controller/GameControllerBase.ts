@@ -1,24 +1,129 @@
 /**
- * Base runtime fields and RPG character/equipment/blacksmith/route-door facade methods
- * extracted from `GameController.ts` with zero circular imports and identical public API.
+ * Base runtime fields, core bootstrap/canvas input wiring, and RPG character/equipment/blacksmith
+ * facade methods for `GameController`.
  */
 import type { RpgClassId } from '../../data/classes';
 import type { EquipmentRarity, EquipmentSlot } from '../../data/equipment';
 import type { RpgAbilityModId, RpgAttributeId } from '../../data/rpgCore';
 import type { RuneId } from '../../data/runes';
-import type { AudioEngine } from '../../engine/AudioEngine';
-import type { Camera } from '../../engine/Camera';
-import type { EventBus } from '../../engine/EventBus';
+import { AudioEngine } from '../../engine/AudioEngine';
+import { Camera } from '../../engine/Camera';
+import { EventBus } from '../../engine/EventBus';
 import type { GameLoop } from '../../engine/GameLoop';
-import type { InputManager } from '../../engine/InputManager';
+import { InputManager } from '../../engine/InputManager';
 import type { MultiplayerClient } from '../../engine/MultiplayerClient';
-import type { IGameRenderer, RendererSelectionResult } from '../../renderer/rendererContract';
-import type { RunStateMachine } from '../RunStateMachine';
+import {
+  createGameRenderer,
+  type IGameRenderer,
+  type RendererBackendId,
+  type RendererSelectionResult,
+} from '../../renderer/rendererContract';
+import { RunStateMachine } from '../RunStateMachine';
 import type { GameEvents, HudSnapshot } from '../types';
-import type { World } from '../World';
-import { createControllerCore, type GameControllerRendererOptions } from './controllerBootstrap';
+import { World } from '../World';
 import * as rpgActions from './controllerRpgActions';
-import type { ControllerState } from './controllerState';
+import {
+  createControllerState,
+  type ControllerState,
+  type HudSubscriber,
+  type MpNotice,
+} from './controllerState';
+
+export type { HudSubscriber, MpNotice };
+
+export interface GameControllerRendererOptions {
+  readonly rendererBackend?: RendererBackendId;
+  readonly rendererSearch?: string;
+  readonly renderer?: IGameRenderer;
+}
+
+export interface ControllerCoreBundle {
+  readonly bus: EventBus<GameEvents>;
+  readonly fsm: RunStateMachine;
+  readonly world: World;
+  readonly camera: Camera;
+  readonly input: InputManager;
+  readonly audio: AudioEngine;
+  readonly renderer: IGameRenderer;
+  readonly rendererSelection: RendererSelectionResult;
+  readonly state: ControllerState;
+}
+
+/** Instantiates core simulation, audio, camera, input, renderer, and controller state in canonical order. */
+export function createControllerCore(
+  canvas: HTMLCanvasElement,
+  initialSeed?: string,
+  rendererOptions?: GameControllerRendererOptions,
+): ControllerCoreBundle {
+  const bus = new EventBus<GameEvents>(3);
+  const fsm = new RunStateMachine(bus, 'title');
+  const world = new World(bus, initialSeed);
+  const camera = new Camera();
+  camera.setShakeScale(world.shakeScale);
+  const input = new InputManager();
+  const audio = new AudioEngine();
+  audio.setMasterVolume(world.masterVolume);
+  audio.setMusicVolume(world.musicVolume);
+  audio.setSfxVolume(world.sfxVolume);
+
+  let renderer: IGameRenderer;
+  let rendererSelection: RendererSelectionResult;
+  if (rendererOptions?.renderer) {
+    renderer = rendererOptions.renderer;
+    renderer.mount(canvas);
+    rendererSelection = {
+      requested: renderer.backend,
+      active: renderer.backend,
+      fallbackReason: null,
+    };
+  } else {
+    const created = createGameRenderer(canvas, {
+      preferredBackend: rendererOptions?.rendererBackend,
+      search:
+        rendererOptions?.rendererSearch ??
+        (typeof window !== 'undefined' ? window.location.search : undefined),
+    });
+    renderer = created.renderer;
+    rendererSelection = created.selection;
+  }
+
+  renderer.setLowQualityLighting?.(world.lowQualityLighting);
+  if (renderer.setGraphicsQuality) {
+    renderer.setGraphicsQuality(world.graphicsQuality);
+  } else {
+    renderer.setBloomQuality?.(world.bloomQuality);
+  }
+
+  const state = createControllerState(
+    canvas,
+    () => {
+      audio.unlock();
+    },
+    rendererSelection,
+  );
+
+  return { bus, fsm, world, camera, input, audio, renderer, rendererSelection, state };
+}
+
+/** Binds keyboard shortcuts, weapon wheel cycling, and first user gesture audio unlock on the canvas. */
+export function attachControllerCanvasInput(
+  canvas: HTMLCanvasElement,
+  input: InputManager,
+  audio: AudioEngine,
+  state: ControllerState,
+  onShortcut: (code: string) => void,
+  onCycleWeapon: (dir: 1 | -1) => void,
+): void {
+  input.attach(
+    canvas,
+    (code) => {
+      audio.unlock();
+      onShortcut(code);
+    },
+    onCycleWeapon,
+  );
+  canvas.addEventListener('pointerdown', state.handleFirstUserGesture, { passive: true });
+}
 
 export abstract class GameControllerBase {
   public readonly bus: EventBus<GameEvents>;
@@ -26,7 +131,8 @@ export abstract class GameControllerBase {
   public readonly world: World;
   public readonly camera: Camera;
   public readonly input: InputManager;
-  public readonly audio: AudioEngine;
+  /** Changes hands while the host resolves what a guest does (`actorFeedback.ts`). */
+  public audio: AudioEngine;
   public abstract readonly loop: GameLoop;
   public renderer: IGameRenderer;
   public rendererSelection: RendererSelectionResult;

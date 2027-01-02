@@ -4,7 +4,10 @@
  * "cleared" (no delta cache that could leave stale markers on guests).
  */
 import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
-import { SQUAD_ALLY_WOUND_RULES, type SquadAllyId } from '../../data/squadAllies';
+import { SQUAD_ALLY_WOUND_RULES, type FallenAllyId, type SquadAllyId } from '../../data/squadAllies';
+import { COMPANION_IDS } from '../../data/companions';
+import { LINE_KINDS, LINE_PROP_KINDS } from '../../data/lineSoldiers';
+import type { LineGesture } from '../../systems/lineSoldierTypes';
 import type { NetSquadAllyWound } from '../../systems/squadAllyTypes';
 import { decodeNamePlateWire, encodeNamePlateWire, type CompactWireNamePlate } from './echoNamesNetCodec';
 import { decodeCorpsesWire, encodeCorpsesWire, type CompactWireCorpse } from './corpseNetCodec';
@@ -18,7 +21,7 @@ import { q1, q2, type CompactWireSnapshot } from './netProtocol';
 type SnapEnemy = NetWorldSnapshot['enemies'][number];
 type EncounterFields = Pick<
   NetWorldSnapshot,
-  'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
+  'pendingWaveTelegraphs' | 'squadAlly' | 'companions' | 'line' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses' | 'narrative'
 >;
 type SquadDecision = NonNullable<NetWorldSnapshot['squadAlly']>['decision'];
 
@@ -38,7 +41,8 @@ export type CompactWireWaveTelegraph = [
 /** [startX, startY, targetX, targetY, fuseRemaining, fuseTotal, radius, damage, stunSec] */
 type CompactWireSquadCharge = [number, number, number, number, number, number, number, number, number];
 /** [ownerEnemyId, startX, startY, targetX, targetY, fuseRemaining, fuseTotal, radius] */
-type CompactWireEchoCharge = [number, number, number, number, number, number, number, number];
+/** The last one is there only when it is a name of Anhel's list, and not a charge of Teo's. */
+type CompactWireEchoCharge = [number, number, number, number, number, number, number, number, string?];
 
 export interface CompactWireSquadAlly {
   /** Assigned ally id. */
@@ -57,11 +61,22 @@ export interface CompactWireSquadAlly {
 }
 
 /** [allyId, cooldown, shieldTimer, shieldAngle] */
-export type CompactWireFallenEcho = [SquadAllyId, number, number, number];
+export type CompactWireFallenEcho = [FallenAllyId, number, number, number];
+
+/** [index in COMPANION_IDS, x, y, facing, flags (1 = lantern lit, 2 = knows names, 4 = on the tower, 8 = in the minute that is theirs), wound or 0, shotX?, shotY?] */
+export type CompactWireCompanion = [number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
+
+/** [id, index in LINE_KINDS, x, y, facing, flags (1 = armed, 2 = fights, gesture << 2), fade, wound or 0, shotX?, shotY?] */
+type CompactWireLineSoldier = [string, number, number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
+/** [id, index in LINE_PROP_KINDS, x, y, amount, cloth (1 = Pact)] */
+type CompactWireLineProp = [string, number, number, number, number, number];
+const LINE_GESTURES: readonly LineGesture[] = ['still', 'work', 'aim'];
 
 export interface CompactWireEncounterFields {
   wt?: CompactWireWaveTelegraph[];
   sq?: CompactWireSquadAlly;
+  co?: CompactWireCompanion[];
+  ln?: [CompactWireLineSoldier[], CompactWireLineProp[]];
   ec?: CompactWireEchoCharge[];
   np?: CompactWireNamePlate;
   rc?: CompactWireCorpse[];
@@ -153,8 +168,29 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
       ...(sq.sacrificeDamageBonusPct > 0 ? { b: q2(sq.sacrificeDamageBonusPct) } : {}),
     };
   }
+  if (snap.companions && snap.companions.length > 0) {
+    wire.co = snap.companions.map((c) => {
+      const out: CompactWireCompanion = [
+        COMPANION_IDS.indexOf(c.id), q1(c.x), q1(c.y), q2(c.facing), (c.lit ? 1 : 0) | (c.names ? 2 : 0) | (c.up ? 4 : 0) | (c.stands ? 8 : 0), encodeWound(c.wound) ?? 0,
+      ];
+      if (c.shot) out.push(q1(c.shot.x), q1(c.shot.y));
+      return out;
+    });
+  }
+  if (snap.line) {
+    wire.ln = [
+      snap.line.soldiers.map((s) => {
+        const out: CompactWireLineSoldier = [
+          s.id, LINE_KINDS.indexOf(s.kind), q1(s.x), q1(s.y), q2(s.facing), (s.armed ? 1 : 0) | (s.fights ? 2 : 0) | (LINE_GESTURES.indexOf(s.gesture) << 2), q2(s.fade), encodeWound(s.wound) ?? 0,
+        ];
+        if (s.shot) out.push(q1(s.shot.x), q1(s.shot.y));
+        return out;
+      }),
+      snap.line.props.map((p) => [p.id, LINE_PROP_KINDS.indexOf(p.kind), q1(p.x), q1(p.y), q2(p.amount), p.cloth === 'pact' ? 1 : 0]),
+    ];
+  }
   if (snap.fallenEchoCharges && snap.fallenEchoCharges.length > 0) {
-    wire.ec = snap.fallenEchoCharges.map((c) => [
+    wire.ec = snap.fallenEchoCharges.map((c): CompactWireEchoCharge => [
       c.ownerEnemyId,
       q1(c.startX),
       q1(c.startY),
@@ -163,6 +199,7 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
       q2(c.fuseRemaining),
       q2(c.fuseTotal),
       c.radius,
+      ...(c.name === undefined ? [] as const : [c.name] as const),
     ]);
   }
 }
@@ -223,6 +260,27 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
           },
         }
       : {}),
+    ...(wire.co
+      ? {
+          companions: wire.co.filter((c) => COMPANION_IDS[c[0]]).map((c) => ({
+            id: COMPANION_IDS[c[0]], x: c[1], y: c[2], facing: c[3], lit: (c[4] & 1) !== 0, names: (c[4] & 2) !== 0, up: (c[4] & 4) !== 0, stands: (c[4] & 8) !== 0,
+            wound: decodeWound(c[5] || undefined),
+            ...(c[6] !== undefined && c[7] !== undefined ? { shot: { x: c[6], y: c[7] } } : {}),
+          })),
+        }
+      : {}),
+    ...(wire.ln
+      ? {
+          line: {
+            soldiers: wire.ln[0].filter((s) => LINE_KINDS[s[1]]).map((s) => ({
+              id: s[0], kind: LINE_KINDS[s[1]], x: s[2], y: s[3], facing: s[4], armed: (s[5] & 1) !== 0, fights: (s[5] & 2) !== 0, gesture: LINE_GESTURES[s[5] >> 2] ?? 'still', fade: s[6],
+              wound: decodeWound(s[7] || undefined),
+              ...(s[8] !== undefined && s[9] !== undefined ? { shot: { x: s[8], y: s[9] } } : {}),
+            })),
+            props: wire.ln[1].filter((p) => LINE_PROP_KINDS[p[1]]).map((p) => ({ id: p[0], kind: LINE_PROP_KINDS[p[1]], x: p[2], y: p[3], amount: p[4], cloth: p[5] === 1 ? 'pact' as const : 'sahri' as const })),
+          },
+        }
+      : {}),
     ...(ec
       ? {
           fallenEchoCharges: ec.map((c) => ({
@@ -235,6 +293,7 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
             fuseTotal: c[6],
             radius: c[7],
             damage: 1 as const,
+            ...(c[8] === undefined ? {} : { name: c[8] }),
           })),
         }
       : {}),

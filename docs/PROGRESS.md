@@ -2,117 +2,49 @@
 
 ## Retomar aquí
 
-- **Dirección vigente:** `docs/design/DIRECCION.md` (terror militar crudo). El dueño aprobó el plan entero el 30-12-2026. Entregas A a G, en orden.
-- **Hecho (`feat/estilo-por-ruta`): entrega 12c, las salas.** Contrato en `docs/design/ENTREGA_3_SALAS.md`. Sigue la 12d, finales y epílogo.
-  - **La ruta viaja dentro de la semilla** (`K7M2QX@la_orilla`, `core/worldRegion/routeSeed.ts`): decide cuál de sus plantas toca a cada sala, cómo acaba y cuánta infección tiene. El suelo, las paredes y las cosas de cada sala son los de siempre. Una salida guardada antes conserva sus salas.
-  - **Doce salas de ruta** (`data/routeRooms.ts`, `data/routeRoomScenes.ts`): posiciones de La línea, casas de La orilla y escuchas de El umbral. Ninguna es obligatoria.
-  - **Cinco máquinas** con [E] y un solo uso (`data/roomMachines.ts`, `systems/roomMachines.ts`): carga, reflector, compuerta, campana y gas. No hay máquina en la sala donde espera un jefe.
-  - **Señales en las puertas** (`systems/gateSigns.ts`) en lugar de las flechas; el nombre sale al acercarse. **Cinco rastros**, uno por acto (`data/roomTrails.ts`, `systems/roomTrail.ts`).
-  - **Detalle sobre las salas que ya había:** tres cosas de la gente de cada ruta (`data/roomTraces.ts`, `regionArt/roomTraces.ts`) y vida pequeña en todas: ratas, cuervos, polillas, goteras y polvo (`layers/roomLifeLayer.ts`). El dueño pidió añadir y no rehacer.
-  - Todo lo que pasa en una sala son marcas de la salida (`regionMarks.ts`), que ya iban en el guardado y en la red. Protocolo `1.9`.
-- **En `main` (#178): entrega 12b, enemigos, jefes y combate.** Contrato en `docs/design/ENTREGA_2_COMBATE.md`.
-  - **Los 16 jefes se rompen por piezas** (`data/bossParts.ts`, `systems/bossBreaking.ts`, `figures/bosses/`): tres piezas cada uno, se rompen por donde pega el golpe, quitan ataques, lo arrodillan y se quedan en el suelo.
-  - **Heridas** (`data/woundRules.ts`, `systems/wounds.ts`, `figures/woundOverlay.ts`): sin arma, sin piernas o sin cabeza, un enemigo pelea de otra manera. Todo herido se desangra a los 18 s, así ninguna sala se queda abierta.
-  - **Remate** con [F] a quien está de rodillas o en el suelo: devuelve munición.
-  - **Cinco enemigos con regla propia**, uno por acto (`data/oddRules.ts`, `data/oddEntities.ts`, `systems/enemyAI/oddArchetypesAI.ts`): Camillero, Vertido, Zurdo, Quieto y Comensal.
-  - Cooperativo: protocolo `1.8` (`core/net/woundNetCodec.ts`). Los guardados no cambian.
-- **En `main` (#177): entrega 12a, Tres, su equipo, los oficios y las armas.** Contrato en `docs/design/ENTREGA_1_TRES.md`.
-  - **Ropa por capas** (`data/heroKit.ts`, `core/heroKit.ts`): cabeza, espalda, hombros, pecho, piernas, cinturón, segundo color, camuflaje, marca y desgaste. Va en `appearance.kit`, opcional: un aspecto antiguo carga igual. Cuatro ganchos para guardar conjuntos (`core/outfits.ts`).
-  - **32 armas dibujadas de nuevo** (`figures/weaponArt*.ts`), con refuerzos de forja y una muesca cada 25 bajas. **Nueve piezas** que cambian cómo se juega (`systems/weapons/weaponMounts.ts`); sin piezas, los números aprobados no cambian.
-  - **Oficios** Zapa, Radio, Rastreo, Sanidad y Relojería, con nombres nuevos en sus 60 mejoras. [Q] deja una herramienta que sigue trabajando: parapeto, baliza, cepo, cal o carga (`systems/skills/tradeTools.ts`, `layers/tradeToolsLayer.ts`).
-  - Pantalla «Vestir a Tres» (`ui/CharacterCustomizer.tsx`, `ui/wardrobe/`). El humo ya no es un círculo (`layers/smokePuff.ts`).
-- **En `main` (#168 a #175), entregas A a G.** Los «Hecho, pendiente» de abajo ya están fusionados; falta que el dueño los juegue.
-- **En `main` (#168), pendiente de que el dueño lo juegue: entrega A, ninguna partida igual:**
-  - Al volver a Amarra la mesa trae otra semilla; se puede cambiar o repetir a mano. Al morir en una región cambian las salas de esa región.
-  - Las salas cambian de forma (`src/data/regionLayouts.ts`, `regionVariation.ts`), de enemigos y de lámparas. La semilla de salas va en el guardado y en el cooperativo (protocolo `1.5`); una partida antigua conserva las salas del mapa.
-  - Los siete enemigos que no salían vuelven en seis escuadras de acto (`actSquads.ts`, `actCompositions.ts`).
-- **Hecho, pendiente de que el dueño lo juegue: entrega B, crudo y a oscuras (`feat/crudo-y-a-oscuras`):**
-  - Cuerpos y piezas dibujados (`remainsArt.ts`): la herida depende del arma, y cada sala guarda a sus muertos durante la salida. La sangre es sangre, sin colores de enemigo.
-  - Heridos vivos de los dos bandos (`woundedSystem.ts`, `data/wounded.ts`): vendar gasta una cura, quedarse gasta tiempo, irse los mata. Sin aviso ni premio.
-  - La linterna tiene un haz suave y falla en cinco salas escritas (`data/flashlightBeats.ts`), una vez por salida, con sonido antes y sin enemigos.
-- **Hecho, pendiente de que el dueño lo juegue: entrega A2 (`feat/todas-las-salas`):** las 41 salas conectadas tienen cuatro formas, también refugios y jefes (`regionLayouts.ts`). El Patio de munición conserva su foso, su vagón y su grúa.
-- **Hecho, pendiente de que el dueño lo juegue: entrega C (`feat/cada-lugar-su-material`):**
-  - La distancia al frente decide el material: blindaje, chapa, azulejo de hospital, casco de barco, piedra negra y hueso, con sus coberturas, lámparas y restos (`texelsFront.ts`, `frontCovers.ts`).
-  - Un lugar se mete en otro (`regionRooms.ts`, `roomLook.ts`): cada forma nueva de una sala trae otro material a un lado. El Patio de munición no se mezcla.
-  - Madera y ladrillo solo donde vivió alguien o con motivo escrito; lo vigila `regionRooms.test.ts`.
-- **Hecho, pendiente de que el dueño lo juegue: entrega D (`feat/la-infeccion-avanza`):**
-  - Cuatro fases por acto (`data/infection.ts`, `infectionState.ts`): cada sala y sus cuerpos salen de la región, la sala y la salida, igual para anfitrión, invitado y dibujo. Los refugios quedan limpios.
-  - **Los actos 2 a 5 tienen Levantados.** Antes casi no salían, porque la regla miraba el número de sala y en las salas conectadas siempre es 1. Los cuerpos que laten juntos se levantan juntos (`corpseRising.ts`); cortarlos a tiempo lo evita.
-  - Las salas se pintan según su fase (`infectedGround.ts`, `infectionPlan.ts`, `infectedProps.ts`), sin colisión y lejos de puertas, palancas y lámparas.
-  - Amarra (`hubVisitor.ts`): cama seis que late, pasillo clavado y, tras el Acto 4, alguien vuelve a su cama una sola vez. Escribe `amarra.visitor.*`. El aviso de la enfermería estaba al otro lado del mapa; ya está junto a las camas.
-- **Hecho, pendiente de que el dueño lo juegue: entrega E (`feat/los-jefes-que-faltan`):**
-  - La semilla de la salida decide cómo acaba cada sala (`data/roomClimax.ts`, `climaxPlan.ts`, `roomClimax.ts`): jefe, asedio, huida, acecho, duelo, rescate, decisión o silencio.
-  - Vuelven diez jefes a su sala y Marga Soler estrena cuerpo y seis ataques (`margaSolerPatterns.ts`, `margaBossBody.ts`). Uno o dos por acto; no cierran el acto ni lo conquistan.
-  - El que no sale deja un objeto y una frase (`bossTrace.ts`, `bossTraceProps.ts`).
-  - La guardia ya no es una burbuja brillante: son planchas a sus pies (`enemiesLayer.ts`).
-- **Hecho, pendiente de que el dueño lo juegue: entrega F (`feat/lo-que-te-sigue`):**
-  - Tu ensayo aparece una vez en el Acto 1 y otra en el 2 (`data/follower.ts`, `systems/follower.ts`, `followerLayer.ts`): pasos con retraso, huellas que llegan solas y tu cuerpo, quieto. Solo en solitario; no hace daño y no se le puede matar. Escribe `follower.seen` y `follower.shot`, que el Soberano de Vidrio lee.
-  - En los Actos 4 y 5, uno de cada tres Levantados esquiva como tú (`levantadoBehavior.ts`).
-- **Hecho, pendiente de que el dueño lo juegue: entrega G (`feat/tres-interludios`):**
-  - Tres lugares entre actos, 15 salas con cuatro formas (`data/interludes.ts`, `core/worldRegion/interludeRegions.ts`). Se juegan una vez, al salir hacia los Actos 3, 4 y 5, y la salida sigue con lo que llevas. Ninguno termina con un jefe.
-  - **Los Diques:** once nombres, una lavandería al acecho y una huida con el agua detrás y tres compuertas que cerrar (`brineFlight.ts`). **Puerto Cal:** tres noches en la plaza; tu voto decide cómo es la última (`interludeRules.ts`). **Pozo Once:** un descenso sin combates; la gente de las paredes se vuelve cuando no la miras (`pozoWitnesses.ts`).
-  - Escenas en `story/interludeBeats.ts` y textos en `data/interludeScenes.ts`. Las marcas de la salida (`regionMarks`) van en el guardado y en el cooperativo (protocolo `1.6`). Hechos `inter.*`: los leen la antesala y La Mesa, y quien ardió en Puerto Cal ocupa una silla.
-- **Plan de terror militar completo (A a G).** Falta el estilo por ruta, que espera a que las rutas cambien las salas, y los cinco finales (Fase 6), que leerán los hechos `inter.*`.
-- **Hecho, pendiente de que el dueño lo juegue (`feat/biomas-de-verdad`):**
-  - **Cada lugar con lo suyo, todo el juego a la vez:** suelos, muros, cobertura, lámparas, puertas y trampas propias en los cinco actos, en las 21 variantes de sala de carrera (`arenaLooks.ts`) y en las salas conectadas (`regionThemes.ts`, `regionRooms.ts`). Reglas y lista de lo que no se puede perder: `docs/art/PLACES.md`.
-  - **Amarra es un puerto de barcos tumbados** (`hubGround.ts`, `amarraProps.ts`): sus estaciones, camas y casas son figuras.
-  - **La luz de una lámpara tiene su color** (`LAMP_LIGHT_HEX`), y el fuego del suelo son llamas.
-  - **Tirones en Brave:** el navegador altera píxeles sueltos al leer un lienzo, el recorte del atlas los contaba como pintura y se horneaba sin parar. `findPaintedBox` ya los ignora.
-- **En `main` (#165):** combates de sala entera, objetos pintados y Patio de munición.
-- **Hecho antes:** **PR 1–PR 9 (#159) en `main`** y **Fase 5 — PR 10 (Acto 5: El Trono del Fin)** completa:
-  - **PR 10 (Acto 5: El Trono del Fin):** nuevo mapa LDtk conectado `tronoAct5.ldtk.json` (6 sectores blanco cálido, Antesala de supervivientes con `resolveAntesalaSurvivors`, 2 atajos permanentes) y despachador unificado de entrada de campaña de los 5 Actos (`controllerActCampaignEntry.ts`, sacando `controllerWorldRegion.ts` y `controllerHubActions.ts` de la zona roja); **Orrem Dal**, rescate de Ishune (`act5.ishune.freed`), puerta de Marga Soler, cinta de Voss vivo (`act5.tape.found`), **La Mesa dinámica** (`buildLaMesaChairRoster`), **Ilyan Voss** reactivo de 3 fases (*La cena*, *Las sillas* reconocibles en combate, *Solo* con pausa de la cinta) y turno del **Primer Eco** (`triggerFirstEchoTurn`, retirando sin pérdida `crossroads_act_5`); **100 % de cobertura de arte pintado** (12/12 jefes de `BOSS_CATALOG` + 3/3 `ARENA_BOSS_CATALOG` + 100 % arquetipos de enemigos, `clipped = 0`).
-  - **Final del Acto 1 corregido (`fix/acto1-final-del-centinela`):** el Núcleo hace aparecer al Centinela de Hierro real (3 fases, barra de jefe, sin escuadra ni mini-jefe); los dos cierres despejan la zona, completan el Acto 1 y abren el Acto 2 y el regreso a Amarra; la placa ORDEN 9 se ve y se lee en su nodo; guardar y reanudar reinicia el combate limpio (`bastionCentinelaZone.ts`).
-  - **En `main` (#150, #158, #159):** Actos 1–4 conectados completos (Bastión Quebrado, Crisol Profano, Ciudadela del Velo, Territorio de las Cenizas), combate visceral + audio 6 estados, Amarra viva + Cama 7 + 3 Rutas y co-op narrativo Acto 1 + C3.
-- **Flujo de trabajo:** [FLUJO](FLUJO.md). El dueño hace los playtests cuando quiere; no se le espera para fusionar.
-- **Siguiente:** 12b (enemigos, jefes y combate) de [ROADMAP](ROADMAP.md); después salas, finales y Amarra.
-- **Sin comprobar jugando:**
-  - La entrega 12a: si alguna pieza de arma o herramienta de oficio desequilibra, y las cinco herramientas en cooperativo con dos equipos.
-  - La entrega G entera: dificultad de la huida y de las tres noches, sonidos nuevos y los interludios en cooperativo con dos equipos.
-  - Dificultad de los jefes de mitad de acto, de la huida y del asedio, y la entrega E en cooperativo.
-  - Dificultad de los actos 2 a 5 con Levantados, sonido de las voces juntas y la visita a Amarra en cooperativo.
-  - Vagón y combates de sala entera en cooperativo con dos equipos.
-  - Final del Acto 1: sensación del combate en el Núcleo conectado, placa ORDEN 9 en los tres renderers y sonido de los dos cierres.
-  - PR 10 (Acto 5: El Trono del Fin): `tronoAct5`, Antesala con supervivientes, Orrem Dal, La Mesa dinámica, Ilyan Voss reactivo de 3 fases, turno del Primer Eco y las figuras pintadas finales.
-  - Actos 1–4 en `main` en solitario y cooperativo (protocolo `1.4`), más medición de `?renderer=gpu` en la Radeon 780M (< 16,6 ms).
-- **Avisos del dueño sin resolver:** ninguno.
-- **Contador de consolidación:** la consolidación C4 va dentro de 12e.
+- **Estado en `main` (PR #195):** Actos 1 a 5 conectados, 3 interludios (Los Diques, Puerto Cal, Pozo Once), entregas de terror militar A–G, entregas 12a–12c (Tres/armas/oficios, jefes rompibles/heridas/remate, salas de ruta/máquinas/vida pequeña), Radio de Tres (#180), mapa `[M]` + Juez Voltaico (#181) y El Descenso + horno del Acto 2 (#182). Protocolo co-op vigente: `1.18`.
+- **Frente activo (Plan de higienización y arquitectura en 5 fases):**
+  1. **Fase 1 (PR #183, fusionado en `main`):** gobernanza agnóstica + disciplina de cuota (`AGENTS.md`, `SKILL.md`), reforma de `check-guards.mjs` (`500 L` aviso / `750 L` techo / `1000 L` en `src/data/`), retiro de `feature-manifest.json`, tests de invariantes, archivo de contratos históricos (`docs/archive/`) y limpieza segura de Git.
+  2. **Fase 2 (PR #184, fusionado en `main`):** `src/core/controller/` consolidado de `28 → 17` módulos cohesivos y `src/core/world/` de `24 → 22` (`-13` microarchivos/puentes artificiales, `1069/1069` tests en verde).
+  3. **Fase 3/4 (PR #185):** 12 microarchivos SFX de `src/engine/audio/` consolidados en 3 módulos cohesivos (`sfxWeapons`, `sfxCombatEnv`, `sfxWorldCues`) y carpeta muerta `src/renderer/pixi/` retirada; `AmbientBiomeBed` conservado intacto para no alterar el sonido climático.
+  4. **Optimización de cuota, soak determinista y LAN (`chore/quota-soak-and-lan-polish`):** `ARCHITECTURE.md` compactado `< 8 KB` (vs `48 KB`), `frozen-zones.md` bajo `trigger: glob` (`public/**`), enlace `@AGENTS.md` en `CLAUDE.md`, guardia blanda `> 20 KB` en `check-guards.mjs`, comando bajo demanda `npm run soak` (200 semillas / 5 actos / round-trip de guardados) y prioridad de adaptadores LAN físicos sobre virtuales en `server.ts`.
+  5. **Fase 4b (rendimiento GPU):** optimización real de `?renderer=gpu` en hordas grandes (`< 16,6 ms` en Radeon 780M) como entrega dedicada.
+  6. **Fase 5:** podar eras legadas, código muerto (`audit-reachability.mjs`) y simplificar esquema de guardados.
+- **Cooperativo de verdad para dos** ([contrato](archive/ENTREGA_COOPERATIVO.md), protocolo `1.12`), cerrado en dos PR:
+  1. **Todo lo que se toca (#187):** cada acción lleva a quien la hace (`asPlayer` / `forSquad`), [E] es una sola lista y la historia la decide Tres.
+  2. **Progreso, dificultad y reconexión:** lo que gana cada uno va a su partida (`core/rpg/earnings.ts`), cada uno pelea con sus números (`profileOf`), la mitad más de gente para dos (`crowdFor`), los avisos de ataque suenan también al invitado (`HOW_A_GUEST_HEARS`) y quien se corta tiene 45 s sin que nadie le espere ni le hiera (`awayPlayers`).
+  - Falta jugarlo en dos equipos reales: red, mando y táctil del invitado, y si se siente igual de duro. Por internet necesita un servidor encendido: lo decide el dueño.
+- **Compañeros y lluvia** ([contrato](archive/ENTREGA_COMPANEROS.md), protocolo `1.13`): Nadir, Anhel y Goran Leal pelean en los Actos 2 a 4 (`systems/companions.ts`) y la lluvia del Acto 4 quema al raso (`systems/corrosiveRain.ts`). Cada uno cuesta lo que da y una prueba compara las mismas salas con y sin ellos. Falta jugarlo: sonido de la lluvia, mando, táctil, gráfica del dueño y dos equipos reales.
+- **El Depósito y la alianza** ([contrato](archive/ENTREGA_DEPOSITO.md), protocolo `1.15`): la línea de soldados a tu lado (`systems/lineSoldiers.ts`), la cola del horno (`systems/furnaceQueue.ts`), la deuda del Acto 3 (`systems/sahriDebt.ts`), la batalla de tres flancos y cuatro asaltos (`systems/depositoBattle.ts`) y la voz falsa de Kael (`systems/falseVoice.ts`). Una prueba compara la mejor línea y la peor con el asedio de antes. Falta jugarlo: sonido, mando, táctil, gráfica del dueño y dos equipos reales. No toca los finales.
+- **Escenas montadas** ([contrato](archive/ENTREGA_ESCENAS.md), protocolo `1.16`): las grandes escenas de los Actos 2 a 4 se ven en la sala, con su cámara, su luz y su gente (`data/stages/`, `core/narrative/stagedScenes.ts`). Para añadir una: un dato en `data/stages/` y `stage` en su escena. Falta jugarlo: sonido, mando, táctil, gráfica del dueño y dos equipos reales. El Acto 5 espera a los finales.
+- **Si caen, vuelven** ([contrato](archive/ENTREGA_ECOS.md), protocolo `1.18`): Nadir se puede perder en la torre del Depósito (`systems/towerBreak.ts`) y Anhel entre los nueve (`systems/anhelStand.ts`); perder a alguien pasa por `systems/companionFate.ts`. En otra salida vuelven como ecos con su propia pelea (`data/fallenEchoes.ts`, `systems/companionEchoes.ts`), y los cuatro ecos salen ya en los mapas de la campaña (`returnEchoToRoom`). El nombre de la placa se escribe en el vestuario. Falta jugarlo: sonido, mando, táctil, gráfica del dueño y dos equipos reales. Para el Acto 5: La Mesa no tiene silla para ellos dos.
+- **Siguiente en contenido del juego (`docs/ROADMAP.md`):** 12d (cinco finales y epílogo), 12e (Amarra, menú, interfaz, sonido y rendimiento) y 13 (pulido).
+- **Pendiente de playtest del dueño:** sensaciones y balance real de las entregas A–G, 12a–12c, Radio de Tres, El Descenso, cooperativo en dos equipos y medición p95 de `?renderer=gpu` en Radeon 780M.
+- **Reglas y flujo:** [AGENTS.md](../AGENTS.md).
 
-Al cerrar un PR se reescribe esta sección, no se amplía.
+*(Al cerrar un PR se reescribe esta sección de forma breve; los hitos cerrados pasan a la tabla de historial.)*
 
 ## Historial de hitos anteriores
 
 | # | Milestone | Status | PR | Result |
 |---|---|---|---|---|
-| 1 | (earlier milestone) | Done | not recorded here | Finished before this file existed |
-| 2 | Identity and Act 1 recorded events | Done | #101 | Title, single Architect, recorded room events |
-| 3 | Visual bible | Done | #102 (359e0f3) | `docs/art/VISUAL_BIBLE.md` and the `?lineup=act1` sheet |
-| 3b | Narrative bible | Done | #103 (6aa7301) | `docs/lore/BIBLE.md` and its sibling files; second Architect renamed to el Maestro de Hornada |
-| 3c | Game audit against the bible, plus `docs/ROADMAP.md` | Done | #104 (a7b976f) | Text that broke canon fixed; `src/data/canonText.test.ts` guards it; open rows stay in section 3 of `docs/lore/MECHANICS.md` |
-| 4 | Renderer fix and atlas bake | Done | #105 (50879d6) | Default renderer visible again, automatic canvas fallback, actors on an atlas with normals from their own shape |
-| 5 | Act 1 character redesign | Done | #106 | Painted figures with their own poses and falls for the whole Act 1 cast; Brun has a body in his storeroom and in Amarra |
-| 5b | Act 1 rooms persistence, context-loss freeze & renderer switch | Done | #107 | Per-room Act 1 props & save migration, 7 s letter card + 2.8 s Lía callout, solo WebGL context-loss pause, new-run cache clear, hybrid default + live switch & diagnostics |
-| 5c | Compact actors and clean combat | Done | #108 (`b4441c6`) | One scale (0.88 × 0.78) for everybody but the bosses; combat mask in hybrid (ceiling of light on the hero, floor and contour on enemies, no glow over threats); quieter floor decoration; colour split of a hit only at the edges; one row of build chips and banners in the top strip |
-| 5d | Hybrid GPU upload reduction & adaptive quality | Done | #109 | Normals at 0.5×, emissive & combat mask at 0.35× (`20.74 -> 12.40 MB/frame`, `-40.2%` at 1920×1080 High, DPR 1, verified on AMD Radeon 780M hardware GPU with 0 WebGL errors & 0 per-frame allocs); "Automático" default quality with 3-tier adaptive controller (vsync-safe step-up, 20 s oscillation lock, unified with `atmosphereWeather` `degradeTier`); clean filter/texture teardown eliminating all 3 Pixi bound-texture warnings on canvas fallback |
-| 5e | Smaller actors | Done | #110 | Shared actor scale 0.88 × 0.78 → 0.7 × 0.66 after the owner still found the cast too big; hit radii and balance unchanged; protagonist redesign proposals waiting on the owner |
-| 5f | New hero body | Done | #111 | Compact line soldier replaces the old hero (big helmet, heavy boots and gauntlet, no thin limbs); same saved ids for helmets, back gear, shoulders and colours; armoury menu, sets and perk slots come next |
-| E1 | Clean screen | Done | #113 | Near-empty combat HUD with a full setting, one mark per attack, subtitles for every voice, Mara's table as the title, class, gear and looks in the Hub locker |
+| 1–5f | Fundaciones, Biblia visual/narrativa, Hybrid Renderer, Atlas y Hero | Done | #101–#111 | Canon, `canonText.test.ts`, atlas con normales, figuras pintadas, calidad adaptativa en Radeon 780M |
+| E1–6 + C1–C3 | Pantalla limpia, GPU spike, peso/munición, Levantados, Tregua, Rangos Marea y salas | Done | #113–#141 | HUD limpio, tabla única de impacto, cuerpos que se levantan, tregua de 1 minuto, 7 tipos de sala, frontera sim-UI |
+| 7–11 | Actos 1 a 5 conectados + Amarra viva + Co-op Acto 1 | Done | #150, #158–#160 | 5 actos LDtk conectados, 3 ranuras de campaña, 3 rutas, La Mesa dinámica, Voss y 100 % figuras pintadas |
+| T (A–G) | Plan de terror militar: variabilidad, crudeza, materiales, infección, jefes, seguidor, 3 interludios | Done | #165, #168–#175 | 41+ salas con 4 formas, 4 fases de infección, 10 jefes recuperados + Marga Soler, Los Diques, Puerto Cal y Pozo Once |
+| 12a | Tres, 32 armas con piezas, oficios y herramientas `[Q]` | Done | #177 | Ropa por capas, 9 piezas de arma, 5 herramientas persistentes en sala (`docs/archive/ENTREGA_1_TRES.md`) |
+| 12b | Enemigos, 16 jefes rompibles, heridas y remate `[F]` | Done | #178 | 3 piezas rompibles por jefe, desangrado 18 s, 5 enemigos con regla propia (`docs/archive/ENTREGA_2_COMBATE.md`) |
+| 12c | Salas de ruta, máquinas, rastros y vida pequeña | Done | #179 | Semilla con ruta, 12 salas de ruta, 5 máquinas de sala, señales en puertas (`docs/archive/ENTREGA_3_SALAS.md`) |
+| Radio | La radio de Tres y mesa de escucha en Amarra | Done | #180 | Dial `[T]`, 15 voces, escenas de llegada y supervivientes en Amarra (`docs/archive/ENTREGA_RADIO.md`) |
+| Fix | Mapa `[M]` del acto actual y Juez Voltaico | Done | #181 | Mapa conectado por acto y escudo del Juez drenado al perder plato |
+| Descenso | El Descenso y consecuencias del horno del Acto 2 | Done | #182 | Pozo de 4 pisos + fogón, precio del horno en armas/muertos/Amarra, protocolo `1.10` (`docs/archive/ENTREGA_DESCENSO.md`) |
+| Cooperativo | El segundo jugador juega de verdad | Done | #187 y siguiente | Amarra, actos, interludios y salas para los dos, progreso propio, dificultad para dos, reconexión de 45 s, protocolo `1.12` (`docs/archive/ENTREGA_COOPERATIVO.md`) |
+| Compañeros | Compañeros en combate y lluvia corrosiva | Done | #189 | Nadir, Anhel y Leal con su precio, techos y lluvia en el Acto 4, protocolo `1.13` (`docs/archive/ENTREGA_COMPANEROS.md`) |
+| Depósito | La cola, la deuda y la batalla del Depósito | Done | #190 y siguiente | Alianza con la Marea jugada en los Actos 2 y 3, batalla de tres flancos, voz falsa de Kael, protocolo `1.15` (`docs/archive/ENTREGA_DEPOSITO.md`) |
+| Escenas | Las escenas de los Actos 2 a 4, montadas en la sala | Done | #192 y siguiente | 30 montajes, la confesión de Mara como modelo, la llamada compartida del kilómetro nueve, protocolo `1.16` (`docs/archive/ENTREGA_ESCENAS.md`) |
+| Ecos | Si caen, vuelven: Nadir y Anhel se pueden perder y vuelven como ecos | Done | #194 y siguiente | La torre y los nueve, ecos con su propia pelea, los cuatro ecos en los mapas de la campaña, nombre en la placa, protocolo `1.18` (`docs/archive/ENTREGA_ECOS.md`) |
 
-Lo que sigue ya no usa esta numeración: ver las entregas de [ROADMAP.md](ROADMAP.md).
+## Notas técnicas vigentes
 
-## Open notes
-
-- **The hybrid renderer has now been verified on a real hardware GPU** (`ANGLE (AMD, AMD Radeon 780M Graphics, D3D11)`): 0 WebGL errors across rooms 1, 4, 7, 10, 13, quality toggles, resizes, and canvas fallback; 0 per-frame texture/framebuffer allocations; 1920×1080 High upload reduced from 20.74 to 12.40 MB/frame (`-40.2%`). Room 1/4/13 2D canvas draw time remains the dominant CPU cost (`14–31 ms` at 1080p High) and is mitigated by `Automático` stepping down to Tier 1/2.
-- **The full-screen filters of the hybrid backend run at resolution 1**, so on a high-density screen the picture is softer than in canvas. Changing it costs GPU time: measure on a phone first.
-- **Baking costs time while a room warms up.** Worst warm-up frame about 10 to 13 ms of script in software GL, similar to before M5. Measure on a phone.
-- **The fall of a solo hero is dim.** The room loses his lamp on defeat, and the panel waits about 0.9 s for him.
-- **Acts 2 to 5 still use the old live art** (`enemyArticulated*`): blinker, mortar, censor, aegis_warden, rift_weaver, harrier, arc_weaver, chrono_bulwark and the bosses.
-
-## Facts for the next acts: how to add a painted figure
-
-1. Write a `body(pen, motion, look)` with the kit in `src/renderer/figures/`: `figureKit.ts` (materials, plates, limbs, wires, occlusion), `figureParts.ts` (legs, arms, faces, shields) and, for the Noise, `noiseKit.ts` (slit, lens, tape, stutter). Feet at y = 0, up is negative, looking right.
-2. Add the row to `noiseRoster.ts`. Poses, atlas, bars, shadow, light and warming then work with no more code.
-3. A weapon or shield that follows the look is a `parts` entry: `turns` when it rotates, otherwise it is painted for each facing.
-4. Every input that changes the picture goes in `look` and in `lookKey`. The paint function must not read any clock but `motion`.
-5. The figure is painted twice (contour, then volumes), always on an empty surface. Never call it on the scene: use `drawFigure`, or `composeFigure` in a menu.
-6. Do not use a `glow` colour in the fill, and keep `getActorAtlasStats().clipped` at 0.
-7. Look at `?lineup=act1`, then at a real fight in hybrid: its light is much stronger.
+- **Hardware verificado (Radeon 780M):** `hybrid` verificado sin errores WebGL ni asignaciones por frame (`12,40 MB/frame` a 1080p High). `?renderer=gpu` mejora salas normales (`12–14,1 ms`) pero en horda de 35 enemigos sigue en `19,8 ms` (`p95 22,8 ms`), pendiente de consolidación en Fase 4.
+- **Cómo añadir una figura pintada (`src/renderer/figures/`):** usar `figureKit.ts` / `figureParts.ts` / `noiseKit.ts` con pies en `y = 0`, registrar en `noiseRoster.ts`, incluir todo estado visual en `look`/`lookKey` sin leer relojes externos, mantener `getActorAtlasStats().clipped === 0` y revisar en `?lineup=act1`.

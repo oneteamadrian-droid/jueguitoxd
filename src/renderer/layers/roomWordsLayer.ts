@@ -4,13 +4,17 @@
  */
 import type { World } from '../../core/World';
 import { drawEndingWords } from './endingsLayer';
+import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import { drawDoorNames, drawRegionNames } from './regionObjectsLayer';
+import { drawLanternReading } from './companionLayer';
 import { drawStoryLabels } from './storyMarkerLayer';
 
 export function drawRoomWords(ctx: CanvasRenderingContext2D, world: World): void {
-  if (!world.runtime.worldRegion || world.runtime.cityHub) return;
+  // During a cinematic the only thing to read is what they say.
+  if (!world.runtime.worldRegion || world.runtime.cityHub || isStageFreezing(world)) return;
   drawDoorNames(ctx, world);
   drawRegionNames(ctx, world);
+  drawLanternReading(ctx, world);
   drawStoryLabels(ctx, world);
   drawEndingWords(ctx, world);
 }

@@ -50,7 +50,7 @@ export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
   const claimable = hub.claimableContractsCount ?? 0;
   const bed7Active = Boolean(hub.bed7Active);
   const legacyCrucibleBanner = Boolean(hud.decisions?.worldBackbone?.conqueredRegions.includes('crucible_region_1'));
-  const showBlessing = !hud.isRemoteClient && Boolean(hud.decisions?.departureBlessingAvailable);
+  const showBlessing = Boolean(hud.decisions?.departureBlessingAvailable);
   const crucible = hud.decisions?.worldBackbone?.crucibleEndgame ?? null;
 
   const links: CampLinkItem[] = [
@@ -166,9 +166,9 @@ export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
             </div>
           )}
 
-          {!hud.isRemoteClient && hud.decisions?.worldBackbone && (
+          {hud.decisions?.worldBackbone && (
             <div className="pt-1 border-t border-[#252a34]">
-              <HubWorldBackboneBar backbone={hud.decisions.worldBackbone} onDispatch={onDispatchDecision} />
+              <HubWorldBackboneBar backbone={hud.decisions.worldBackbone} onDispatch={onDispatchDecision} isGuest={hud.isRemoteClient} />
             </div>
           )}
         </aside>

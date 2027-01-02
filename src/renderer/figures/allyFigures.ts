@@ -84,6 +84,43 @@ export function markName(pen: Pen, m: Motion, height: number, top: number, botto
   if (m.pose === 'rest') dissolveUp(pen.ctx, m.t, height);
 }
 
+/** From the belt up, with the origin at the hip. Sitting, she is the same person. */
+export function paintIlsaTorso(pen: Pen, m: Motion, k: PersonLook, kneel: number, pain: number): void {
+  arm(pen, farSide(k.coat), k.second, 11, -19, 17 + m.wind * 3, -8 + m.wind * 2, -1, 8.5);
+  // Coat skirt, then the wide chest.
+  const sway = m.breath * 0.8 + m.stride * Math.sin(m.step) * 1.5;
+  pen.shape(k.coat, [-12, -6, 12, -6, 15 + sway, 9, 6 + sway, 11, 3 + sway, 6, -3 + sway, 11.5, -14 + sway, 9], { round: 2 });
+  pen.occlude(0, -2, 15, 6, 0.6);
+  const chest = 1 + m.breath * 0.02;
+  pen.shape(k.coat, [-15 * chest, -23, -8, -27, 8, -27, 15 * chest, -23, 13, -4, 9, 0, -10, 0, -13.5, -4], { round: 3 });
+  // Apron plate with the flour still on it.
+  pen.shape(k.second, [-6, -22, 8.5, -22, 11, -6, 9, 6, -7, 6, -8.5, -6], { round: 2.4 });
+  pen.dot(mixHex(k.second.light, '#ffffff', 0.4), 3, -12, 3.4, 2.2, 0.35);
+  pen.line(k.line, 0.7, [-5, -14, 9, -14], 0.45);
+  pen.line(k.line, 0.7, [1.5, -6, 2, 5], 0.35);
+  pen.strap(k.leather.mid, 2.6, [-13, -4.5, 12.6, -4.5]);
+  pen.dot(k.metal.light, 2, -4.5, 1.8, 1.7);
+  pouch(pen, k.leather, -12.5, -3.4, 5.4, 6);
+  pen.strap(k.leather.mid, 2, [-10, -25, 9, -6]);
+  // Near shoulder: a rounded iron plate with her colour.
+  arm(pen, k.coat, k.second, -12, -20, -15 - m.wind * 2, -4 + m.recoil * 3, 1, 9);
+  pen.shape(k.metal, [-20, -19, -17, -26, -9, -28, -5.5, -22, -8, -16, -17, -14.5], { round: 3 });
+  pen.line(k.accent, 1.7, [-18, -18.6, -8.4, -20], 0.95);
+  pen.rivets(k.metal.edge, [-14.5, -23.6, -9.4, -24]);
+  pen.occlude(1, -26, 10, 4.5, 0.65);
+  // Head: headscarf knotted behind, grey strand in front.
+  const hx = 1.5 + m.lean * 5;
+  const hy = -34.5 + kneel * 4 + m.recoil * 1.5;
+  pen.limb(k.skin, [0, -25, hx, hy + 5], 6.5, 6);
+  pen.soft(k.hair, [hx - 9, hy - 3, hx - 4, hy - 9, hx + 6, hy - 9, hx + 9, hy - 2, hx + 5, hy + 3, hx - 6, hy + 9, hx - 10, hy + 6]);
+  face(pen, hx + 0.8, hy, 7, { skin: k.skin, line: k.line, pain });
+  const scarf = material(k.echo ? k.second.mid : mixHex(k.accent, FIGURE_HEX.ilsaCoat, 0.35), 'cloth', 0.8, 0.7);
+  pen.soft(scarf, [hx - 9.4, hy - 1, hx - 8.6, hy - 9, hx - 1, hy - 12.4, hx + 7.6, hy - 9.6, hx + 9.4, hy - 4.6, hx + 2, hy - 5.6, hx - 4, hy - 3.4]);
+  pen.soft(scarf, [hx - 8, hy - 3, hx - 14 - sway, hy + 1, hx - 15 - sway, hy + 7, hx - 9.4, hy + 3]);
+  pen.line(scarf.dark, 0.8, [hx - 6.8, hy - 5.8, hx + 0.5, hy - 9.4, hx + 7, hy - 7.4], 0.7);
+  pen.line(k.hair.light, 1, [hx + 5.6, hy - 5, hx + 8, hy - 1.4], 0.9);
+}
+
 /** Ilsa, 38, shield bearer who was a baker: wide, planted, headscarf and apron over the armour. */
 export function paintIlsa(pen: Pen, m: Motion, k: PersonLook): void {
   const kneel = m.pose === 'fall' ? m.fall : 0;
@@ -98,41 +135,7 @@ export function paintIlsa(pen: Pen, m: Motion, k: PersonLook): void {
     leg(pen, m, 1, k.trousers, k.leather, { hipX: -5, hipY: -22 + down, footX: -8, width: 9.5, bootSize: 1.1, reach: 6 });
     leg(pen, m, 0, k.trousers, k.leather, { hipX: 5, hipY: -22 + down, footX: 6, width: 10, bootSize: 1.1, reach: 6, knee: k.metal });
   }
-  pen.at(0, -20 + down, m.lean * 0.7 + kneel * 0.3, () => {
-    arm(pen, farSide(k.coat), k.second, 11, -19, 17 + m.wind * 3, -8 + m.wind * 2, -1, 8.5);
-    // Coat skirt, then the wide chest.
-    const sway = m.breath * 0.8 + m.stride * Math.sin(m.step) * 1.5;
-    pen.shape(k.coat, [-12, -6, 12, -6, 15 + sway, 9, 6 + sway, 11, 3 + sway, 6, -3 + sway, 11.5, -14 + sway, 9], { round: 2 });
-    pen.occlude(0, -2, 15, 6, 0.6);
-    const chest = 1 + m.breath * 0.02;
-    pen.shape(k.coat, [-15 * chest, -23, -8, -27, 8, -27, 15 * chest, -23, 13, -4, 9, 0, -10, 0, -13.5, -4], { round: 3 });
-    // Apron plate with the flour still on it.
-    pen.shape(k.second, [-6, -22, 8.5, -22, 11, -6, 9, 6, -7, 6, -8.5, -6], { round: 2.4 });
-    pen.dot(mixHex(k.second.light, '#ffffff', 0.4), 3, -12, 3.4, 2.2, 0.35);
-    pen.line(k.line, 0.7, [-5, -14, 9, -14], 0.45);
-    pen.line(k.line, 0.7, [1.5, -6, 2, 5], 0.35);
-    pen.strap(k.leather.mid, 2.6, [-13, -4.5, 12.6, -4.5]);
-    pen.dot(k.metal.light, 2, -4.5, 1.8, 1.7);
-    pouch(pen, k.leather, -12.5, -3.4, 5.4, 6);
-    pen.strap(k.leather.mid, 2, [-10, -25, 9, -6]);
-    // Near shoulder: a rounded iron plate with her colour.
-    arm(pen, k.coat, k.second, -12, -20, -15 - m.wind * 2, -4 + m.recoil * 3, 1, 9);
-    pen.shape(k.metal, [-20, -19, -17, -26, -9, -28, -5.5, -22, -8, -16, -17, -14.5], { round: 3 });
-    pen.line(k.accent, 1.7, [-18, -18.6, -8.4, -20], 0.95);
-    pen.rivets(k.metal.edge, [-14.5, -23.6, -9.4, -24]);
-    pen.occlude(1, -26, 10, 4.5, 0.65);
-    // Head: headscarf knotted behind, grey strand in front.
-    const hx = 1.5 + m.lean * 5;
-    const hy = -34.5 + kneel * 4 + m.recoil * 1.5;
-    pen.limb(k.skin, [0, -25, hx, hy + 5], 6.5, 6);
-    pen.soft(k.hair, [hx - 9, hy - 3, hx - 4, hy - 9, hx + 6, hy - 9, hx + 9, hy - 2, hx + 5, hy + 3, hx - 6, hy + 9, hx - 10, hy + 6]);
-    face(pen, hx + 0.8, hy, 7, { skin: k.skin, line: k.line, pain });
-    const scarf = material(k.echo ? k.second.mid : mixHex(k.accent, FIGURE_HEX.ilsaCoat, 0.35), 'cloth', 0.8, 0.7);
-    pen.soft(scarf, [hx - 9.4, hy - 1, hx - 8.6, hy - 9, hx - 1, hy - 12.4, hx + 7.6, hy - 9.6, hx + 9.4, hy - 4.6, hx + 2, hy - 5.6, hx - 4, hy - 3.4]);
-    pen.soft(scarf, [hx - 8, hy - 3, hx - 14 - sway, hy + 1, hx - 15 - sway, hy + 7, hx - 9.4, hy + 3]);
-    pen.line(scarf.dark, 0.8, [hx - 6.8, hy - 5.8, hx + 0.5, hy - 9.4, hx + 7, hy - 7.4], 0.7);
-    pen.line(k.hair.light, 1, [hx + 5.6, hy - 5, hx + 8, hy - 1.4], 0.9);
-  });
+  pen.at(0, -20 + down, m.lean * 0.7 + kneel * 0.3, () => paintIlsaTorso(pen, m, k, kneel, pain));
   pen.occlude(1, -20 + down, 15, 3.5, 0.35);
 }
 

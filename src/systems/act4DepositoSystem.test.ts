@@ -48,8 +48,6 @@ test('resolveDepositoAllies: act1.truce.teru_shot yields Yhara+Marea shared tren
   assert.equal(res.marea.flankLost, false);
   assert.equal(res.marea.trenchRhythm, 'single_breath');
   assert.equal(res.marea.commsState, 'ithe_translates');
-  assert.equal(res.combatModifiers.sharedTrenchCohesionBonus, true);
-  assert.equal(res.combatModifiers.flankBreachExtraWaves, 0);
 
   // Goran Leal filters & Vigilia ceasefire
   assert.equal(res.lealFilters.active, true);
@@ -83,7 +81,6 @@ test('resolveDepositoAllies: act1.truce.watched causes misread order costing a f
   assert.equal(withoutNadir.marea.flankLost, true);
   assert.equal(withoutNadir.marea.trenchRhythm, 'fractured_flank');
   assert.equal(withoutNadir.marea.commsState, 'misread_order_flank_lost');
-  assert.equal(withoutNadir.combatModifiers.flankBreachExtraWaves, 1);
 
   const withNadir = resolveDepositoAllies({
     ...createDefaultNarrativeMemory(),
@@ -96,7 +93,6 @@ test('resolveDepositoAllies: act1.truce.watched causes misread order costing a f
   assert.equal(withNadir.nadirTower.climbsTower, true);
   assert.equal(withNadir.nadirTower.preventsFlankCollapse, true);
   assert.equal(withNadir.nadirTower.state, 'climbs_under_fire');
-  assert.equal(withNadir.combatModifiers.flankBreachExtraWaves, 0);
 });
 
 test('resolveDepositoAllies: act1.truce.broken requires weapon surrender on la_orilla and excludes Marea on other routes', () => {
@@ -109,7 +105,6 @@ test('resolveDepositoAllies: act1.truce.broken requires weapon surrender on la_o
   assert.equal(onOrilla.marea.weaponSurrenderRequired, true);
   assert.equal(onOrilla.marea.trenchRhythm, 'armed_standoff');
   assert.equal(onOrilla.marea.commsState, 'weapon_surrender_required');
-  assert.equal(onOrilla.combatModifiers.weaponSurrenderPenaltyActive, true);
 
   const onLinea = resolveDepositoAllies({
     ...createDefaultNarrativeMemory(),
@@ -121,4 +116,24 @@ test('resolveDepositoAllies: act1.truce.broken requires weapon surrender on la_o
   assert.equal(onLinea.pacto.enlistedWatchPresent, true);
   assert.ok(onLinea.arrivedAllies.includes('los_nueve'));
   assert.ok(!onLinea.arrivedAllies.includes('yhara'));
+});
+
+test('resolveDepositoAllies: the queue of Act 2 and the debt of Act 3 decide who comes over the truce', () => {
+  const trench = (routeId: 'la_linea' | 'la_orilla', ...facts: string[]) =>
+    resolveDepositoAllies({ ...createDefaultNarrativeMemory(), activeRouteId: routeId, facts }).marea;
+  const KEPT = ['act2.queue.kept', 'act3.debt.paid'];
+  const rows: readonly [string, ReturnType<typeof trench>, Partial<ReturnType<typeof trench>>][] = [
+    ['Teru and both kept', trench('la_orilla', 'act1.truce.teru_shot', ...KEPT), { present: true, singleBreathingRhythm: true, itheTranslates: true, strained: false }],
+    ['looked on and both kept', trench('la_linea', 'act1.truce.watched', ...KEPT), { present: true, flankLost: true, strained: false }],
+    ['broken truce, both kept, any route', trench('la_linea', 'act1.truce.broken', ...KEPT), { present: true, weaponSurrenderRequired: true }],
+    ['no truce, both kept', trench('la_linea', ...KEPT), { present: true, singleBreathingRhythm: true, weaponSurrenderRequired: false }],
+    ['no truce, only one kept', trench('la_linea', 'act2.queue.kept'), { present: false, hostile: false }],
+    ['Teru, one broken', trench('la_orilla', 'act1.truce.teru_shot', 'act2.queue.broken', 'act3.debt.paid'), { present: true, singleBreathingRhythm: false, strained: true, itheTranslates: true }],
+    ['the other one broken', trench('la_orilla', 'act3.debt.broken'), { present: true, singleBreathingRhythm: false, strained: true }],
+    ['broken truce, one broken, La orilla', trench('la_orilla', 'act1.truce.broken', 'act3.debt.broken'), { present: true, strained: true, weaponSurrenderRequired: true }],
+    ['both broken, even with Teru', trench('la_orilla', 'act1.truce.teru_shot', 'act2.queue.broken', 'act3.debt.broken'), { present: false, hostile: true, yharaPresent: false }],
+  ];
+  for (const [name, got, want] of rows) {
+    for (const [key, value] of Object.entries(want)) assert.equal(got[key as keyof typeof got], value, `${name}: ${key}`);
+  }
 });

@@ -1,4 +1,5 @@
 import type { StrikeInfo } from './woundTypes';
+import type { Earning } from './rpg/earnings';
 import { ENGINE_CONFIG, getCoopScaling } from './config';
 import { generateRoomLayout } from './RoomGenerator';
 import { loadCharacterAppearance } from './character';
@@ -89,6 +90,8 @@ export class World {
   public players: PlayerEntity[] = [];
   /** Seats to create on the next resetRun (empty = classic solo run). */
   public squadRoster: SquadSeat[] = [];
+  /** Host: whoever lost the connection and may still come back. They are not in the place, and nobody waits for them. */
+  public awayPlayers: PlayerEntity[] = [];
   /** Slot controlled by this machine (host = 0). */
   public localSlot = 0;
   public netRole: 'solo' | 'host' | 'client' = 'solo';
@@ -129,6 +132,8 @@ export class World {
   public readonly floatingTexts: ObjectPool<FloatingTextEntity>;
   /** Set by the co-op FX collector: forwards the host's floating texts to its guests. */
   public floatingTextRelay: ((fx: FloatingTextFx) => void) | null = null;
+  /** Host: what a guest has earned, on its way to their own save (`core/rpg/earnings.ts`). */
+  public guestEarnings: ((slot: number, earning: Earning) => void) | null = null;
   public readonly enemyGrid: SpatialHashGrid<EnemyEntity>;
   public readonly bus: EventBus<GameEvents>;
 
@@ -215,7 +220,8 @@ export class World {
 
   public get gold(): number { return this.shards; }
   public set gold(val: number) { this.shards = Math.max(0, Math.round(val)); }
-  public get playerCount(): number { return Math.max(1, this.players.length); }
+  /** How many came. A pulled cable does not make the fight any smaller. */
+  public get playerCount(): number { return Math.max(1, this.players.length + this.awayPlayers.length); }
   public getCoop() { return getCoopScaling(this.playerCount); }
 
   public setShakeScale(scale: ShakeScale): void {

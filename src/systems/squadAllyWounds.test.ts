@@ -40,14 +40,21 @@ import {
 } from './squadAllySystem';
 import { createSquadAllyWound, sanitizeSquadAllyWound, type SquadAllyEvents, type SquadAllyRunState } from './squadAllyTypes';
 import {
-  hitSquadAlly,
+  hitAlly,
+  hittableAllies,
   interruptSquadCover,
   settleSquadAllyBandage,
   squadAllyHitCost,
+  type SquadAllyHit,
   updateSquadAllyWounds,
 } from './squadAllyWounds';
 
 const DT = 0.05;
+
+function hitFirst(world: World, hit: SquadAllyHit): boolean {
+  const [ally] = hittableAllies(world);
+  return ally !== undefined && hitAlly(world, ally, hit);
+}
 
 interface Arena {
   world: World;
@@ -111,7 +118,7 @@ function run(world: World, seconds: number): void {
 function knockDown(world: World): void {
   for (let i = 0; i < 3; i++) {
     squad(world).wound.invulnTimer = 0;
-    assert.equal(hitSquadAlly(world, { source: 'enemy', heavy: true }), true);
+    assert.equal(hitFirst(world, { source: 'enemy', heavy: true }), true);
   }
   assert.equal(squad(world).wound.state, 'wounded');
 }
@@ -160,7 +167,7 @@ test('1) An enemy or a Levantado goes for the ally only below 0.7 of its distanc
   for (const state of ['wounded', 'retired'] as const) {
     squad(world).wound.state = state;
     assert.equal(targetsAlly(), false, state);
-    assert.equal(hitSquadAlly(world, { source: 'enemy' }), false, `${state} takes no hits`);
+    assert.equal(hitFirst(world, { source: 'enemy' }), false, `${state} takes no hits`);
   }
 });
 
@@ -183,7 +190,7 @@ test('2) A heavy blow costs 2, any other 1, friends and bosses nothing, and 0.8 
   step();
   assert.equal(wound.aguante, 5, 'still inside the 0.8 s');
   run(world, 0.75);
-  assert.equal(hitSquadAlly(world, { source: 'enemy' }), false);
+  assert.equal(hitFirst(world, { source: 'enemy' }), false);
   run(world, 0.1);
   shoot(world, { isHeavyTelegraph: true });
   step();
@@ -413,7 +420,7 @@ test('12) Saves from before allies could be hurt load standing, whole and withou
 });
 
 test('13) The guest sees every state of the wound and decides none', () => {
-  assert.equal(NET_PROTOCOL_VERSION, '2.0');
+  assert.equal(NET_PROTOCOL_VERSION, '1.19');
   assert.equal(PROTOCOL_VERSION, NET_PROTOCOL_VERSION);
   const { world: host } = arena('teo', true);
   const guest = new World(new EventBus<GameEvents>(), 'WOUNDS');
@@ -435,7 +442,7 @@ test('13) The guest sees every state of the wound and decides none', () => {
 
   assert.deepEqual(sync().wound, createSquadAllyWound());
   squad(host).wound.bandaged = true;
-  hitSquadAlly(host, { source: 'enemy' });
+  hitFirst(host, { source: 'enemy' });
   assert.deepEqual([sync().wound.aguante, squad(guest).wound.invulnTimer, squad(guest).wound.bandaged], [5, 0.8, true]);
 
   host.players[0].x = 690;

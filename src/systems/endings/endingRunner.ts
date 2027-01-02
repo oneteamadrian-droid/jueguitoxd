@@ -2,7 +2,7 @@
  * Runs whatever ending was chosen in La Mesa: what is on offer once Voss has fallen, the scene, its plates and the way
  * back to Amarra. Host and solo; guests only read the state that arrives.
  */
-import { cleanSoldierName, type NarrativeMemory } from '../../core/narrative/narrativeMemory';
+import { cleanPlayerName, loadPlayerName, UNNAMED_SEAT } from '../../core/outfits';
 import { recordStoryFact } from '../../core/narrative/storyFacts';
 import { getNarrativeMemory, updateNarrativeMemory } from '../../core/save/worldSaveStore';
 import type { PlayerEntity, Vec2 } from '../../core/types';
@@ -24,12 +24,10 @@ import { isPlayerListening, lampSide, nearestLampToDim, RELIEF_REACH_PX, RELIEF_
 import { isBesidePendulum, silencePace, SILENCE_STEP, startSilence, tickSilence } from './silenceEnding';
 import { isSeatedAt, SEAT, startTable, TABLE_STEP, tickTable } from './tableEnding';
 
-/** The name of the locker, the one of the lobby, or the number. */
-export function getSoldierName(world: World, memory: Pick<NarrativeMemory, 'soldierName'> = getNarrativeMemory()): string {
-  const given = cleanSoldierName(memory.soldierName);
-  if (given) return given;
-  const lobby = world.netRole === 'solo' ? '' : cleanSoldierName(world.player.name);
-  return /^J\d$/.test(lobby) || !lobby ? 'Tres' : lobby;
+/** The name on the plate: yours in this machine, or the seat you play in. Nobody has said it until now. */
+export function getSoldierName(world: World): string {
+  const name = loadPlayerName() || cleanPlayerName(world.player.name ?? '');
+  return !name || name === UNNAMED_SEAT ? 'Tres' : name;
 }
 
 // ---------------------------------------------------------------- what is on offer
@@ -91,7 +89,7 @@ export function startEnding(world: World, id: EndingId, variant = 0): void {
   for (const p of world.players) if (p.hp <= 0) p.hp = Math.ceil(p.maxHp / 2);
   if (id === 'table') startTable(world, st, memory);
   else if (id === 'silence') startSilence(world, st);
-  else if (id === 'relief') startRelief(world, st, memory, getSoldierName(world, memory));
+  else if (id === 'relief') startRelief(world, st, memory, getSoldierName(world));
   else if (id === 'lastwatch') startLastWatch(world, st, memory);
   else startCount(world, st, memory);
 }
@@ -139,7 +137,7 @@ export function tickEnding(world: World, sector: WorldSectorIR, state: WorldRegi
   else if (st.id === 'relief') over = tickRelief(world, st, held, dt);
   else if (st.id === 'lastwatch') over = tickLastWatch(world, st, held, dt);
   else over = tickCount(world, st, held, dt);
-  if (st.id === 'table' && st.step === TABLE_STEP.last) st.word = getSoldierName(world, memory);
+  if (st.id === 'table' && st.step === TABLE_STEP.last) st.word = getSoldierName(world);
   if (!over) return;
   const dead = st.id === 'lastwatch' ? listDoorDead(st) : [];
   if (st.id === 'lastwatch') updateNarrativeMemory({ lastWatchFallen: dead });

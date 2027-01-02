@@ -49,6 +49,7 @@ import { updatePortavozAI, updateRepetidorAI } from './enemyAI/resonantesAI';
 import { updateCorpseRisingSystem } from './corpseRising';
 import { recordPlayerCombatHabitSample, stepLevantadoBehavior } from './levantadoBehavior';
 import { tickSomaticFearSystem } from './somaticFearSystem';
+import { stepCompanionEcho } from './companionEchoes';
 import { updateFallenEchoSystem } from './fallenEchoSystem';
 import { updateAct1RoomsSystem } from './act1RoomsSystem';
 import { updateAct1MontesSystem } from './act1MontesSystem';
@@ -239,6 +240,7 @@ export function updateEnemyAISystem(
     const order = getEnemySquadOrder(world, e.id);
     const prevAttackState = e.attackState;
     if (
+      stepCompanionEcho(world, e, dt, ambientOnly, chillMult) ||
       huntTruceSoldier(world, e, player, dt, chillMult) ||
       huntDoorGuard(world, e, player, dt, chillMult) ||
       stepMudoPunishment(world, e, dt, chillMult) ||
@@ -250,7 +252,7 @@ export function updateEnemyAISystem(
       stepLevantadoBehavior(world, e, player, dt, chillMult) ||
       stepOddArchetype(world, e, player, dt, ambientOnly, chillMult)
     ) {
-      // A Levantado of the truce hunts a soldier, a Mudo punishes a surrendering Orillero, a Marea cutter pulls the
+      // Nadir or Anhel fight as they did, a Levantado of the truce hunts a soldier, a Mudo punishes a surrendering Orillero, a Marea cutter pulls the
       // lamp panel, somebody is blind or goes to the bell, a stalker prowls, or a duelist waits or drops his shield.
     } else if (e.archetype === 'feinter') {
       updateFeinterAI(world, e, player, pointer, dt, ambientOnly, distToPlayer, angleToPlayer, chillMult, eliteCadence, order);

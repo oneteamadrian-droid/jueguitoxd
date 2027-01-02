@@ -28,6 +28,8 @@ import type { DiegeticOnboardingRuntime } from '../../systems/diegeticOnboarding
 import type { VoltaicTerrainRuntimeState } from '../../systems/voltaicTerrainSystem';
 import type { VoltaicCombatRuntimeState } from '../../systems/enemyAI/voltaicCombatAI';
 import type { SquadAllyRunState } from '../../systems/squadAllyTypes';
+import type { CompanionRunState } from '../../systems/companionTypes';
+import type { LineRunState } from '../../systems/lineSoldierTypes';
 import type { FallenEchoRunState } from '../../systems/fallenEchoSystem';
 import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { StoryRoomsRunState } from '../../systems/storyRoomPersistence';
@@ -45,7 +47,7 @@ import type { MovementFeelRuntime } from '../../systems/movementFeel';
 import type { SomaticFearRuntime } from '../../systems/somaticFearSystem';
 import type { EchoNamesRunState } from '../narrative/echoNameTypes';
 import type { Act1MontesRuntimeState } from '../../systems/act1MontesSystem';
-import type { Act2DescentRuntimeState } from '../../systems/act2DescentSystem';
+import type { DescentState } from '../../systems/descentState';
 import type { Act3NineMinutesRuntimeState } from '../../systems/act3NineMinutesSystem';
 import type { CentinelaNarrativeState } from '../../systems/enemyAI/bosses/centinelaNarrativeAI';
 import type { Act2StoryRuntimeState, OlmedoNarrativeState } from '../../data/act2Scenes';
@@ -121,13 +123,17 @@ export interface RunStateStore {
   voltaicTerrain: VoltaicTerrainRuntimeState | null;
   voltaicCombat: VoltaicCombatRuntimeState | null;
   squadAlly: SquadAllyRunState | null;
+  /** Nadir, Anhel and Goran Leal on the maps of Acts 2 to 4. Null until the first of them joins. */
+  companions: CompanionRunState | null;
+  /** Whoever stands at your side in this room without walking with you. Never saved: a loaded run sets the scene again. */
+  line: LineRunState | null;
   fallenEcho: FallenEchoRunState | null;
   echoNames: EchoNamesRunState | null;
   act1Rooms: Act1RoomsRunState | null;
   /** Act 1 Antesala ORDEN 9, Centinela dual climax ending, and Military Silence state. */
   act1Montes: Act1MontesRuntimeState | null;
-  /** Act 2 "El Descenso" 4-floor exhaustion gauntlet & exit room state. */
-  act2Descent: Act2DescentRuntimeState | null;
+  /** The shaft of the furnace, only while somebody is in it. Never saved: a loaded run starts the floor again. */
+  descent: DescentState | null;
   /** Act 3 "Los Nueve Minutos" & Hundred-Body Gesture runtime state. */
   act3NineMinutes: Act3NineMinutesRuntimeState | null;
   /** Reactive 3-phase Centinela de Hierro narrative combat state. */
@@ -242,11 +248,13 @@ export function createRunStateStore(): RunStateStore {
     voltaicTerrain: null,
     voltaicCombat: null,
     squadAlly: null,
+    companions: null,
+    line: null,
     fallenEcho: null,
     echoNames: null,
     act1Rooms: null,
     act1Montes: null,
-    act2Descent: null,
+    descent: null,
     act3NineMinutes: null,
     centinelaNarrative: null,
     act2Story: null,
@@ -303,11 +311,13 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.voltaicTerrain = null;
   store.voltaicCombat = null;
   store.squadAlly = null;
+  store.companions = null;
+  store.line = null;
   store.fallenEcho = null;
   store.echoNames = null;
   store.act1Rooms = null;
   store.act1Montes = null;
-  store.act2Descent = null;
+  store.descent = null;
   store.act3NineMinutes = null;
   store.centinelaNarrative = null;
   store.act2Story = null;

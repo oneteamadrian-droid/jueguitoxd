@@ -1,13 +1,10 @@
 /**
- * Authoritative Co-op Security Guard & 15s Reconnect Grace Window:
+ * Authoritative Co-op Security Guard:
  * - Per-client token bucket rate limiter (45 pkt/s sustained, 60 burst, clean disconnect after 3 violation windows).
  * - Strict payload sanitizer (> 8 KB cap, Number.isFinite on coordinates/angles, enum allowlists, <= 64 char identifiers).
  * - Host/server authority gate for SectorGate transitions, Crucible mutators, Corrupted Sector purifications, revives & WorldSaveV2 awards.
- * - 15 s reconnect grace window preserving downed/revive state, carried shards & active build snapshot.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
-import type { World } from '../../core/World';
-import type { WeaponId } from '../../core/types';
 import { CRUCIBLE_MUTATORS } from '../../data/crucibleMutators';
 
 export const NET_RATE_SUSTAINED_PPS = 45 as const;
@@ -16,7 +13,6 @@ export const NET_RATE_WINDOW_MS = 1000 as const;
 export const NET_RATE_MAX_VIOLATION_WINDOWS = 3 as const;
 export const NET_MAX_PACKET_BYTES = 8192 as const;
 export const NET_MAX_IDENTIFIER_LEN = 64 as const;
-export const RECONNECT_GRACE_WINDOW_MS = 15_000 as const;
 
 export const ALLOWED_PING_KINDS: ReadonlySet<string> = new Set(['target', 'danger', 'assist']);
 export const ALLOWED_FORGE_OPS: ReadonlySet<string> = new Set([
@@ -251,139 +247,4 @@ export function validateHostAuthority(
     return { allowed: true };
   }
   return { allowed: false, reason: 'host_authority_required', action };
-}
-
-export interface PeerBuildSnapshot {
-  readonly hp: number;
-  readonly maxHp: number;
-  readonly mana: number;
-  readonly maxMana: number;
-  readonly activeWeapon: WeaponId;
-  readonly unlockedWeapons: WeaponId[];
-  readonly weaponLevels: Record<string, number>;
-  readonly relics: Record<string, number>;
-}
-
-export interface PeerReconnectHoldSnapshot {
-  readonly slot: number;
-  readonly disconnectedAtMs: number;
-  readonly expiresAtMs: number;
-  readonly downed: boolean;
-  readonly reviveProgress: number;
-  readonly revivesUsedThisEncounter: number;
-  readonly bleedoutRemainingSec: number;
-  readonly bledOut: boolean;
-  readonly carriedShards: number;
-  readonly buildSnapshot: PeerBuildSnapshot;
-}
-
-/** 15 s reconnect grace window manager preserving downed/revive state, carried shards & build snapshot. */
-export class ReconnectGraceManager {
-  private readonly holds = new Map<number, PeerReconnectHoldSnapshot>();
-
-  constructor(private readonly graceWindowMs: number = RECONNECT_GRACE_WINDOW_MS) {}
-
-  public holdDisconnectedPeer(
-    slot: number,
-    snapshot: Omit<PeerReconnectHoldSnapshot, 'slot' | 'disconnectedAtMs' | 'expiresAtMs'>,
-    nowMs: number = Date.now(),
-  ): PeerReconnectHoldSnapshot {
-    const safeNow = Number.isFinite(nowMs) ? nowMs : 0;
-    const held: PeerReconnectHoldSnapshot = {
-      ...snapshot,
-      slot,
-      disconnectedAtMs: safeNow,
-      expiresAtMs: safeNow + this.graceWindowMs,
-      buildSnapshot: {
-        ...snapshot.buildSnapshot,
-        unlockedWeapons: [...snapshot.buildSnapshot.unlockedWeapons],
-        weaponLevels: { ...snapshot.buildSnapshot.weaponLevels },
-        relics: { ...snapshot.buildSnapshot.relics },
-      },
-    };
-    this.holds.set(slot, held);
-    return held;
-  }
-
-  public claimReconnect(slot: number, nowMs: number = Date.now()): PeerReconnectHoldSnapshot | null {
-    const held = this.holds.get(slot);
-    if (!held) return null;
-    this.holds.delete(slot);
-    const safeNow = Number.isFinite(nowMs) ? nowMs : 0;
-    if (safeNow > held.expiresAtMs) return null;
-    return held;
-  }
-
-  public pruneExpired(nowMs: number = Date.now()): number[] {
-    const safeNow = Number.isFinite(nowMs) ? nowMs : 0;
-    const expired: number[] = [];
-    for (const [slot, held] of this.holds.entries()) {
-      if (safeNow > held.expiresAtMs) {
-        this.holds.delete(slot);
-        expired.push(slot);
-      }
-    }
-    return expired;
-  }
-
-  public peek(slot: number): PeerReconnectHoldSnapshot | null {
-    return this.holds.get(slot) ?? null;
-  }
-}
-
-export function capturePeerReconnectSnapshot(
-  world: World,
-  slot: number,
-): Omit<PeerReconnectHoldSnapshot, 'slot' | 'disconnectedAtMs' | 'expiresAtMs'> | null {
-  const p = world.getPlayerBySlot(slot);
-  if (!p) return null;
-  const rs = world.runtime.coopSynergy?.reviveBySlot[slot];
-  return {
-    downed: Boolean(p.downed),
-    reviveProgress: p.reviveProgress,
-    revivesUsedThisEncounter: rs?.revivesUsedThisEncounter ?? 0,
-    bleedoutRemainingSec: rs?.bleedoutRemainingSec ?? 0,
-    bledOut: Boolean(rs?.bledOut),
-    carriedShards: Math.max(0, Math.floor(world.shards)),
-    buildSnapshot: {
-      hp: p.hp,
-      maxHp: p.maxHp,
-      mana: p.mana,
-      maxMana: p.maxMana,
-      activeWeapon: p.activeWeapon,
-      unlockedWeapons: [...p.unlockedWeapons],
-      weaponLevels: { ...p.weaponLevels },
-      relics: { ...p.relics },
-    },
-  };
-}
-
-export function restorePeerReconnectSnapshot(
-  world: World,
-  slot: number,
-  snapshot: PeerReconnectHoldSnapshot,
-): boolean {
-  const p = world.getPlayerBySlot(slot);
-  if (!p) return false;
-  p.downed = snapshot.downed;
-  p.reviveProgress = snapshot.reviveProgress;
-  p.hp = Math.max(0, Math.min(snapshot.buildSnapshot.maxHp, snapshot.buildSnapshot.hp));
-  p.maxHp = Math.max(1, snapshot.buildSnapshot.maxHp);
-  p.mana = Math.max(0, Math.min(snapshot.buildSnapshot.maxMana, snapshot.buildSnapshot.mana));
-  p.maxMana = Math.max(1, snapshot.buildSnapshot.maxMana);
-  p.activeWeapon = snapshot.buildSnapshot.activeWeapon;
-  p.unlockedWeapons = [...snapshot.buildSnapshot.unlockedWeapons];
-  p.weaponLevels = { ...p.weaponLevels, ...snapshot.buildSnapshot.weaponLevels };
-  p.relics = { ...snapshot.buildSnapshot.relics };
-  if (world.runtime.coopSynergy) {
-    world.runtime.coopSynergy.reviveBySlot[slot] = {
-      revivesUsedThisEncounter: snapshot.revivesUsedThisEncounter,
-      bleedoutRemainingSec: snapshot.bleedoutRemainingSec,
-      bledOut: snapshot.bledOut,
-    };
-  }
-  if (world.shards < snapshot.carriedShards) {
-    world.shards = snapshot.carriedShards;
-  }
-  return true;
 }

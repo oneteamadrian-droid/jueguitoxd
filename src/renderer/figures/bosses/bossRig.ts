@@ -23,10 +23,12 @@ export interface BossLook {
   readonly phase: BossPhase;
   /** Bit i: piece i of `BOSS_PARTS` has been torn off. */
   readonly broken?: number;
+  /** Lamps of hers that are out, in a scene. */
+  readonly dark?: number;
 }
 
 export function bossLookKey(id: string, look: BossLook): string {
-  return `boss:${id}:p${look.phase}${look.broken ? `:b${look.broken}` : ''}`;
+  return `boss:${id}:p${look.phase}${look.broken ? `:b${look.broken}` : ''}${look.dark ? `:d${look.dark}` : ''}`;
 }
 
 export const gone = (look: BossLook, piece: 0 | 1 | 2): boolean => ((look.broken ?? 0) & (1 << piece)) !== 0;

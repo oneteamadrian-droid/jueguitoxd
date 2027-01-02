@@ -16,13 +16,14 @@ import type { UpgradeOption } from '../types';
 import type { World } from '../World';
 import { getBiomeForkChoices } from './runMap';
 import { findSafeArenaPosition } from './worldGeometry';
+import { profileOf } from '../rpg/squadLoadout';
 
 export function canSelectNarrativeChoice(world: World, choice: NarrativeChoiceDef): {
   allowed: boolean;
   reason?: string;
 } {
   if (choice.attributeCheck) {
-    const current = world.rpgProfile.attributes[choice.attributeCheck.attr] ?? 0;
+    const current = profileOf(world, world.player).attributes[choice.attributeCheck.attr] ?? 0;
     if (current < choice.attributeCheck.min) {
       const code = RPG_ATTRIBUTE_META[choice.attributeCheck.attr].shortCode;
       return { allowed: false, reason: `[${code} ${current}/${choice.attributeCheck.min}]` };
@@ -83,7 +84,7 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
     p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.15).toFixed(3);
   }
   if (eff.evolveActiveWeapon) {
-    const evolved = evolveWeaponItem(p, p.activeWeapon, world.rpgProfile);
+    const evolved = evolveWeaponItem(p, p.activeWeapon, profileOf(world, p));
     if (evolved) {
       world.spawnFloatingText(p.x, p.y - 52, `¡EVOLUCIÓN: ${evolved.evolvedTitle}!`, '#fde047', 'callout', 1.2);
     }
@@ -125,7 +126,7 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
       }
     }
     world.rpgProfile = updateCachedRpgProfile(profile);
-    for (const sp of world.players) syncRpgBonusesToPlayer(sp, world.rpgProfile);
+    syncRpgBonusesToPlayer(world.getLocalPlayer(), world.rpgProfile);
   }
 
   awardWorldRpgXp(world, RPG_XP_REWARDS.narrativeEvent + (eff.bonusXp ?? 0), 'Evento');
@@ -170,8 +171,8 @@ export function openNarrativeLandmarkModal(world: World): boolean {
       ? {
           attr: choice.attributeCheck.attr,
           min: choice.attributeCheck.min,
-          current: world.rpgProfile.attributes[choice.attributeCheck.attr] ?? 0,
-          passed: (world.rpgProfile.attributes[choice.attributeCheck.attr] ?? 0) >= choice.attributeCheck.min,
+          current: profileOf(world, world.player).attributes[choice.attributeCheck.attr] ?? 0,
+          passed: (profileOf(world, world.player).attributes[choice.attributeCheck.attr] ?? 0) >= choice.attributeCheck.min,
         }
       : undefined;
     const gate = canSelectNarrativeChoice(world, choice);

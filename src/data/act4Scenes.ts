@@ -74,8 +74,8 @@ export const ACT4_ECHO_WARNINGS: Readonly<Record<Act4EchoWarningId, Act4EchoWarn
     warningLine: { speaker: 'echo', breath: 'C', text: 'Esa no es la voz de Kael. Respira igual que yo.' },
     believedSummary: 'Evitas una emboscada de Portavoces.',
     ignoredSummary: 'Pierdes a un soldado de línea.',
-    believedLine: { speaker: 'narrator', breath: 'none', text: 'Cortas el canal antes de girar el recodo y esquivas la emboscada de Portavoces.' },
-    ignoredLine: { speaker: 'narrator', breath: 'none', text: 'Sigues la transmisión falsa hacia la trinchera. La emboscada de Portavoces se cobra a un soldado de línea.' },
+    believedLine: { speaker: 'narrator', breath: 'none', text: 'Cortas el canal. La voz sigue un rato, hablándole a otra persona. Volverás a oírla.' },
+    ignoredLine: { speaker: 'narrator', breath: 'none', text: 'Dejas el canal abierto. La voz de Kael da la posición del cráter, tranquila, y espera respuesta.' },
   },
 };
 
@@ -109,6 +109,17 @@ export const KM9_CONFESSION_SCENE = {
     { speaker: 'kael', breath: 'R', text: 'Son seis horas de camino para cuarenta minutos. Pregunté dos veces.' },
     { speaker: 'kael', breath: 'R', text: 'Rivas quería ir a pie. Le dije que las órdenes eran esperar.' },
     { speaker: 'kael', breath: 'R', text: 'Cuatro años después le dije que volvía al amanecer. Y me creyó. Eso es lo que no... Eso es todo.' },
+    { speaker: 'kael', breath: 'R', text: 'Hubo otra cosa. Yo había prohibido la radio. Desde la puerta preguntaron si venía el relevo.' },
+    { speaker: 'kael', breath: 'R', text: 'Alguien de mi columna contestó. Dos golpes. Nunca quise saber quién fue.' },
+  ] as readonly Act4DialogueLine[],
+  sharedFactId: 'act4.kael.shared' as StoryFactId,
+  /** Tres says that it was him. Silence writes nothing. */
+  sharedLines: [
+    { speaker: 'kael', breath: 'R', text: 'Entonces éramos dos en esa llamada.' },
+    { speaker: 'kael', breath: 'R', text: 'Usted contestó lo que cualquiera quería oír. El que no llegó a tiempo fui yo.' },
+  ] as readonly Act4DialogueLine[],
+  silenceLines: [
+    { speaker: 'kael', breath: 'R', text: 'Ya. No hace falta que conteste.' },
   ] as readonly Act4DialogueLine[],
 } as const;
 
@@ -240,6 +251,8 @@ export interface Act4StoryRuntimeState {
   lealOutcome: 'spared' | 'fought' | null;
   lealFiltersForAct5: boolean;
   kaelConfessedKm9: boolean;
+  /** Whether he waits to know who answered that night. */
+  km9CallOpen: boolean;
   watchEncounterStarted: boolean;
   collectedMemories: Act4WatchSoldierId[];
   watchDecision: Act4WatchChoiceId | null;
@@ -316,6 +329,8 @@ export const ACT4_SCENES_SPOKEN_LINES: readonly string[] = [
   GORAN_LEAL_SCENE.sparedLine.text,
   GORAN_LEAL_SCENE.fightLine.text,
   ...spokenOnly(KM9_CONFESSION_SCENE.lines),
+  ...spokenOnly(KM9_CONFESSION_SCENE.sharedLines),
+  ...spokenOnly(KM9_CONFESSION_SCENE.silenceLines),
   ...spokenOnly(LOS_NUEVE_OPENING),
   ...Object.values(LOS_NUEVE_SOLDIERS).map((s) => s.trueMemory),
   ...Object.values(ACT4_WATCH_DECISION_OPTIONS).flatMap((o) => spokenOnly(o.lines)),

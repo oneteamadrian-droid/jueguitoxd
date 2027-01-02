@@ -10,6 +10,7 @@ import { getDifficultyModeDef } from '../data/difficultyModes';
 import { getWeaponImpact, type AmmoKind } from '../data/weaponImpactTable';
 import { createPickup } from '../entities/Pickup';
 import { getPlayerAmmo } from './ammo';
+import { getDescentAmmoMult } from './descentState';
 
 /** The one who struck first, then the rest of the living squad. */
 function listLivingFromKiller(world: World): PlayerEntity[] {
@@ -68,11 +69,14 @@ function spawnAmmoPickup(world: World, calibre: AmmoKind, x: number, y: number, 
 export function dropEnemyAmmo(world: World, enemy: EnemyEntity): void {
   const squad = listLivingFromKiller(world);
   const diff = getDifficultyModeDef(world.difficultyMode);
+  // Down the shaft each floor gives less back, and in the end nothing, not even to whoever has none left.
+  const left = getDescentAmmoMult(world);
+  if (left === 0) return;
   let calibre = claimPityCalibre(world, squad);
   if (!calibre) {
     if (!squad.some((p) => listCarriedCalibres(p).length > 0)) return;
     const baseChance = enemy.isBoss || enemy.isElite ? AMMO_RULES.eliteDropChance : AMMO_RULES.enemyDropChance;
-    const chance = Math.min(1, baseChance * diff.ammoDropChanceMult);
+    const chance = Math.min(1, baseChance * diff.ammoDropChanceMult) * left;
     if (!world.rngs.loot.chance(chance)) return;
     calibre = pickCarriedCalibre(world, squad);
   }

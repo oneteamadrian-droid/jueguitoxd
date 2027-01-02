@@ -27,6 +27,7 @@ import {
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
 import { applyClassStartingLoadout } from '../rpg/rpgClasses';
 import { getCachedRpgProfile } from '../rpg/rpgPersistence';
+import { profileOf } from '../rpg/squadLoadout';
 import { getNarrativeMemory } from '../save/worldSaveStore';
 import type { PlayerEntity, RoomLayout } from '../types';
 import type { World } from '../World';
@@ -128,7 +129,8 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
   const hub = setCityHubState(world, createCityHubState(world.rpgProfile));
   if (world.netRole !== 'client' && hasReyesFallen()) hub.notebook = REYES_NOTEBOOK_STATION;
   if (world.netRole !== 'client') getAmarraLivingHooks().onEnterAmarra?.(world);
-  const living = evaluateAmarraLivingSpots(getNarrativeMemory(), world.netRole !== 'client');
+  // Whose memory it is for a guest: `core/net/hostCampaign.ts`.
+  const living = evaluateAmarraLivingSpots(getNarrativeMemory());
   hub.livingStations = living.livingStations;
   hub.bed7Active = living.bed7Active;
   if (world.netRole !== 'client') hub.visitor = createHubVisitor(hub.evolutionTier, getNarrativeMemory());
@@ -146,10 +148,11 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
 
   world.initPlayers();
   for (const p of world.players) {
-    applyClassStartingLoadout(p, world.rpgProfile);
-    applyEquipmentStartingLoadout(p, world.rpgProfile);
-    syncRpgBonusesToPlayer(p, world.rpgProfile);
-    p.buildSnapshot = computeBuildCombatSnapshot(p, world.rpgProfile);
+    const own = profileOf(world, p);
+    applyClassStartingLoadout(p, own);
+    applyEquipmentStartingLoadout(p, own);
+    syncRpgBonusesToPlayer(p, own);
+    p.buildSnapshot = computeBuildCombatSnapshot(p, own);
     p.hp = p.maxHp;
     p.trailHp = p.maxHp;
     p.mana = p.maxMana;
@@ -181,11 +184,20 @@ export function toggleHubPortalReady(world: World, slot: number): { launched: bo
     if (hub.portal.readySlots.length >= world.players.length) {
       hub.portal.countdownSec = 0.35;
       hub.portal.launching = true;
-    } else if (hub.portal.readySlots.length >= 1 && hub.portal.countdownSec <= 0) {
+    } else if (slot === world.localSlot && hub.portal.countdownSec <= 0) {
+      // Tres goes, and the rest have a moment. A guest alone is ready and waits: the road is not theirs.
       hub.portal.countdownSec = COOP_PORTAL_COUNTDOWN_SEC;
     }
   }
   return { launched: false, readyCount: hub.portal.readySlots.length };
+}
+
+/** Whoever goes away is not ready any more, and nobody leaves on their word. */
+export function forgetPortalReady(world: World, slot: number): void {
+  const portal = getCityHubState(world)?.portal;
+  if (!portal?.readySlots.includes(slot)) return;
+  portal.readySlots = portal.readySlots.filter((s) => s !== slot);
+  if (portal.readySlots.length === 0) Object.assign(portal, { countdownSec: 0, launching: false });
 }
 
 export function findNearestHubStation(
@@ -207,6 +219,14 @@ export function findNearestHubStation(
     }
   }
   return bestId;
+}
+
+/** The guest's machine also asks it, for the person in front of it. */
+export function noteNearStation(hub: CityHubState, p: Pick<PlayerEntity, 'slot' | 'x' | 'y'>): boolean {
+  const near = findNearestHubStation(p.x, p.y, hub.notebook, hub.livingStations);
+  const changed = hub.nearStationBySlot[p.slot] !== near;
+  hub.nearStationBySlot[p.slot] = near;
+  return changed;
 }
 
 function clampPlayerInHub(player: PlayerEntity, hub: CityHubState): void {
@@ -284,7 +304,7 @@ export function updateCityHubSimulation(
       }
     }
     clampPlayerInHub(p, hub);
-    hub.nearStationBySlot[p.slot] = findNearestHubStation(p.x, p.y, hub.notebook, hub.livingStations);
+    noteNearStation(hub, p);
   }
 
   const d = hub.dummy;
@@ -320,7 +340,7 @@ export function updateCityHubSimulation(
               : proj.kind === 'plasma' || proj.kind === 'stinger'
                 ? 'shock'
                 : undefined;
-      strikeTrainingDummy(world, world.getLocalPlayer(), proj.damage, { knockX: proj.vx, knockY: proj.vy, allowCrit: true, statusHint });
+      strikeTrainingDummy(world, world.getPlayerBySlot(proj.ownerSlot ?? world.localSlot) ?? world.getLocalPlayer(), proj.damage, { knockX: proj.vx, knockY: proj.vy, allowCrit: true, statusHint });
       world.projectiles.release(proj);
     }
   });

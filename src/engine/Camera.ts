@@ -193,6 +193,8 @@ export class Camera {
     reduceMotion: boolean;
     lookAheadFrozen?: boolean;
     punchScaleOffset?: number;
+    /** Times closer than usual, for a scene staged in the room. It may go past the limit of the fights. */
+    stageZoom?: number;
     roomWidth: number;
     roomHeight: number;
     viewportWidth: number;
@@ -229,7 +231,7 @@ export class Camera {
 
     this.lookAheadX = composed.lookAheadX;
     this.lookAheadY = composed.lookAheadY;
-    this.zoom = Math.max(FEEL.camera.minZoom, Math.min(FEEL.camera.maxZoom * 1.08, composed.zoom));
+    this.zoom = Math.max(FEEL.camera.minZoom, Math.min(FEEL.camera.maxZoom * 1.08, composed.zoom)) * (opts.stageZoom ?? 1);
 
     const blend = 1 - Math.exp(-FEEL.camera.followLerpRate * Math.max(0, opts.dt));
     this.x += (composed.aimX - this.x) * blend;

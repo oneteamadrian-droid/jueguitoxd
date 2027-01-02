@@ -7,9 +7,11 @@
  * Pure visual presentation (zero simulation RNG mutations, strictly deterministic).
  */
 import { getCampaignActById } from '../../data/campaignActs';
+import { getFurnaceFate } from '../../systems/furnace';
 import { HUB_FACTION_MAP } from '../../data/factionContracts';
 import type { HubFactionId } from '../../data/campaignWorldLore';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
+import { campaignProfileOf } from '../../core/net/hostCampaign';
 import type { World } from '../../core/World';
 import { hasUnreadPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
@@ -44,6 +46,7 @@ import { MAST } from '../figures/props/hubProps';
 import { MEMENTO_TABLE } from '../figures/props/mementoProps';
 import { drawRegionProp } from '../layers/regionPropDraw';
 import { clearHubRegionDeferredCaches } from './hubAndRegionDeferredOverhaul';
+import { drawDarkStreets, drawForgeWhisper, hubLightsFor } from './hubFurnaceLight';
 import { drawReyesNotebook25D } from './reyesNotebook25D';
 
 let cachedHubKey = '';
@@ -56,7 +59,8 @@ export function clearCityHubBakeCache(): void {
 }
 
 function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState): void {
-  const key = `${hub.width}x${hub.height}:${hub.evolutionTier}:${hub.selectedActId}`;
+  const fate = getFurnaceFate();
+  const key = `${hub.width}x${hub.height}:${hub.evolutionTier}:${hub.selectedActId}:${fate ?? ''}`;
   if (typeof document !== 'undefined') {
     if (cachedHubKey !== key || !cachedHubCanvas) {
       const c = document.createElement('canvas');
@@ -64,7 +68,7 @@ function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState):
       c.height = hub.height;
       const octx = c.getContext('2d');
       if (octx) {
-        paintHub(octx, hub, 'color');
+        paintHub(octx, hub, 'color', fate);
         cachedHubCanvas = c;
         cachedHubKey = key;
       }
@@ -74,7 +78,7 @@ function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState):
       return;
     }
   }
-  paintHub(ctx, hub, 'color');
+  paintHub(ctx, hub, 'color', fate);
 }
 
 function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHubState, clock: number): void {
@@ -147,8 +151,10 @@ function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHub
 
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
-  for (let i = 0; i < hub.lights.length; i++) {
-    const l = hub.lights[i];
+  const lights = hubLightsFor(hub, getFurnaceFate());
+  for (let i = 0; i < lights.length; i++) {
+    const l = lights[i];
+    if (l.intensity <= 0) continue;
     const color = i === 0 ? act.accentColor : l.color;
     const rad = l.radius * (0.93 + 0.07 * Math.sin(clock * 3.1 + i * 1.7));
     const grad = ctx.createRadialGradient(l.x, l.y, 8, l.x, l.y, rad);
@@ -188,7 +194,7 @@ export function buildCityHubYSortQueue(
   const queue: YSortableItem[] = [];
   const localNear = hub.nearStationBySlot[world.localSlot] ?? null;
   const localPlayer = world.players[world.localSlot] ?? world.players[0] ?? null;
-  const activeContracts = world.rpgProfile.activeContracts ?? [];
+  const activeContracts = campaignProfileOf(world).activeContracts ?? [];
   const claimable = activeContracts.filter((c) => c.completed && !c.claimed).length;
   const visualProps = livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer);
 
@@ -322,6 +328,8 @@ export function drawCityHubWorld25D(
   drawAmarraFall(ctx, hub, getNarrativeMemory(), clock);
   const queue = buildCityHubYSortQueue(world, hub, alpha, clock, visualProps);
   for (let i = 0; i < queue.length; i++) queue[i].draw(ctx);
+  drawDarkStreets(ctx, getFurnaceFate(), clock);
+  drawForgeWhisper(ctx, world, hub);
   warmRoster();
 
   const innerW = hub.width - hub.wallThickness * 2;

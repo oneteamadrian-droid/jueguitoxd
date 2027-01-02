@@ -77,7 +77,7 @@ export const DUMMY = prop<{ readonly mode: DummyMode }>('dummy', 72, [], (pen, _
   if (mode === 'boss') pen.shape(BRASS, [-11, -71, -12, -84, -5, -77, 0, -87, 5, -77, 12, -84, 11, -71], { round: 0.8 });
 });
 
-/** Two letters for each of the eight names: `r` at rest, `k` known, `-` not yet. */
+/** A letter for each name, in three columns: `r` at rest, `k` known, `-` not yet. */
 export interface NameWallLook {
   readonly slots: string;
 }
@@ -88,13 +88,13 @@ export const NAME_WALL = prop<NameWallLook>('name_wall', 88, FLAME_GLOW, (pen, _
   pen.shape(STONE, [-40, -6, -42, -62, -30, -78, 0, -86, 30, -78, 42, -62, 40, -6], { round: 3 });
   pen.line(PROP_HEX.shell, 1.4, [-30, -70, 0, -78, 30, -70], 0.7);
   [...slots].forEach((state, i) => {
-    const x = i % 2 ? 3 : -34;
-    const y = -53 + Math.floor(i / 2) * 12;
-    slab(pen, STONE_DARK, x, y, 31, 9, 0.6);
+    const x = -36 + (i % 3) * 24.5;
+    const y = -53 + Math.floor(i / 3) * 12;
+    slab(pen, STONE_DARK, x, y, 23, 9, 0.6);
     if (state === 'r') {
-      pen.line(PROP_HEX.shell, 1.6, [x + 4, y - 5.6, x + 26, y - 5.6]);
-      pen.line(PROP_HEX.shell, 1.1, [x + 4, y - 2.6, x + 18, y - 2.6], 0.7);
-    } else if (state === 'k') slab(pen, BRASS, x + 8, y - 2, 15, 5, 0.6);
+      pen.line(PROP_HEX.shell, 1.6, [x + 3, y - 5.6, x + 20, y - 5.6]);
+      pen.line(PROP_HEX.shell, 1.1, [x + 3, y - 2.6, x + 14, y - 2.6], 0.7);
+    } else if (state === 'k') slab(pen, BRASS, x + 5, y - 2, 13, 5, 0.6);
   });
   for (const [x, h] of [[-35, 9], [-28, 6], [30, 8], [37, 5]] as const) {
     slab(pen, PAPER, x - 2, -2, 4, h, 1);

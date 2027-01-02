@@ -4,6 +4,8 @@
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import type { HudDecisionSnapshot } from '../core/hudTypes';
+import { profileOf } from '../core/rpg/squadLoadout';
+import type { PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { RISK_PACT_MAP, SACRIFICE_PACT_MAP, TACTICAL_MODULATOR_MAP } from '../data/decisionNodes';
 import { ARENA_BOSS_MAP } from '../data/arenaBosses';
@@ -16,7 +18,9 @@ import {
   ensureDecisionWorldState,
   listSpareRelicsForMelt,
   previewWagerAltar,
+  type ActiveDecisionModalState,
 } from './decisionNodeRuntime';
+import { getWindowOf, WINDOW_BELONGS_TO } from './decisionWindows';
 import { buildFactionWorldVisualState, getHubServiceCostMultiplier } from './factionWorldState';
 import { HUB_SMUGGLED_STASH_COST_SHARDS } from '../core/save/worldSaveTypes';
 import { evaluatePlayerSynergies } from './synergyEvaluator';
@@ -37,12 +41,100 @@ import { syncMultiRegionCorruptedSectors } from './corruptedSectors';
 import { getUtcDateString } from '../core/seeds/runSeedManager';
 import { getActiveOnboardingCueSnapshot } from './diegeticOnboarding';
 
-export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
+/** One window, as whoever has it in front sees it. */
+function viewOf(world: World, player: PlayerEntity, modal: ActiveDecisionModalState): NonNullable<HudDecisionSnapshot['activeModal']> {
+  let eventView: { unlockAvailable: boolean; unlockLabel: string } | undefined;
+  if (modal.kind === 'reactive_event' && modal.eventId) {
+    const syn = evaluatePlayerSynergies(world, player, { recordCodex: false });
+    const check = evaluateReactiveEventUnlock(REACTIVE_EVENT_MAP[modal.eventId], profileOf(world, player).attributes, syn.tiers);
+    eventView = {
+      unlockAvailable: check.unlocked,
+      unlockLabel: check.matchedReason ?? check.requirementLabel,
+    };
+  }
+  return {
+    kind: modal.kind,
+    nodeId: modal.nodeId,
+    eventId: modal.eventId,
+    ...(modal.incursionProfile ? { incursionProfile: modal.incursionProfile } : {}),
+    ...(modal.squadAllyId ? { squadAllyId: modal.squadAllyId } : {}),
+    ...(modal.batteriesExit ? { batteriesExit: true } : {}),
+    ...(modal.readOnlyForGuest ? { readOnlyForGuest: true } : {}),
+    ...(modal.kaelLine !== undefined ? { kaelLine: modal.kaelLine } : {}),
+    wagerPreview: modal.kind === 'shrine' ? previewWagerAltar(world, modal.nodeId) : undefined,
+    eventView,
+    vote: modal.vote
+      ? {
+          timerSec: Math.round(modal.vote.timerSec * 10) / 10,
+          castCount: Object.keys(modal.vote.votesBySlot).length,
+        }
+      : null,
+  };
+}
+
+/**
+ * Everything about the windows and the camp that depends on whose eyes they are. The host builds it for each guest and
+ * sends it to them alone (`NetPrivateState.decisions`).
+ */
+export function buildDecisionView(world: World, player: PlayerEntity) {
   const ds = ensureDecisionWorldState(world);
   const fw = buildFactionWorldVisualState(world);
+  const fs = ds.forgeStateBySlot[player.slot];
+  const isGuest = player.slot !== world.localSlot;
+  const window = getWindowOf(world, player.slot);
+  const modal = window && !(isGuest && WINDOW_BELONGS_TO[window.kind] === 'lead') ? window : null;
+  return {
+    shown: {
+      activePacts: ds.activePacts.map((p) => {
+        const def = SACRIFICE_PACT_MAP[p.pactId];
+        return {
+          pactId: p.pactId,
+          name: def.name,
+          glyph: def.glyph,
+          accentColor: def.accentColor,
+          remainingStages: p.remainingStages,
+        };
+      }),
+      activeRiskPact: ds.activeRiskPact
+        ? {
+            pactId: ds.activeRiskPact.pactId,
+            name: RISK_PACT_MAP[ds.activeRiskPact.pactId].name,
+            glyph: RISK_PACT_MAP[ds.activeRiskPact.pactId].glyph,
+            accentColor: RISK_PACT_MAP[ds.activeRiskPact.pactId].accentColor,
+          }
+        : null,
+      activeWager: ds.activeWager?.active
+        ? {
+            title: ds.activeWager.preview.title,
+            elapsedSec: isGuest ? Math.floor(ds.activeWager.elapsedSec) : ds.activeWager.elapsedSec,
+            t2HitsTaken: ds.activeWager.t2HitsTaken,
+          }
+        : null,
+      forgeUsesRemaining: fs?.usesRemaining ?? 2,
+      pendingMeltDraft: fs?.pendingMeltDraft ? [...fs.pendingMeltDraft] : null,
+      spareRelicIds: listSpareRelicsForMelt(world, player.slot),
+      activeModal: modal ? viewOf(world, player, modal) : null,
+      activeModulatorLabel: fs?.modulator ? (TACTICAL_MODULATOR_MAP[fs.modulator]?.name ?? fs.modulator) : null,
+      departureBlessingAvailable: fw.departureBlessingAvailable,
+      hubDialogueLine: fw.hubDialogueLine,
+      dominantFactionId: fw.dominantFactionId,
+      rivalAlertText: fw.rivalAlertText,
+    } satisfies Partial<HudDecisionSnapshot>,
+    offers: {
+      forgeFreeRerollAvailable: Boolean(fs?.freeRerollAvailable),
+      shrineFreePactAvailable:
+        hasCodexMilestone(getLivingCodexCount(getCachedWorldSaveV2()), 'shrine_free_pact_slot') && !(world.runtime.systemic?.shrineFreePenaltyUsed ?? false),
+    },
+    /** Only travels while the map is open. */
+    roads: isGuest && modal?.kind === 'waypoint' ? listFastTravelDestinations(getCachedWorldSaveV2()) : undefined,
+  };
+}
+
+export type DecisionView = ReturnType<typeof buildDecisionView>;
+
+export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
+  const ds = ensureDecisionWorldState(world);
   const local = world.getLocalPlayer();
-  const fs = ds.forgeStateBySlot[local.slot];
-  const modal = ds.activeModal;
   const triggerHeatRatio = Math.max(0, Math.min(1, Math.max(local.triggerHeat ?? 0, local.beamHeat ?? 0)));
   const activeWeaponFantasyTags = getEffectiveWeaponFantasyTags(
     world,
@@ -50,7 +142,6 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
     local.activeWeapon,
     WEAPON_META_MAP[local.activeWeapon].fantasyTags,
   );
-  const activeModulatorLabel = fs?.modulator ? (TACTICAL_MODULATOR_MAP[fs.modulator]?.name ?? fs.modulator) : null;
   const livingBoss = world.getLivingBoss();
   const arenaBoss = world.runtime.arenaBoss;
   const arenaBossDef =
@@ -72,67 +163,12 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
       }
     : null;
 
-  let modalView: HudDecisionSnapshot['activeModal'] = null;
-  if (modal) {
-    let eventView: { unlockAvailable: boolean; unlockLabel: string } | undefined;
-    if (modal.kind === 'reactive_event' && modal.eventId) {
-      const syn = evaluatePlayerSynergies(world, local, { recordCodex: false });
-      const check = evaluateReactiveEventUnlock(REACTIVE_EVENT_MAP[modal.eventId], world.rpgProfile.attributes, syn.tiers);
-      eventView = {
-        unlockAvailable: check.unlocked,
-        unlockLabel: check.matchedReason ?? check.requirementLabel,
-      };
-    }
-    modalView = {
-      kind: modal.kind,
-      nodeId: modal.nodeId,
-      eventId: modal.eventId,
-      ...(modal.incursionProfile ? { incursionProfile: modal.incursionProfile } : {}),
-      ...(modal.squadAllyId ? { squadAllyId: modal.squadAllyId } : {}),
-      ...(modal.batteriesExit ? { batteriesExit: true } : {}),
-      ...(modal.readOnlyForGuest ? { readOnlyForGuest: true } : {}),
-      ...(modal.kaelLine !== undefined ? { kaelLine: modal.kaelLine } : {}),
-      wagerPreview: modal.kind === 'shrine' ? previewWagerAltar(world, modal.nodeId) : undefined,
-      eventView,
-      vote: modal.vote
-        ? {
-            timerSec: modal.vote.timerSec,
-            castCount: Object.keys(modal.vote.votesBySlot).length,
-          }
-        : null,
-    };
-  }
+  const mine = world.netRole === 'client' && ds.guestView ? ds.guestView : buildDecisionView(world, local);
 
   return {
-    activePacts: ds.activePacts.map((p) => {
-      const def = SACRIFICE_PACT_MAP[p.pactId];
-      return {
-        pactId: p.pactId,
-        name: def.name,
-        glyph: def.glyph,
-        accentColor: def.accentColor,
-        remainingStages: p.remainingStages,
-      };
-    }),
-    activeRiskPact: ds.activeRiskPact
-      ? {
-          pactId: ds.activeRiskPact.pactId,
-          name: RISK_PACT_MAP[ds.activeRiskPact.pactId].name,
-          glyph: RISK_PACT_MAP[ds.activeRiskPact.pactId].glyph,
-          accentColor: RISK_PACT_MAP[ds.activeRiskPact.pactId].accentColor,
-        }
-      : null,
-    activeWager: ds.activeWager?.active
-      ? {
-          title: ds.activeWager.preview.title,
-          elapsedSec: ds.activeWager.elapsedSec,
-          t2HitsTaken: ds.activeWager.t2HitsTaken,
-        }
-      : null,
-    forgeUsesRemaining: fs?.usesRemaining ?? 2,
-    pendingMeltDraft: fs?.pendingMeltDraft ? [...fs.pendingMeltDraft] : null,
-    spareRelicIds: listSpareRelicsForMelt(world, local.slot),
-    activeModal: modalView,
+    ...mine.shown,
+    // The gate of the first act has its own road, and a guest only watches it.
+    activeModal: mine.shown.activeModal ?? (ds.activeModal?.readOnlyForGuest ? viewOf(world, local, ds.activeModal) : null),
     squadAlly: (() => {
       const sa = world.runtime.squadAlly;
       if (!sa || !sa.assignedAllyId || sa.wound.state === 'retired') return null;
@@ -147,13 +183,8 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
         sacrificeBonusPct: Math.round(sa.sacrificeDamageBonusPct * 100),
       };
     })(),
-    departureBlessingAvailable: fw.departureBlessingAvailable,
-    hubDialogueLine: fw.hubDialogueLine,
-    dominantFactionId: fw.dominantFactionId,
-    rivalAlertText: fw.rivalAlertText,
     triggerHeatRatio,
     activeWeaponFantasyTags,
-    activeModulatorLabel,
     bossStatus,
     onboardingCue: getActiveOnboardingCueSnapshot(world),
     worldBackbone: (() => {
@@ -173,15 +204,13 @@ export function buildHudDecisionSnapshot(world: World): HudDecisionSnapshot {
         masteredWeapons: [...ws.masteredWeapons],
         hubAttunementTag: ws.hubAttunementTag,
         recoveryEcho: ws.recoveryEcho ?? null,
-        forgeFreeRerollAvailable: Boolean(fs?.freeRerollAvailable),
-        shrineFreePactAvailable:
-          hasCodexMilestone(codexCount, 'shrine_free_pact_slot') && !(world.runtime.systemic?.shrineFreePenaltyUsed ?? false),
+        ...mine.offers,
         smuggledStashUnlocked: hasCodexMilestone(codexCount, 'hub_smuggled_stash'),
         smuggledStashCostShards: Math.round(
           HUB_SMUGGLED_STASH_COST_SHARDS * getHubServiceCostMultiplier(world.rpgProfile, 'abyss_scavengers'),
         ),
         smuggledRelicsCount: world.runtime.systemic?.smuggledRelics.length ?? 0,
-        fastTravelDestinations: listFastTravelDestinations(ws),
+        fastTravelDestinations: mine.roads ?? listFastTravelDestinations(ws),
         crucibleEndgame: (() => {
           const cs = ensureCrucibleState(world);
           syncMultiRegionCorruptedSectors(world, ws);

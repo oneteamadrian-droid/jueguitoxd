@@ -1,4 +1,7 @@
+import { DEPOSITO_LINES } from '../data/deposito';
+import { isWeaponHandedOver } from './lineSoldierTypes';
 import { WEAPON_META_MAP } from '../core/config';
+import type { PlayerEntity } from '../core/types';
 import type { World } from '../core/World';
 import { isNearNarrativeLandmark } from '../core/world/worldEvents';
 import { isNearInteractableTacticalProp } from '../core/world/tacticalRoomProps';
@@ -43,6 +46,15 @@ function dropAttackInput(input: PlayerInputSource): void {
   input.consumeClassSkillBuffer?.();
   input.consumeMeleeBuffer();
   input.consumeReloadBuffer?.();
+}
+
+const lentWarnings = new WeakMap<PlayerEntity, number>();
+/** Once every couple of seconds: whoever has your weapon is over there. */
+function warnLent(world: World, player: PlayerEntity): void {
+  const last = lentWarnings.get(player) ?? -Infinity;
+  if (world.roomElapsedTime >= last && world.roomElapsedTime - last < 2) return;
+  lentWarnings.set(player, world.roomElapsedTime);
+  world.spawnFloatingText(player.x, player.y - 40, DEPOSITO_LINES.noWeapon, '#94a3b8', 'callout', 0.95);
 }
 
 export function updateWeaponSystem(
@@ -90,7 +102,10 @@ export function updateWeaponSystem(
     trackVossChairRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
     trackStoryInteractInput(world, player, Boolean(snap.interactHeld));
   const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld), dt);
-  const wantsFire = input.consumeFlickBuffer() || snap.primaryHeld;
+  const wantedFire = input.consumeFlickBuffer() || snap.primaryHeld;
+  const isLent = isWeaponHandedOver(world, player);
+  if (isLent && (input.consumeReloadBuffer?.() || wantedFire)) warnLent(world, player);
+  const wantsFire = wantedFire && !isLent;
   const abilityPressed = input.consumeAbilityBuffer();
   const classSkillPressed = Boolean(input.consumeClassSkillBuffer?.());
   const meleePressed = input.consumeMeleeBuffer();
@@ -153,6 +168,7 @@ export function updateWeaponSystem(
   const shotsBefore = world.shotsFired;
   const minProjId = world.runtime.nextEntityId;
   if (
+    !isLent &&
     !medkitStep.state.channeling &&
     !reloadState.active &&
     !updateChargeAndBeamWeapons(world, activeMeta, snap, wantsFire, dt) &&

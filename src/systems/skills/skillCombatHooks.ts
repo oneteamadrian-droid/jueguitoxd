@@ -11,14 +11,15 @@ import { CLASS_MAP, DEFAULT_RPG_CLASS_ID, type RpgClassId } from '../../data/cla
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { recordCoopThermalSetup } from '../coopSynergyAndRescue';
 import { computeClassSkillModifiers, type ClassSkillModifiers } from '../../core/rpg/rpgClasses';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 const MAX_REACTION_GOLD_PER_ROOM = 18;
 
 export function getPlayerClassMods(world: World, player: PlayerEntity): ClassSkillModifiers {
-  if (player.classSkillMods && player.classSkillMods.classId === (player.classId ?? world.rpgProfile.selectedClassId)) {
+  if (player.classSkillMods && player.classSkillMods.classId === (player.classId ?? profileOf(world, player).selectedClassId)) {
     return player.classSkillMods;
   }
-  const mods = computeClassSkillModifiers(world.rpgProfile);
+  const mods = computeClassSkillModifiers(profileOf(world, player));
   player.classId = mods.classId;
   player.classSkillMods = mods;
   return mods;

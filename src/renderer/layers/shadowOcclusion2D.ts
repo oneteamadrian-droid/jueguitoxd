@@ -339,7 +339,7 @@ export function applyDynamicLightShadowOcclusion(
   let score1 = 0;
   for (let i = 0; i < lights.length; i++) {
     const l = lights[i];
-    if (l.category === 'player' || l.radius < 110 || l.alpha < 0.08) continue;
+    if (l.category === 'player' || l.category === 'scene' || l.radius < 110 || l.alpha < 0.08) continue;
     const dist = Math.hypot(l.x - heroX, l.y - heroY);
     if (dist > 680) continue;
     const score = (l.radius * (0.4 + l.alpha * 3.0)) / (1 + dist * 0.0022);

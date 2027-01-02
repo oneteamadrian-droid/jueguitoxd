@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { COOP_SCALING, MAX_PLAYERS, PLAYER_SLOT_COLORS } from '../core/config';
 import { getHeroKit } from '../core/heroKit';
+import { loadPlayerName, savePlayerName } from '../core/outfits';
 import { extractSquadLoadoutSnapshot } from '../core/rpg/squadLoadout';
 import { setPlatformRichPresence } from '../core/platform/platformBridge';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
@@ -17,8 +18,6 @@ import type { ServerConnectionUiStatus } from './LanServerPanel';
 import { ClassSelectorPanel } from './rpg/ClassSelectorPanel';
 import { LobbyCrucibleControls, LobbyCrucibleSeedStrip } from './LobbyCrucibleControls';
 
-const NAME_KEY = 'jueguitoxd.playerName';
-
 interface MultiplayerLobbyProps {
   controller: GameController;
   appearance: CharacterAppearance;
@@ -27,18 +26,10 @@ interface MultiplayerLobbyProps {
   onClose: () => void;
 }
 
-function loadName(): string {
-  try {
-    return window.localStorage.getItem(NAME_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
 export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, appearance, seed, rpg, onClose }) => {
   const net = controller.net;
   const [lobby, setLobby] = useState<MultiplayerLobbyState>(net.getState());
-  const [name, setName] = useState<string>(() => loadName());
+  const [name, setName] = useState<string>(loadPlayerName);
   const [mode, setMode] = useState<'lan' | 'online'>('lan');
   const [serverText, setServerText] = useState<string>(() => loadSavedServerAddress());
   const [serverStatus, setServerStatus] = useState<ServerConnectionUiStatus>('checking');
@@ -152,13 +143,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
     return () => window.clearInterval(id);
   }, [refreshRooms, lobby.roomCode]);
 
-  const rememberName = () => {
-    try {
-      window.localStorage.setItem(NAME_KEY, effectiveName);
-    } catch {
-      /* private mode: name just will not be remembered */
-    }
-  };
+  const rememberName = () => savePlayerName(name);
 
   const handleToggleLanHost = useCallback(
     async (enabled: boolean) => {
@@ -364,6 +349,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                 <div className="mb-3 text-xs font-mono text-[#dad5c7] border border-[#3a3e47] bg-[#08090c] px-3 py-2">
                   Dificultad adaptada a {count} {count === 1 ? 'jugador' : 'jugadores'}:{' '}
                   <span className="text-[#c9973e] font-bold">{scaling.label}</span>
+                  {scaling.detail && <span className="block mt-1">{scaling.detail}</span>}
                 </div>
 
                 {lobby.isHost ? (

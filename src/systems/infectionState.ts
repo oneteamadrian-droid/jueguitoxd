@@ -7,6 +7,7 @@ import type { World } from '../core/World';
 import type { WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import { routeOfSeed } from '../core/worldRegion/routeSeed';
+import { FURNACE_AFTER, UNBURNT_MARK } from '../data/furnace';
 import { FUSION_RULES, getInfectionRule, UMBRAL_INFECTION, type InfectionPhase } from '../data/infection';
 import { SeededRng } from '../engine/SeededRng';
 
@@ -45,10 +46,16 @@ export function getSectorInfection(sector: Pick<WorldSectorIR, 'id' | 'layoutKey
   return found;
 }
 
+/** With the furnace out, some of the rooms that were quiet are not any more. Never a refuge. */
+function isUnburntRoom(sectorId: string, outing: string = MAP_SEED): boolean {
+  return getInfectionRule(sectorId) !== null && new SeededRng(`${outing}:sin_quemar:${sectorId}`).next() < FURNACE_AFTER.unburntShare;
+}
+
 export function getRoomInfection(world: World): RoomInfection {
   const region = world.runtime.worldRegion;
   if (!region || world.runtime.cityHub) return CLEAN;
-  const found = getSectorInfection({ id: region.activeSectorId, layoutKey: region.layoutSeed });
+  const planned = getSectorInfection({ id: region.activeSectorId, layoutKey: region.layoutSeed });
+  const found = !planned.carriesRift && hasRegionMark(region, UNBURNT_MARK) && isUnburntRoom(region.activeSectorId, region.layoutSeed) ? { ...planned, carriesRift: true } : planned;
   return found.carriesRift && hasRegionMark(region, restedRoomMark(region.activeSectorId)) ? { ...found, carriesRift: false } : found;
 }
 

@@ -12,7 +12,8 @@
  */
 import { recordCodexDiscovery } from '../../core/codex';
 import { computeBossEnemyHpScale, resolveWorldDifficultyContext } from '../../core/difficultyCurve';
-import { getCachedWorldSaveV2, recordRegionConquered, recordWeaponMasteryKill, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
+import { earn } from '../../core/rpg/earnings';
+import { getCachedWorldSaveV2, recordRegionConquered, syncWorldSaveFromLiveWorld, updateCachedWorldSaveV2 } from '../../core/save/worldSaveStore';
 import { CRUCIBLE_REGION_1_ID, VOLTAIC_SANCTUM_2_ID } from '../../core/save/worldSaveTypes';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { BossPhase, EnemyEntity, PlayerEntity, Vec2, WeaponId } from '../../core/types';
@@ -221,9 +222,7 @@ export function onArenaBossDefeated(
   st.lastDefeatHitstopMs = def.defeatHitstopMs; st.lastDefeatedBossId = st.bossId;
   st.perimeterFlamesActive = false; st.vortexActiveTimer = 0;
   for (let i = 0; i < st.conduitPylons.length; i++) st.conduitPylons[i].active = false;
-  const save = getCachedWorldSaveV2();
-  recordWeaponMasteryKill(save, actor.activeWeapon, true);
-  updateCachedWorldSaveV2(save);
+  earn(world, actor, { kind: 'weapon_kill', weaponId: actor.activeWeapon, isBoss: true });
   // In the campaign they stand halfway through an act: beating them conquers nothing.
   const isMidAct = getWorldCampaignContext(world).inCampaignExpedition;
   if (isMidAct) world.runtime.arenaBoss = { ...st, slagPillars: [], conduitPylons: [] };

@@ -16,7 +16,7 @@ import { makeRig, type Rig, tick, withFreshSaves } from '../story/storySceneRig.
 import { enterWorldRegion, getActiveWorldRegion } from '../worldRegionRuntime';
 import { COUNT_SEATS } from './countEnding';
 import { composePlates, listWallNames } from './epilogue';
-import { listDoorGuards, listOpenEndings } from './endingRules';
+import { listDiners, listDoorGuards, listOpenEndings } from './endingRules';
 import { chooseWallName, endingFactOf, getEndingPrompt, onEndingKnock, skipPlate, startEnding } from './endingRunner';
 import { isNetEnding, packEnding, unpackEnding } from './endingState';
 import { DOOR_POSTS } from './lastWatchEnding';
@@ -83,7 +83,6 @@ test('an old save that stopped after Voss finds the offers, without a name on th
   withFreshSaves(() => {
     const old = sanitizeNarrativeMemory({ facts: [...FULL], restedNames: [] });
     assert.equal(old.endingsSeen, undefined);
-    assert.equal(old.soldierName, undefined);
     const rig = atTheTable('END_OLD', { facts: old.facts });
     tick(rig, 25);
     const ids = getStoryMarkers(rig.world).map((m) => m.beatId);
@@ -164,6 +163,18 @@ test('a guest paints what the host lives, and nothing that is badly made', () =>
     startEnding(rig.world, 'silence');
     assert.equal(rig.world.runtime.ending, null, 'a guest does not choose');
   });
+});
+
+test('whoever was lost in the tower or among the nine is not at the door, and is missed', () => {
+  const empty = createDefaultNarrativeMemory();
+  const lost = { ...empty, fallenAllies: ['nadir' as const, 'anhel' as const], facts: FULL.filter((f) => f !== 'act2.nadir.joined' && f !== 'act3.anhel.joined') };
+  const there = listDoorGuards(lost);
+  assert.ok(!there.includes('nadir') && !there.includes('anhel'), there.join());
+  assert.ok(listDiners(lost).includes('nadir') && listDiners(lost).includes('anhel'), 'La Mesa gives back everybody you miss');
+  const plates = composePlates(lost, { id: 'table', variant: 0 });
+  assert.ok(plates.includes('nadir_lost') && plates.includes('anhel_lost') && !plates.includes('nadir'));
+  assert.ok(missingForTheCount(lost).includes('fallen'), 'the list waits for them');
+  assert.ok(!missingForTheCount({ ...lost, restedNames: ['nadir', 'anhel'] }).includes('fallen'));
 });
 
 test('the plates tell what was done', () => {

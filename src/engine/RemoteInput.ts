@@ -30,6 +30,8 @@ export class RemoteInput implements PlayerInputSource {
   private interactHeld = false;
   private medkitHeld = false;
   private meleeFromInteract = false;
+  /** Seconds in which the blade of an [E] that already did something is not drawn. */
+  private interactSpent = 0;
   private weaponSwitchSlot: 0 | 1 | null = null;
   private cycleDelta: 1 | -1 | null = null;
   private highestReceivedSeq = 0;
@@ -96,7 +98,7 @@ export class RemoteInput implements PlayerInputSource {
     this.trackInteract(cmd);
     if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
     if (cmd.dashPressed) this.dashBuffer = BUFFER_SECONDS;
-    if (cmd.meleePressed) this.meleeBuffer = BUFFER_SECONDS;
+    if (cmd.meleePressed && !(this.meleeFromInteract && this.interactSpent > 0)) this.meleeBuffer = BUFFER_SECONDS;
     if (cmd.abilityPressed) this.abilityBuffer = BUFFER_SECONDS;
     if (cmd.classSkillPressed) this.classSkillBuffer = BUFFER_SECONDS;
     if (cmd.reloadPressed) this.reloadBuffer = BUFFER_SECONDS;
@@ -132,7 +134,7 @@ export class RemoteInput implements PlayerInputSource {
     this.secondaryHeld = Boolean(cmd.secondaryHeld);
     if (cmd.primaryJustPressed) this.flickBuffer = BUFFER_SECONDS;
     if (cmd.dashPressed) this.dashBuffer = BUFFER_SECONDS;
-    if (cmd.meleePressed) this.meleeBuffer = BUFFER_SECONDS;
+    if (cmd.meleePressed && !(this.meleeFromInteract && this.interactSpent > 0)) this.meleeBuffer = BUFFER_SECONDS;
     if (cmd.abilityPressed) this.abilityBuffer = BUFFER_SECONDS;
     if (cmd.classSkillPressed) this.classSkillBuffer = BUFFER_SECONDS;
     if (cmd.reloadPressed) this.reloadBuffer = BUFFER_SECONDS;
@@ -152,12 +154,19 @@ export class RemoteInput implements PlayerInputSource {
       this.interactHeld = false;
       this.medkitHeld = false;
     }
+    this.interactSpent = Math.max(0, this.interactSpent - dt);
     if (this.dashBuffer > 0) this.dashBuffer = Math.max(0, this.dashBuffer - dt);
     if (this.flickBuffer > 0) this.flickBuffer = Math.max(0, this.flickBuffer - dt);
     if (this.meleeBuffer > 0) this.meleeBuffer = Math.max(0, this.meleeBuffer - dt);
     if (this.abilityBuffer > 0) this.abilityBuffer = Math.max(0, this.abilityBuffer - dt);
     if (this.classSkillBuffer > 0) this.classSkillBuffer = Math.max(0, this.classSkillBuffer - dt);
     if (this.reloadBuffer > 0) this.reloadBuffer = Math.max(0, this.reloadBuffer - dt);
+  }
+
+  /** [E] was for what they had in front. The key reaches the host before the frame it was pressed in. */
+  public spendInteract(): void {
+    this.interactSpent = BUFFER_SECONDS * 2;
+    if (this.meleeFromInteract) this.meleeBuffer = 0;
   }
 
   public consumeDashBuffer(): boolean {

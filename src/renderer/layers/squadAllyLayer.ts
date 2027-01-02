@@ -61,11 +61,17 @@ const HIT_SEC = 0.16;
 /** From this aguante down it walks bent: the only warning before it falls. */
 const HURT_AGUANTE = 2;
 
-/** Pose of an ally, read from its own timers. */
-function resolveAllyPose(ally: SquadAllyEntity, wound: SquadAllyWound, charges: readonly SquadSatchelCharge[], clock: number): PoseState {
+/** What the wound makes of anybody of ours, or null when it leaves them as they were. */
+export function resolveWoundPose(wound: SquadAllyWound): PoseState | null {
   if (wound.state === 'wounded') return KNEEL;
   const sinceHit = SQUAD_ALLY_WOUND_RULES.hitInvulnSec - wound.invulnTimer;
-  if (wound.invulnTimer > 0 && sinceHit < HIT_SEC) return { pose: 'hit', clock: sinceHit / HIT_SEC };
+  return wound.invulnTimer > 0 && sinceHit < HIT_SEC ? { pose: 'hit', clock: sinceHit / HIT_SEC } : null;
+}
+
+/** Pose of an ally, read from its own timers. */
+function resolveAllyPose(ally: SquadAllyEntity, wound: SquadAllyWound, charges: readonly SquadSatchelCharge[], clock: number): PoseState {
+  const hurt = resolveWoundPose(wound);
+  if (hurt) return hurt;
   if (ally.id === 'ilsa' && ally.shieldPulseTimer > 0) {
     return { pose: 'charge', clock: 1 - Math.min(1, ally.shieldPulseTimer / ILSA_SHIELD_PULSE.durationSec) };
   }
@@ -74,8 +80,11 @@ function resolveAllyPose(ally: SquadAllyEntity, wound: SquadAllyWound, charges: 
     if (thrown < THROW_SEC) return { pose: 'charge', clock: thrown / THROW_SEC };
     if (thrown < THROW_SEC * 1.8) return { pose: 'strike', clock: 0 };
   }
-  return { pose: walkPose(Math.hypot(ally.vx, ally.vy) > 14, wound.aguante <= HURT_AGUANTE), clock };
+  return allyWalkPose(ally, wound, clock);
 }
+
+export const allyWalkPose = (body: { readonly vx: number; readonly vy: number }, wound: SquadAllyWound, clock: number): PoseState =>
+  ({ pose: walkPose(Math.hypot(body.vx, body.vy) > 14, wound.aguante <= HURT_AGUANTE), clock });
 
 const COVER_RING_PX = 24;
 
@@ -117,6 +126,13 @@ function drawBandage(ctx: CanvasRenderingContext2D, topPx: number, footPx: numbe
   ctx.fillStyle = FIGURE_HEX.bloodOld;
   ctx.fillRect(-1, -1, 2.2, 1.8);
   ctx.restore();
+}
+
+/** What is over the finished body: the bandage of the last time and the ring of whoever covers it now. */
+export function drawAllyWound(ctx: CanvasRenderingContext2D, wound: SquadAllyWound, topPx: number, radius: number, facing: number, trackColor: string): void {
+  const kneeling = wound.state === 'wounded';
+  if (wound.bandaged) drawBandage(ctx, topPx, radius * FOOT_RATIO, facing, kneeling);
+  if (kneeling) drawCoverRing(ctx, Math.min(1, wound.coverProgress / SQUAD_ALLY_WOUND_RULES.coverSec), trackColor);
 }
 
 /** Ground shadow and the ring that says whose side they are on. */
@@ -168,7 +184,6 @@ export function drawSquadAlly(
   const ay = lerp(ally.prevY, ally.y, alpha);
   const figure = ALLY_FIGURES[ally.id];
   const { wound } = squadState;
-  const kneeling = wound.state === 'wounded';
   const state = pose ?? resolveAllyPose(ally, wound, squadState.pendingCharges, pulseClock);
 
   ctx.save();
@@ -214,8 +229,7 @@ export function drawSquadAlly(
     flash: state.pose === 'hit' && state.clock < 0.5 ? 1 : 0,
   });
   const topPx = figureTopPx(figure, ally.radius);
-  if (wound.bandaged) drawBandage(ctx, topPx, ally.radius * FOOT_RATIO, ally.facing, kneeling);
-  if (kneeling) drawCoverRing(ctx, Math.min(1, wound.coverProgress / SQUAD_ALLY_WOUND_RULES.coverSec), palette.ui);
+  drawAllyWound(ctx, wound, topPx, ally.radius, ally.facing, palette.ui);
 
   drawAllyCallsign(ctx, def.callsign, topPx, rimColor);
   ctx.restore();

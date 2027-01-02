@@ -7,6 +7,8 @@
  */
 import type { NarrativeMemory } from '../../core/narrative/narrativeMemory';
 import { evaluateAmarraLivingState } from '../../systems/amarraLivingHub';
+import { getListeners } from '../../systems/listeningTable';
+import { whoCalls } from '../../systems/radioVoices';
 import {
   ACT1_LAMP_AMBER_HEX,
   ACT1_LAMP_HOT_HEX,
@@ -17,6 +19,8 @@ import {
 } from '../../data/visualPalette';
 import { drawHubResidentFigure } from '../figures/hubResidents';
 import { COT, SHIP_HOUSE } from '../figures/props/amarraProps';
+import { LISTENING_TABLE } from '../figures/props/callerProps';
+import { drawSurvivor, type SurvivorId } from '../figures/survivorFigures';
 import { BELL } from '../figures/props/machineProps';
 import { drawRegionProp } from '../layers/regionPropDraw';
 import { drawAnchoredShadow } from './depth25DMetrics';
@@ -42,6 +46,9 @@ export interface AmarraVisualProps {
   readonly serenArrivedWithSuitcases?: boolean;
   readonly kidsHelmetJoyActive?: boolean;
   readonly ilsaCheats?: boolean;
+  /** Whoever works at the listening table, and whether there is anybody on the air. */
+  readonly listeners?: readonly { readonly id: SurvivorId; readonly name: string }[];
+  readonly isAirBusy?: boolean;
   readonly playerX?: number;
   readonly playerY?: number;
 }
@@ -58,6 +65,7 @@ export const AMARRA_PROP_ANCHORS = {
   westSquare: { x: 182, y: 518 },
   eastSquare: { x: 1135, y: 520 },
   northBench: { x: 862, y: 198 },
+  listeningTable: { x: 566, y: 432 },
 } as const;
 
 function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, stroke?: string, lw = 1): void {
@@ -92,6 +100,8 @@ export function deriveAmarraVisualPropsFromMemory(
     serenArrivedWithSuitcases: living.serenArrivedWithSuitcases,
     kidsHelmetJoyActive: living.kidsHelmetJoyActive,
     ilsaCheats: living.ilsaCheats,
+    listeners: getListeners().map((v) => ({ id: v.id as SurvivorId, name: v.name.split(' ')[0] })),
+    isAirBusy: ([1, 2, 3, 4, 5] as const).some((act) => whoCalls(act).living !== null),
     playerX: player?.x,
     playerY: player?.y,
   };
@@ -256,6 +266,29 @@ function drawLivingPlazaResidents(ctx: CanvasRenderingContext2D, props: AmarraVi
   }
 }
 
+/** Round the table: the first ones with a headset on, close to the sets; the rest wherever there is room. */
+const LISTENER_SPOTS = [
+  [-94, -3, false], [95, -2, true], [-52, 22, false], [56, 23, true], [-122, -32, false],
+  [124, -31, true], [-152, 48, false], [92, 50, true], [-150, 4, false], [152, 16, true],
+] as const;
+
+function drawListeningTable(ctx: CanvasRenderingContext2D, props: AmarraVisualProps, clock: number): void {
+  const { x, y } = AMARRA_PROP_ANCHORS.listeningTable;
+  const people = (props.listeners ?? []).map((who, i) => ({ who, i, at: LISTENER_SPOTS[i % LISTENER_SPOTS.length] }));
+  const draw = ({ who, i, at: [dx, dy, mirrored] }: (typeof people)[number]): void => {
+    drawSurvivor(ctx, who.id, x + dx, y + dy, clock + i * 0.31, { phones: i < 3, mirrored });
+    if (props.playerX === undefined || props.playerY === undefined || Math.hypot(props.playerX - x - dx, props.playerY - y - dy) > 74) return;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.font = 'bold 9px monospace'; ctx.fillStyle = FIGURE_HEX.allyRim; ctx.globalAlpha = 0.9;
+    ctx.fillText(who.name, x + dx, y + dy - 62);
+    ctx.restore();
+  };
+  people.filter((p) => p.at[1] < 0).forEach(draw);
+  drawAnchoredShadow(ctx, x, y + 3, 84, 12, 0, 0.7);
+  drawRegionProp(ctx, LISTENING_TABLE, { busy: Boolean(props.isAirBusy) }, props.isAirBusy ? '1' : '0', x, y);
+  people.filter((p) => p.at[1] >= 0).forEach(draw);
+}
+
 /** Renders all living Amarra physical storytelling props cleanly and deterministically. */
 export function drawAmarraLivingProps(ctx: CanvasRenderingContext2D, props: AmarraVisualProps, clock: number): void {
   const quarter: AmarraQuarterState = props.quarterState ?? 'default';
@@ -266,6 +299,7 @@ export function drawAmarraLivingProps(ctx: CanvasRenderingContext2D, props: Amar
   drawInfirmaryWing(ctx, props, clock);
   drawBrunStationProp(ctx, brun, clock);
   drawReyesOpenNotebookProp(ctx, Boolean(props.reyesNotebookVisible));
+  drawListeningTable(ctx, props, clock);
   drawKidsHelmetSquare(ctx, props, clock);
   drawLivingPlazaResidents(ctx, props, clock);
 }

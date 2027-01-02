@@ -30,7 +30,7 @@ const calm = (ctx: StoryBeatContext): boolean => ctx.sectorCalm;
 function onward(regionId: InterludeRegionId, sectorId: string, at: StoryAnchor, label: string, ready: (ctx: StoryBeatContext) => boolean, before?: (world: World, ctx: StoryBeatContext) => void): StoryBeat {
   let seen: StoryBeatContext | null = null;
   return {
-    id: `${regionId}:onward`, sectorId, at, done: () => false,
+    id: `${regionId}:onward`, sectorId, at, answeredBy: 'road', done: () => false,
     ready: (ctx) => { seen = ctx; return ready(ctx) && !isStoryTalking(ctx.world); },
     choices: [{
       id: 'go', label, run: (world) => {
@@ -129,7 +129,7 @@ export const CAL_SCRIPT = script('interlude_cal', [
   said('cal:llegada', 'cal_r1_apeadero', CAL_SCENE.arrival),
   read('cal:cartel', 'cal_r1_apeadero', { fx: 0.4, fy: 0.25 }, CAL_SCENE.poster),
   {
-    id: 'cal:mesa', sectorId: 'cal_r1_apeadero', at: { fx: 0.72, fy: 0.75 }, ready: (ctx) => marked(ctx, 'cal:cartel'), done: (ctx) => marked(ctx, 'cal:mesa'),
+    id: 'cal:mesa', answeredBy: 'anyone', sectorId: 'cal_r1_apeadero', at: { fx: 0.72, fy: 0.75 }, ready: (ctx) => marked(ctx, 'cal:cartel'), done: (ctx) => marked(ctx, 'cal:mesa'),
     knock: { label: CAL_SCENE.table.label, run: (world) => { mark(world, 'cal:mesa'); world.bus.emit('wallKnock', { x: world.room.width }); return CAL_SCENE.table.lines; } },
   },
   read('cal:atril', 'cal_l2_cafe', { fx: 0.5, fy: 0.35 }, CAL_SCENE.stand),

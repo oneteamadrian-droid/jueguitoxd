@@ -18,7 +18,7 @@ import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
 import { BIOME_PALETTES } from '../data/biomes';
 import type { ExpeditionStageIndex } from '../data/expeditionStages';
 import { areRoomLampsOut, createLampPanel, LAMP_RULES, type LampPanelState } from '../data/roomLight';
-import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from '../engine/audio/sfxLamps';
+import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from '../engine/audio/sfxWorldCues';
 import type { AudioBusContext } from '../engine/audio/audioUtils';
 import { EventBus } from '../engine/EventBus';
 import type { PointerState } from '../engine/InputManager';

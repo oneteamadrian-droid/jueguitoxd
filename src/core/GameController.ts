@@ -1,6 +1,7 @@
 import { ENGINE_CONFIG } from './config';
 import type { CharacterAppearance, HudSnapshot, RoomNpcKind, WeaponId } from './types';
 import { bindHostFxCollector } from './netSnapshot';
+import { addEarning } from './rpg/earnings';
 import { GameLoop } from '../engine/GameLoop';
 import type { MultiplayerClient, MultiplayerLobbyState } from '../engine/MultiplayerClient';
 import type { IncursionProfileId } from '../data/incursionProfiles';
@@ -19,17 +20,19 @@ import { bindCampaignCombatTracker } from './rpg/campaignAndContracts';
 import type { Profile } from './profile';
 import type { RendererBackendId, RendererSelectionResult } from '../renderer/rendererContract';
 import * as actions from './controller/controllerActions';
+import * as coopClient from './controller/controllerCoopClient';
+import {
+  bindReactiveCombatAudioEvents,
+  bindWeaponMemoryEvents,
+} from './controller/controllerAtmosphereBridge';
+import * as feedback from './controller/controllerFeedback';
 import {
   attachControllerCanvasInput,
+  GameControllerBase,
   type GameControllerRendererOptions,
   type HudSubscriber,
   type MpNotice,
-} from './controller/controllerBootstrap';
-import * as coopClient from './controller/controllerCoopClient';
-import { bindReactiveCombatAudioEvents } from './controller/controllerAtmosphereBridge';
-import { bindWeaponMemoryEvents } from './controller/controllerWeaponMemoryBridge';
-import * as feedback from './controller/controllerFeedback';
-import { GameControllerBase } from './controller/GameControllerBase';
+} from './controller/GameControllerBase';
 import * as hubActions from './controller/controllerHubActions';
 import * as loopDriver from './controller/controllerLoop';
 import * as modals from './controller/controllerModals';
@@ -39,10 +42,7 @@ import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
-import { interactWithStoryRoom } from '../systems/storyRoomSystem';
 import { chooseActiveSquadAlly, type SquadPointChoiceResult } from '../systems/squadRosterSystem';
-import { cleanSoldierName } from './narrative/narrativeMemory';
-import { updateNarrativeMemory } from './save/worldSaveStore';
 import { describeWeaponMemory } from '../systems/weaponMemorySystem';
 import type { SquadAllyId } from '../data/squadAllies';
 import type { CampaignSlotId, CampaignSlotSummary } from './save/campaignSlots';
@@ -77,6 +77,11 @@ export class GameController extends GameControllerBase {
     saveActions.syncControllerProfileFromRpg(this, this.state);
     bindCampaignCombatTracker(this.world);
     bindHostFxCollector(this.world, this.state.fxBuffer, () => this.world.netRole === 'host');
+    this.world.guestEarnings = (slot, earning) => {
+      const list = this.state.earned.get(slot) ?? [];
+      addEarning(list, earning);
+      this.state.earned.set(slot, list);
+    };
 
     this.net = coopClient.createCoopNetClient(this, this.state);
 
@@ -217,7 +222,7 @@ export class GameController extends GameControllerBase {
   }
 
   public interactStoryRoom(): void {
-    if (interactWithStoryRoom(this.world)) emitHudNow(this, this.state);
+    actions.interactStoryRoom(this, this.state);
   }
 
   public transmuteCommonRelics(): void {
@@ -346,7 +351,7 @@ export class GameController extends GameControllerBase {
   public getReyesNotebookOpeningPage(): number { return hubActions.getReyesNotebookOpeningPageAction(); }
   public getReyesNotebookPageCount(): number { return hubActions.getReyesNotebookPageCountAction(); }
   public readReyesNotebookPage(index: number): void { hubActions.readReyesNotebookPageAction(this, index); }
-  public correctReyesReport(): boolean { return hubActions.correctReyesReportAction(this); }
+  public correctReyesReport(): boolean { return hubActions.correctReyesReportAction(this, this.state); }
 
   public cycleTrainingDummyMode(mode?: TrainingDummyMode): TrainingDummyMode {
     return hubActions.cycleTrainingDummyModeAction(this, this.state, mode);
@@ -396,10 +401,6 @@ export class GameController extends GameControllerBase {
     const res = chooseActiveSquadAlly(this.world, allyId);
     if (res.ok) emitHudNow(this, this.state);
     return res;
-  }
-
-  public setSoldierName(name: string): void {
-    updateNarrativeMemory({ soldierName: cleanSoldierName(name) });
   }
 
   public describeWeaponMemory(weaponId: WeaponId): readonly string[] {

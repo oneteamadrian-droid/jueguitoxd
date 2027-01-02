@@ -4,6 +4,8 @@
  * Pure headless TypeScript (SeededRng only, zero DOM).
  */
 import type { EnemyEntity, PlayerEntity, WeaponId } from '../core/types';
+import { profileOf } from '../core/rpg/squadLoadout';
+import { earnRune } from '../core/rpg/earnings';
 import type { World } from '../core/World';
 import {
   RISK_PACT_MAP,
@@ -69,14 +71,14 @@ export function resolveReactiveEventChoice(
     return { ok: false, summary: '', reason: 'Evento ya resuelto en esta partida.' };
   }
   const def = REACTIVE_EVENT_MAP[eventId];
-  const player = world.getLocalPlayer();
+  const player = world.player;
   const syn = evaluatePlayerSynergies(world, player, { recordCodex: false });
   const repMult = getActiveFactionRepMultiplier(world);
   const fw = ensureFactionWorldState(world);
   const tb = state.temporaryBuffs;
 
   if (choiceKind === 'unlock') {
-    const check = evaluateReactiveEventUnlock(def, world.rpgProfile.attributes, syn.tiers);
+    const check = evaluateReactiveEventUnlock(def, profileOf(world, player).attributes, syn.tiers);
     if (!check.unlocked) {
       return { ok: false, summary: '', reason: `Requiere: ${check.requirementLabel}` };
     }
@@ -97,8 +99,7 @@ export function resolveReactiveEventChoice(
       summary = '-1 HP → +2 esquirlas de forja (+60 AU).';
     } else if (eventId === 'obelisco_fracturado') {
       tb.nextRoomMpPenaltyPct = 0.3;
-      const inv = (world.rpgProfile.runeInventory ??= {});
-      inv.rune_sigil = (inv.rune_sigil ?? 0) + 1;
+      earnRune(world, player);
       summary = '-30% MP próxima sala → +1 mejora de Runa.';
     } else if (eventId === 'contrabandista_herido') {
       const spare = listSpareRelicsForMelt(world, player.slot);

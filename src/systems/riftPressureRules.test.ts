@@ -209,7 +209,7 @@ test('Material points add +3 slag each (max 4), then P4 multiplies by 1.25', () 
     world.rpgProfile.campaignState!.activeEndgameModifiers = [];
     world.rpgProfile.campaignState!.selectedRouteStyle = 'elite_hunt';
     const before = world.rpgProfile.craftMaterials?.slag_shard ?? 0;
-    awardBlacksmithCombatDrops(world, source, 0, 0);
+    awardBlacksmithCombatDrops(world, world.player, source, 0, 0);
     return (world.rpgProfile.craftMaterials?.slag_shard ?? 0) - before;
   };
   // elite_hunt route = 1 material point

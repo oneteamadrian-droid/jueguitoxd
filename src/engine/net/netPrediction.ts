@@ -5,6 +5,7 @@ import {
   type World,
 } from '../../core/World';
 import type { PlayerEntity, PlayerInputCommand } from '../../core/types';
+import { getTiredDashMult, getTiredSpeedMult, isSeatedInDescent } from '../../systems/descentState';
 import { getEffectiveDashCooldown } from '../../systems/RelicSystem';
 import { getExpandedRelicStats, hasAnchorRule } from '../../systems/relicExpandedHooks';
 import { stepMovementInertia } from '../../systems/movementFeel';
@@ -77,6 +78,14 @@ export function simulatePredictedStep(
     player.aimAngle = input.aimAngle;
   }
 
+  // Against the wall: the host says when the legs are his again.
+  if (isSeatedInDescent(world, player.slot)) {
+    player.vx = 0;
+    player.vy = 0;
+    player.dashTimer = 0;
+    return false;
+  }
+
   let dashed = false;
   const dashDisabled = hasAnchorRule(player, 'no_dash_double_shot');
   if (!dashDisabled && player.dashTimer <= 0 && player.dashCooldownTimer <= 0 && input.dashPressed) {
@@ -84,7 +93,7 @@ export function simulatePredictedStep(
     player.dashDirX = hasMove ? input.moveX : Math.cos(player.aimAngle);
     player.dashDirY = hasMove ? input.moveY : Math.sin(player.aimAngle);
     player.dashTimer = DASH_DURATION;
-    player.dashCooldownTimer = getEffectiveDashCooldown(player);
+    player.dashCooldownTimer = getEffectiveDashCooldown(player) * getTiredDashMult(world, player.slot);
     dashed = true;
   }
 
@@ -99,8 +108,9 @@ export function simulatePredictedStep(
     const commitFactor = (player.commitmentSlowTimer ?? 0) > 0 ? 0.8 : 1.0;
     const rpgMove = player.buildSnapshot?.moveSpeedPct ?? player.rpgBonuses?.moveSpeedPct ?? 0;
     const relicSpeedMult = 1 + getExpandedRelicStats(player).moveSpeedPct + rpgMove;
-    const targetVx = input.moveX * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
-    const targetVy = input.moveY * player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor;
+    const speed = player.stats.moveSpeed * relicSpeedMult * trackFactor * chillFactor * commitFactor * getTiredSpeedMult(world, player.slot);
+    const targetVx = input.moveX * speed;
+    const targetVy = input.moveY * speed;
     const step = stepMovementInertia(player.vx, player.vy, targetVx, targetVy, dt);
     player.vx = step.vx;
     player.vy = step.vy;

@@ -280,6 +280,8 @@ export interface NetWorldRegionSnapshot {
   /** Flight of the sluices: front of the water, what comes with it (x, y, facing) and the gates that are shut. */
   brine?: [waterX: number, x: number, y: number, facing: number, sluices: number];
   ending?: NetEnding;
+  /** Shaft of the furnace: clock, cage, door, who sits, then breath and getting up of each of the four slots. */
+  descent?: number[];
 }
 
 /** Read-only backend-agnostic visual state exposed by `IGameRenderer.getWorldRegionVisualState?()`. */

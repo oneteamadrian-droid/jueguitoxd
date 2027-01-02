@@ -5,14 +5,17 @@
  */
 import type { StoryFactId } from '../core/types';
 import type { HubFactionId } from './campaignWorldLore';
-import type { SquadAllyId } from './squadAllies';
+import type { FallenAllyId, SquadAllyId } from './squadAllies';
 
 export interface HubReactiveLine {
   readonly id: string;
   readonly requiresFacts?: readonly StoryFactId[];
   readonly forbidsFacts?: readonly StoryFactId[];
   readonly requiresAllyAlive?: SquadAllyId;
-  readonly requiresAllyLost?: SquadAllyId;
+  readonly requiresAllyLost?: FallenAllyId;
+  /** With `requiresAllyLost`: it stops being said once they have been laid to rest. */
+  readonly untilTheyRest?: true;
+  readonly requiresAllyRested?: FallenAllyId;
   readonly priority: number;
   readonly text: string;
 }
@@ -64,6 +67,9 @@ export const HUB_NPCS: readonly HubNpcDef[] = [
         oath_smuggler_tunnels: '¿Túneles para los Carroñeros? Pues que me traigan la escoria. Y que la traigan limpia.',
       },
       reactiveLines: [
+        { id: 'korvus_fire_doused', requiresFacts: ['act2.forge.doused'], priority: 90, text: 'A martillo y en frío. Te cuesta la mitad más y a mí la espalda. No me pidas que lo encienda.' },
+        { id: 'korvus_fire_rekindled', requiresFacts: ['act2.forge.rekindled'], priority: 90, text: 'Calienta menos y cobra un poco más. Los setenta de Olmedo se turnan en el pozo. Cantan ellos.' },
+        { id: 'korvus_fire_burning', requiresFacts: ['act2.forge.burning'], priority: 90, text: 'Nunca me salió un temple así. Si le oyes algo de noche, es el metal que asienta. Es el metal.' },
         { id: 'korvus_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 85, text: 'Apagaron las baterías sin romper la puerta. Un relevo limpio. Hacía siete años que el hierro no callaba así.' },
         { id: 'korvus_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 80, text: 'Volaste el Centinela a martillazos. Trae las placas dobladas si quieres; el temple aguanta peor el rencor que el fuego.' },
         { id: 'korvus_gate_batteries', requiresFacts: ['act1.gate.batteries'], priority: 72, text: 'Cortaste las baterías del muro antes de pasar. Buen oído para el cableado; tráeme ese cobre la próxima vez.' },
@@ -172,6 +178,12 @@ export const HUB_NPCS: readonly HubNpcDef[] = [
       afterAct3: 'Esto ya es la guerra. Cuente. Si no sabe qué hacer, cuente a los suyos.',
       afterAct5: 'Repítame el chiste del zapador. Esta vez tengo tiempo.',
       reactiveLines: [
+        { id: 'kael_nadir_rested', requiresAllyRested: 'nadir', priority: 99, text: 'He cerrado el parte de la torre. Donde ponía «sin relevo» ahora pone una hora. La de ella, no la mía.' },
+        { id: 'kael_anhel_rested', requiresAllyRested: 'anhel', priority: 98, text: 'El doscientos doce sigue en blanco. He dado la orden de que nadie lo rellene. Es la primera que no me cuesta.' },
+        { id: 'kael_nadir_lost', requiresAllyLost: 'nadir', untilTheyRest: true, priority: 99, text: 'La torre del Depósito no tenía relevo previsto. Lo he puesto en el parte, y he puesto de quién era la obligación. Mía.' },
+        { id: 'kael_anhel_lost', requiresAllyLost: 'anhel', untilTheyRest: true, priority: 98, text: 'El hueco del sargento lo ocupó un hombre sin uniforme. Nadie le dio esa orden. Yo tampoco supe darle otra.' },
+        { id: 'kael_nadir_relieved', requiresFacts: ['act4.nadir.relieved'], priority: 97, text: 'Nadir bajó de la torre por su propio pie. Es la única línea de ese parte que no he tenido que corregir.' },
+        { id: 'kael_shared_call', requiresFacts: ['act4.kael.shared'], priority: 96, text: 'He corregido el parte del kilómetro nueve. Donde ponía «nadie contestó» ahora pone la verdad. Su nombre no sale. El mío sí.' },
         { id: 'kael_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 90, text: 'Cinco y doce de la mañana, siete años tarde. Pero la capitana entregó la puerta. Eso queda en el parte.' },
         { id: 'kael_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 86, text: 'Objetivo abatido a las cinco y doce. El muro está en silencio. No es lo mismo que descansar, pero nos deja bajar al Crisol.' },
         { id: 'kael_gate_batteries', requiresFacts: ['act1.gate.batteries'], priority: 82, text: 'Desobedecí al canal del Pacto para que apagaran esas baterías. No me arrepiento. Cuente a los suyos antes de bajar.' },
@@ -210,6 +222,11 @@ export const HUB_RESIDENTS: readonly HubResidentDef[] = [
     accentColor: '#f9a8d4',
     defaultLine: 'Ocho horas de sueño. Es una receta, no una sugerencia.',
     reactiveLines: [
+      { id: 'mara_anhel_rested', requiresAllyRested: 'anhel', priority: 97, text: 'Abrí la botella de aceite de Anhel. Hemos encendido un farol en la mesa, un rato, y lo hemos apagado nosotros.' },
+      { id: 'mara_nadir_rested', requiresAllyRested: 'nadir', priority: 96, text: 'Le di las vendas de Nadir a una chica que sube por primera vez a una torre. Le dije que avisara antes de disparar.' },
+      { id: 'mara_anhel_lost', requiresAllyLost: 'anhel', untilTheyRest: true, priority: 97, text: 'Anhel me pidió aceite de cocina para el farol. Se lo guardé. La botella sigue ahí y no dejo que nadie fría con ella.' },
+      { id: 'mara_nadir_lost', requiresAllyLost: 'nadir', untilTheyRest: true, priority: 96, text: 'Nadir se dejó aquí las vendas de repuesto. «A ras de suelo no hacen falta», me dijo. Las he vuelto a doblar.' },
+      { id: 'mara_anhel_heard', requiresFacts: ['act4.anhel.heard'], priority: 94, text: 'Anhel me enseñó la lista. Ha dejado una línea en blanco, muy recta, y dice que es para que se note que falta alguien.' },
       { id: 'mara_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 90, text: 'Alguien escribió «relevo» a lápiz bajo el nombre de Montes. No hace falta preguntar quién fue.' },
       { id: 'mara_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 86, text: 'Tienes el pulso de quien ha aguantado un derrumbe entero. Siéntate antes de volver a bajar.' },
       { id: 'mara_gate_sacrificed', requiresFacts: ['act1.gate.sacrificed'], priority: 82, text: 'No te preguntaré si pudiste hacer otra cosa. Solo dime si te duele el costado al respirar.' },

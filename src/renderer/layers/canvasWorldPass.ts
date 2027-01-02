@@ -4,6 +4,7 @@ type AestheticTheme = (typeof AESTHETIC_THEMES)[ResolvedAesthetic];
 import type { World } from '../../core/World';
 import { getCityHubState } from '../../core/hub/cityHubState';
 import { getWorldRubbleVersion } from '../../core/world/tacticalRoomProps';
+import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import type { Camera } from '../../engine/Camera';
 import type { PointerState } from '../../engine/InputManager';
 import { collectDeployableNetworkLinks } from '../../systems/synergyDeployableNetwork';
@@ -50,6 +51,7 @@ import { drawParticles, drawProjectiles } from './combatFeedbackLayer';
 import { drawFloatingTexts } from './floatingTextLayer';
 import { getAmmoReadout } from '../../systems/ammo';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { drawRadioDial } from './radioDialLayer';
 import { drawHeroGauge, type HeroGaugeState, stepHeroGauge } from './heroGaugeLayer';
 import { getHudMode, getScreenTextOwner } from '../../systems/screenClarity';
 import {
@@ -136,6 +138,7 @@ import {
   type VoltaicTerrainVisualState,
 } from './voltaicTerrainLayer';
 import { drawRoomWords } from './roomWordsLayer';
+import { drawCorrosiveRain, drawRainFloor } from './corrosiveRainLayer';
 import { drawStoryMarkers } from './storyMarkerLayer';
 
 export interface CanvasWorldPassMutableState {
@@ -241,7 +244,8 @@ export function renderGameplayWorldPass(
     state.factionWorldVisualState = buildFactionWorldVisualState(world);
     state.subBiomeAmbienceState = stepSubBiomeAmbience(state.subBiomeTracker, world, realDt);
     drawWorldRegionSector(ctx, world, palette, state.pulseClock);
-    drawStoryMarkers(ctx, world, state.pulseClock);
+    drawRainFloor(ctx, world, camera.getVisibleWorldBounds(state.viewportWidth, state.viewportHeight), state.pulseClock);
+    if (!isStageFreezing(world)) drawStoryMarkers(ctx, world, state.pulseClock);
     drawSubBiomeAmbientWash(ctx, state.subBiomeAmbienceState, world.room.width, world.room.height, state.pulseClock);
     drawFactionWorldOverlays(ctx, state.factionWorldVisualState, false, state.pulseClock, world.room.width, world.room.height);
     state.worldRegionVisualState = buildWorldRegionVisualState(world);
@@ -311,6 +315,9 @@ export function renderGameplayWorldPass(
   drawGroundedContactShadows(ctx, world, lightsSnap, atmo, alpha);
   drawDirectionalCastShadows(ctx, world, lightsSnap, atmo, alpha, state.lowQualityLighting);
   drawSystemicWeatherLayer(ctx, atmo, world, state.pulseClock);
+  drawCorrosiveRain(ctx, world, viewBounds, state.pulseClock, {
+    reduceMotion: atmo.reduceMotion, isLight: isMobileViewport || state.lowQualityLighting || atmo.budgetGuard.degradeTier > 0,
+  });
   drawDeployableNetworkTethers(ctx, world, state.activeDeployableLinks, alpha, state.pulseClock);
   drawShockwaves(ctx, world);
   drawPeakMomentWorldVfx(ctx, world, alpha, state.pulseClock);
@@ -403,7 +410,11 @@ export function renderGameplayWorldPass(
   drawProjectiles(ctx, world, alpha, state.pulseClock);
   const cleanHud = getHudMode() === 'clean';
   stepHeroGauge(state.heroGauge, localHero, realDt, getAmmoReadout(world, localHero, localHero.activeWeapon));
-  if (phase === 'playing') drawHeroGauge(ctx, world, state.heroGauge, alpha, cleanHud);
+  const atHand = phase === 'playing' && !isStageFreezing(world);
+  if (atHand) {
+    drawHeroGauge(ctx, world, state.heroGauge, alpha, cleanHud);
+    drawRadioDial(ctx, world, alpha);
+  }
   drawFloatingTexts(ctx, world, state);
 
   ctx.restore();
@@ -412,7 +423,7 @@ export function renderGameplayWorldPass(
   drawPeakMomentEdgeFlare(ctx, world, state.peakBurst, state.viewportWidth, state.viewportHeight, state.pulseClock);
   drawAtmosphericVignette(ctx, world, theme, state.viewportWidth, state.viewportHeight, state.pulseClock);
   // The clean HUD keeps the name of a new place for when nobody is fighting or talking, and drops the other banners
-  const lineIsFree = !cleanHud || (isRoomPacified(world) && getScreenTextOwner() === null);
+  const lineIsFree = !isStageFreezing(world) && (!cleanHud || (isRoomPacified(world) && getScreenTextOwner() === null));
   if (lineIsFree) drawSubBiomeFadeBanner(ctx, state.subBiomeAmbienceState, state.viewportWidth, state.viewportHeight);
   if (!cleanHud) drawBossSpectacleBanner(ctx, state.bossSpectacle, world.room.biomeId, state.viewportWidth, state.viewportHeight, atmo.reduceMotion);
   drawDirectionalWipeAndToasts(ctx, atmo, state.viewportWidth, state.viewportHeight, !cleanHud);
@@ -431,10 +442,10 @@ export function renderGameplayWorldPass(
     lowHpPulse,
   };
 
-  if (phase === 'playing') {
+  if (atHand) {
     drawOffscreenIndicators(ctx, world, camera, state.viewportWidth, state.viewportHeight, state.pulseClock);
   }
-  if (phase === 'playing' && pointer.inside) {
+  if (atHand && pointer.inside) {
     drawReticle(ctx, world, pointer, theme);
   }
   ctx.restore();

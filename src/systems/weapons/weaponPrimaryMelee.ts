@@ -1,4 +1,5 @@
 import { avoidDangerHue, HEAL_HEX, PLAYER_SLASH_HEX } from '../../data/visualPalette';
+import { getFurnaceWeaponMult } from '../furnace';
 import { tryConsumeRoomCombatHeal } from '../../core/combat/combatCaps';
 import type { EnemyEntity, PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -20,6 +21,7 @@ import { normalizeAngleDiff } from './weaponBallistics';
 import { tryHitStoryRoomTargetWithArc } from '../storyRoomSystem';
 import { triggerDirectHitRelics } from './weaponChargeAndBeam';
 import { getEffectiveWeaponBaseCooldown, getEffectiveWeaponBaseDamage, setWeaponCooldown } from './weaponStats';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 export function firePrimaryMeleeWeapon(
   world: World,
@@ -38,7 +40,7 @@ export function firePrimaryMeleeWeapon(
   player.meleeComboStep = ((comboStep + 1) % 3) as 0 | 1 | 2;
   player.meleeComboResetTimer = 1.15;
 
-  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
+  const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id, getFurnaceWeaponMult(world));
   const stepDmgMult = step === 2 ? 1.45 : step === 1 ? 1.08 : 0.94;
   const finalDmg = Math.round(baseDmg * stepDmgMult * plan.damageMult);
 
@@ -164,7 +166,7 @@ export function firePrimaryMeleeWeapon(
     }
   }
 
-  const parryRes = openStrictParryWindow(world, player, range, arcHalf, finalDmg, world.rpgProfile.masteries.blade_melee?.rank ?? 0);
+  const parryRes = openStrictParryWindow(world, player, range, arcHalf, finalDmg, profileOf(world, player).masteries.blade_melee?.rank ?? 0);
   const deflected = parryRes.deflectedNow;
   if (meta.id === 'voltaic_katana' && (step === 2 || deflected > 0)) {
     player.dashCooldownTimer = Math.max(0, player.dashCooldownTimer - 0.4);

@@ -9,7 +9,7 @@ import {
 } from './collisionImpactHelper';
 import { detonateReflectedCinderShell } from './enemyAI/verbCounterplayHooks';
 import { tryInterceptProjectileWithParry } from './weapons/combatCommitmentAndParry';
-import { hitSquadAlly, hittableSquadAlly } from './squadAllyWounds';
+import { hitAlly, hittableAllies } from './squadAllyWounds';
 import {
   onExoticProjectileExpireOrWall,
   stepExoticProjectileMotion,
@@ -147,9 +147,10 @@ export function updateCollisionSystem(world: World, dt: number): void {
         }
       }
       // The squad ally stops a shot with its body, like a player. What a boss throws goes past it.
-      const ally = proj.active && !proj.fromBoss ? hittableSquadAlly(world) : null;
-      if (ally && segmentIntersectsCircle(proj.prevX, proj.prevY, proj.x, proj.y, ally.x, ally.y, ally.radius + proj.radius - 2)) {
-        hitSquadAlly(world, { source: 'enemy', heavy: isHeavyTelegraphedEnemyProjectile(proj) });
+      if (!proj.active || proj.fromBoss) return;
+      const ally = hittableAllies(world).find(({ body }) => segmentIntersectsCircle(proj.prevX, proj.prevY, proj.x, proj.y, body.x, body.y, body.radius + proj.radius - 2));
+      if (ally) {
+        hitAlly(world, ally, { source: 'enemy', heavy: isHeavyTelegraphedEnemyProjectile(proj) });
         world.projectiles.release(proj);
       }
     }

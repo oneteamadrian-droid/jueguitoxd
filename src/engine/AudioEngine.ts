@@ -34,6 +34,9 @@ import type { MusicMode } from './audio/musicProfiles';
 import {
   playBossIntroStingerSfx,
   playBossPhaseChangeSfx,
+  playCatalystProcSfx,
+  playChaliceDryClickSfx,
+  playChannelInterruptSfx,
   playDefeatSfx,
   playElementalReactionSfx,
   playEnemyAttackSfx,
@@ -41,16 +44,17 @@ import {
   playFeintSfx,
   playGashaponSpinSfx,
   playKillSfx,
+  playPeakMomentStingerSfx,
   playPickupSfx,
   playRelicPickupSfx,
   playRerollSfx,
   playRoomClearSfx,
   playShieldBreakSfx,
+  playShieldClangSfx,
   playSynergyActivatedSfx,
   playTelegraphSfx,
+  playUnifiedTelegraphTierSfx,
 } from './audio/sfxCombatEnv';
-import { playAmmoDryClickSfx, playAmmoPickupSfx } from './audio/sfxAmmo';
-import { playCatalystProcSfx, playChaliceDryClickSfx, playPeakMomentStingerSfx } from './audio/sfxSynergy';
 import {
   buildRadioBreathStep,
   buildRadioCommSteps,
@@ -58,16 +62,9 @@ import {
   RADIO_MUSIC_DUCK_MS,
   type RadioKnockMode,
 } from './audio/sfxRadioComms';
-import {
-  playEchoEtchStrokeSfx,
-  playEchoPlatePickupSfx,
-  playEchoRestExhaleSfx,
-  playEchoReviveSnapSfx,
-  playEchoWaverOnsetSfx,
-} from './audio/sfxEchoNames';
 import { playEndingSfx, type EndingSound } from './audio/sfxEndings';
-import { playPageTurnSfx, playPencilStrokeSfx } from './audio/sfxNotebook';
-import { playCorpseCutSfx, playCorpseKnockSfx, playJoinedVoicesSfx, playLevantadoKnockSfx, SECOND_KNOCK_MS } from './audio/sfxCorpses';
+import { playDialCue, playRadioSetEnd, RadioStatic, type RadioSetEnd } from './audio/sfxRadioDial';
+import type { DialCue } from '../systems/radioDial';
 import {
   playBodyWoundSfx,
   playBossPieceSfx,
@@ -75,16 +72,38 @@ import {
   playStatueSetSfx,
   playStretcherLiftSfx,
 } from './audio/sfxBreaking';
-import { playLampLeverSfx, playLampsDieSfx, playLampsReturnSfx } from './audio/sfxLamps';
-import { playCalClapSfx, playSluiceDropSfx } from './audio/sfxInterludes';
-import { playRoomMachineSfx } from './audio/sfxMachines';
+import type { DescentCueKind } from '../data/descent';
 import type { RoomMachineKind } from '../data/roomMachines';
-import { playStalkStepSfx } from './audio/sfxStalk';
+import {
+  playCalClapSfx,
+  playCorpseCutSfx,
+  playCorpseKnockSfx,
+  playDescentCueSfx,
+  playEchoEtchStrokeSfx,
+  playEchoPlatePickupSfx,
+  playEchoRestExhaleSfx,
+  playEchoReviveSnapSfx,
+  playEchoWaverOnsetSfx,
+  playJoinedVoicesSfx,
+  playLampLeverSfx,
+  playLampsDieSfx,
+  playLampsReturnSfx,
+  playLevantadoKnockSfx,
+  playMetalWhisperSfx,
+  playOwnBreathSfx,
+  playPageTurnSfx,
+  playPencilStrokeSfx,
+  playRoomMachineSfx,
+  playSluiceDropSfx,
+  playStalkStepSfx,
+  SECOND_KNOCK_MS,
+} from './audio/sfxWorldCues';
 import { playSahriBreathSfx, playTruceDrumSfx, playYharaNoteSfx } from './audio/sfxTruce';
 import { playMareaCombatBreathSfx, type MareaBreathMode } from './audio/sfxMareaBreath';
-import { playChannelInterruptSfx, playShieldClangSfx, playUnifiedTelegraphTierSfx } from './audio/sfxTelegraphs';
 import {
   playAbilityPulseSfx,
+  playAmmoDryClickSfx,
+  playAmmoPickupSfx,
   playDashSfx,
   playExoticWeaponShotSfx,
   playFlickShotSfx,
@@ -109,6 +128,8 @@ export type { MusicMode, AudioMusicState, AudioActId, BreathCueKind, DoorAmbienc
  * - Positional stereo panning + rate-limited physical Foley + cyclic multi-layered weapon/enemy SFX
  */
 export class AudioEngine extends AudioEngineCore {
+  private readonly radioStatic = new RadioStatic();
+
   public playFlickShot(): void {
     const pitch = this.nextPlayerPitch();
     this.withBus('player', 'player_shot', () => playFlickShotSfx(this.bus, this.shotVariationIdx % 3), pitch);
@@ -274,6 +295,14 @@ export class AudioEngine extends AudioEngineCore {
       this.scheduleRadioStep(step.atMs, () => this.withBus('player', 'player_radio', () => step.play(this.bus)));
     }
   }
+  /** The radio of Tres while it is up (`systems/radioDial.ts`). */
+  public playRadioDial(cues: readonly DialCue[]): void {
+    this.withBus('player', 'player_dial', () => cues.forEach((cue) => playDialCue(this.bus, cue)));
+  }
+  public setRadioStatic(level: number): void { this.withBus('player', null, () => this.radioStatic.set(this.bus, level)); }
+  public playRadioSet(end: RadioSetEnd, worldX: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', 'radio_set', () => playRadioSetEnd(this.bus, end)));
+  }
   public playAmmoDryClick(): void { this.withBus('player', 'ammo_dry', () => playAmmoDryClickSfx(this.bus)); }
   public playChaliceDryClick(): void { this.withBus('danger', 'danger_chalice', () => playChaliceDryClickSfx(this.bus)); }
   public playCorpseKnock(worldX: number): void {
@@ -305,6 +334,11 @@ export class AudioEngine extends AudioEngineCore {
   public playCalClap(worldX: number): void {
     this.atWorldX(worldX, () => this.withBus('ambient', 'cal_clap', () => playCalClapSfx(this.bus)));
   }
+  public playDescentCue(kind: DescentCueKind, worldX: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', 'descent', () => playDescentCueSfx(this.bus, kind)));
+  }
+  public playForgeWhisper(worldX: number): void { this.atWorldX(worldX, () => this.withBus('ambient', 'metal_whisper', () => playMetalWhisperSfx(this.bus))); }
+  public playOwnBreath(note: 'in' | 'out', breath: number): void { this.withBus('ambient', 'own_breath', () => playOwnBreathSfx(this.bus, note, breath)); }
   public playLampsDie(): void { this.withBus('ambient', 'lamps_die', () => playLampsDieSfx(this.bus)); }
   public playLampsReturn(): void { this.withBus('ambient', 'lamps_return', () => playLampsReturnSfx(this.bus)); }
   public playLevantadoKnock(worldX: number): void {

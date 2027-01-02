@@ -11,6 +11,7 @@ import type { World } from '../../core/World';
 import { EQUIPMENT_BALANCE } from '../../data/balance';
 import { breakOverchargeShieldOnCounter } from '../enemyAI/eliteActiveAffixes';
 import { scalePassiveProcDamage } from '../weapons/combatCommitmentAndParry';
+import { profileOf } from '../../core/rpg/squadLoadout';
 
 export interface RuneCombatContext {
   enemy?: EnemyEntity;
@@ -275,7 +276,7 @@ export function executeSocketedRuneEffect(
         player.equipmentStealthTimer = Math.max(player.equipmentStealthTimer ?? 0, def.durationSec ?? 2.0);
         const foe = findNearestLivingEnemy(world, player.x, player.y, 900);
         if (foe) foe.markTimer = Math.max(foe.markTimer ?? 0, 4.0);
-        player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
+        player.buildSnapshot = computeBuildCombatSnapshot(player, profileOf(world, player));
       });
       break;
     }
@@ -285,7 +286,7 @@ export function executeSocketedRuneEffect(
       h.runGuarded(() => {
         player.equipmentStealthTimer = Math.max(player.equipmentStealthTimer ?? 0, def.durationSec ?? 1.4);
         world.restoreMana(def.value, false);
-        player.buildSnapshot = computeBuildCombatSnapshot(player, world.rpgProfile);
+        player.buildSnapshot = computeBuildCombatSnapshot(player, profileOf(world, player));
       });
       break;
     }

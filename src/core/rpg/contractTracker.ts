@@ -198,6 +198,7 @@ export function advanceActiveContracts(
   return { profile: changed ? next : profile, newlyCompletedIds };
 }
 
+/** A guest's machine hears the same fight, and the contracts are of whoever leads the campaign. */
 export function bindCampaignCombatTracker(world: World): void {
   if (boundWorlds.has(world)) return;
   boundWorlds.add(world);
@@ -216,11 +217,13 @@ export function bindCampaignCombatTracker(world: World): void {
   };
 
   world.bus.on('playerDamaged', ({ amount }) => {
+    if (world.netRole === 'client') return;
     const ctx = getWorldCampaignContext(world);
     if (!ctx.isHubMode && amount >= 2) ctx.heavyHitTakenThisRoom = true;
   });
 
   world.bus.on('enemyHit', ({ isReflexCrit }) => {
+    if (world.netRole === 'client') return;
     const ctx = getWorldCampaignContext(world);
     if (ctx.isHubMode || !isReflexCrit) return;
     ctx.reflexCritsInRun += 1;
@@ -228,6 +231,7 @@ export function bindCampaignCombatTracker(world: World): void {
   });
 
   world.bus.on('enemyKilled', ({ isElite, isBoss, enemyId }) => {
+    if (world.netRole === 'client') return;
     const ctx = getWorldCampaignContext(world);
     if (ctx.isHubMode) return;
     const killed = world.enemies.find((e) => e.id === enemyId);
@@ -257,6 +261,7 @@ export function bindCampaignCombatTracker(world: World): void {
   });
 
   world.bus.on('roomCleared', ({ isBossRoom }) => {
+    if (world.netRole === 'client') return;
     const ctx = getWorldCampaignContext(world);
     if (ctx.isHubMode) return;
     ctx.roomsClearedInRun += 1;

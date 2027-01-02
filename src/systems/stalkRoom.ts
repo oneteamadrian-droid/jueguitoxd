@@ -64,7 +64,8 @@ function stalkerSpots(world: World, count: number): Vec2[] {
 export function spawnStalkers(world: World): boolean {
   if (!isStalkRoom(world)) return false;
   const diff = resolveWorldDifficultyContext(world);
-  const count = diff.stageIndex >= 4 ? 2 : 1;
+  // One for each, when two come in.
+  const count = diff.stageIndex >= 4 || world.playerCount > 1 ? 2 : 1;
   const mult = count === 1 ? RULES.hpMultSolo : RULES.hpMultPair;
   const rng = new SeededRng(`${world.seed}:stalkers:${world.room.roomNumber}`);
   const door = world.room.playerSpawn;

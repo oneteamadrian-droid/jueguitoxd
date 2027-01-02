@@ -9,6 +9,7 @@ import { isStoryTalking } from './storyLinePlayer';
 const offer = (id: EndingId, at: Vec2, choice: string, label: string, variant = 0): StoryBeat => ({
   id: `ending_${choice}`,
   sectorId: ENDING_ROOM_ID,
+  answeredBy: 'answer',
   at: { exact: () => at },
   done: ({ world }) => !isEndingOffered(world, id),
   ready: ({ world }: { world: World }) => !isStoryTalking(world) && world.encounter.bossTauntTimer <= 0,

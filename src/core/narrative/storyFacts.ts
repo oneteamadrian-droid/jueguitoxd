@@ -40,12 +40,15 @@ export const STORY_FACT_IDS = [
   'act2.joke.found',
   'act2.rian.rested',
   'act2.rian.finished',
+  'act2.descent.done',
   'act2.forge.burning',
   'act2.forge.doused',
   'act2.forge.rekindled',
   'act2.olmedo.rested',
   'act2.olmedo.finished',
   'act2.echo.fed',
+  'act2.queue.kept',
+  'act2.queue.broken',
   'act3.anhel.joined',
   'act3.echo.revealed',
   'act3.mara.confessed',
@@ -55,14 +58,19 @@ export const STORY_FACT_IDS = [
   'act3.nera.delivered',
   'act3.nera.rested',
   'act3.nera.severed',
+  'act3.debt.paid',
+  'act3.debt.broken',
   'act4.echo.believed',
   'act4.echo.ignored',
   'act4.leal.spared',
   'act4.kael.confessed',
+  'act4.kael.shared',
   'act4.kael.unheard',
   'act4.watch.relieved',
   'act4.watch.enlisted',
   'act4.watch.deceived',
+  'act4.nadir.relieved',
+  'act4.anhel.heard',
   'act4.ada.rested',
   'act4.ada.finished',
   'act5.ishune.freed',
@@ -104,6 +112,8 @@ const EXCLUSIVE_FACT_GROUPS: readonly (readonly StoryFactId[])[] = [
   ['act2.olmedo.rested', 'act2.olmedo.finished'],
   ['act3.nera.delivered', 'act3.nera.rested', 'act3.nera.severed'],
   ['act3.seren.told', 'act3.seren.shielded'],
+  ['act2.queue.kept', 'act2.queue.broken'],
+  ['act3.debt.paid', 'act3.debt.broken'],
   ['act4.echo.believed', 'act4.echo.ignored'],
   ['act4.watch.relieved', 'act4.watch.enlisted', 'act4.watch.deceived'],
   ['act4.ada.rested', 'act4.ada.finished'],
@@ -139,4 +149,10 @@ export function recordStoryFact(
   if (hasStoryFact(memory, id)) return;
   const replaced: readonly string[] = EXCLUSIVE_FACT_GROUPS.find((group) => group.includes(id)) ?? [];
   updateNarrativeMemory({ facts: [...memory.facts.filter((f) => !replaced.includes(f)), id] }, storage);
+}
+
+/** What is said of somebody who is missing changes the day they are laid to rest. */
+export function doesRestAllow(line: { readonly requiresAllyLost?: string; readonly requiresAllyRested?: string; readonly untilTheyRest?: true }, restedNames: readonly string[] = []): boolean {
+  if (line.requiresAllyRested && !restedNames.includes(line.requiresAllyRested)) return false;
+  return !(line.untilTheyRest && line.requiresAllyLost && restedNames.includes(line.requiresAllyLost));
 }

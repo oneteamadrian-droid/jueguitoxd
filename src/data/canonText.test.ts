@@ -16,6 +16,8 @@ import { REYES_NOTEBOOK_PAGES } from './reyesNotebook';
 import { ACT1_ROLL_CALL_SCENE, MARAS_TABLE_OPENING_SCENE, POST_DEATH_WAKEUP_SCENE } from './scenes';
 import { YHARA_TEXTS } from './yhara';
 import { ANUDADO_CALLOUTS } from './mareaRanks';
+import { DEPOSITO_ASSAULTS, DEPOSITO_LINES, FALSE_VOICE } from './deposito';
+import { ANHEL_LINES, TOWER_LINES } from './breakingPoints';
 import { DUEL_LINES } from './duelRoom';
 import { DIFFICULTY_MODE_LIST } from './difficultyModes';
 import { ACT1_FOOTLOCKER_STATIC_TEXTS } from './act1Footlocker';
@@ -23,6 +25,7 @@ import { ACT1_STORY_PROMPTS, ACT1_STORY_TEXTS } from './act1StoryRooms';
 import { ACT1_MONTES_SPOKEN_LINES, CENTINELA_SPOKEN_LINES } from './act1CentinelaData';
 import { AMARRA_SCENES_ALL_TEXTS, AMARRA_SCENES_SPOKEN_LINES } from './amarraScenes';
 import { ACT2_SCENES_ALL_TEXTS, ACT2_SCENES_SPOKEN_LINES, OLMEDO_BOSS_SPOKEN_LINES } from './act2Scenes';
+import { DEBT_LINES, QUEUE_LINES } from './allianceScenes';
 import { ACT3_SCENES_ALL_TEXTS, ACT3_SCENES_SPOKEN_LINES, SOVEREIGN_BOSS_SPOKEN_LINES } from './act3Scenes';
 import { ACT4_SCENES_ALL_TEXTS, ACT4_SCENES_SPOKEN_LINES, ADA_BOSS_SPOKEN_LINES } from './act4Scenes';
 import { ACT5_SCENES_ALL_TEXTS, ACT5_SCENES_SPOKEN_LINES, VOSS_BOSS_SPOKEN_LINES } from './act5Scenes';
@@ -64,6 +67,8 @@ const spoken: Line[] = [
   ...ANUDADO_CALLOUTS.map((line, i): Line => [`anudado.${i}`, line]),
   ...strings('duelo', DUEL_LINES),
   ...strings('story_rooms', ACT1_STORY_TEXTS),
+  ...strings('breaking_points', [TOWER_LINES, ANHEL_LINES]),
+  ...strings('alliance', [QUEUE_LINES, DEBT_LINES, DEPOSITO_LINES, DEPOSITO_ASSAULTS.map((a) => a.order), FALSE_VOICE]),
 ];
 const allText: Line[] = [
   ...spoken,

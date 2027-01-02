@@ -24,6 +24,7 @@ import {
   deriveSeedCrucibleConfig,
 } from '../core/seeds/runSeedManager';
 import type { EnemyEntity, PlayerEntity, ProjectileEntity } from '../core/types';
+import { earnRune } from '../core/rpg/earnings';
 import type { World } from '../core/World';
 import {
   CRUCIBLE_CODEX_UNLOCK_THRESHOLD,
@@ -338,8 +339,7 @@ export function onCrucibleEnemyKilled(world: World, player: PlayerEntity, enemy:
   }
   if (enemy.isElite && !enemy.isBoss && hasActiveCrucibleMutator(world, 'elite_vanguard')) {
     if (world.rngs.loot.chance(0.5)) {
-      const inv = (world.rpgProfile.runeInventory ??= {});
-      inv.rune_sigil = (inv.rune_sigil ?? 0) + 1;
+      earnRune(world, player);
       world.spawnFloatingText(enemy.x, enemy.y - 34, '♛ VANGUARDIA: +1 RUNA', '#c084fc', 'callout', 1.05);
     } else {
       const unlocked = RELIC_CATALOG.filter((r) => isCrucibleRelicUnlockedInSave(r.id));

@@ -1,4 +1,5 @@
 import { avoidDangerHue } from '../../data/visualPalette';
+import { getFurnaceWeaponMult } from '../furnace';
 import { ARENA_CONFIG } from '../../core/config';
 import type { EnemyEntity, PlayerEntity, TurretPodEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -64,7 +65,7 @@ function withExoticRangedShot(executor: (payload: ExoticShotPayload) => void): W
     const aimAngle = plan.commit.aimAngle;
     const shotDirX = Math.cos(aimAngle);
     const shotDirY = Math.sin(aimAngle);
-    const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id);
+    const baseDmg = getEffectiveWeaponBaseDamage(player, meta.id, getFurnaceWeaponMult(world));
     const dmg = Math.round(baseDmg * plan.damageMult);
     const cd = getEffectiveFireCooldown(player, getEffectiveWeaponBaseCooldown(player, meta.id));
 

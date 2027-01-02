@@ -15,9 +15,10 @@ export type BossBodyId = BossArchetypeId | ArenaBossId;
 
 /**
  * What the boss loses besides the attacks. `slow`: it walks worse. `tired`: it rests more between attacks.
- * `blind`: it aims once and does not correct.
+ * `blind`: it aims once and does not correct. `drained`: what is taken from its shield does not come back in the middle of
+ * a phase.
  */
-export type BossPartLoss = 'slow' | 'tired' | 'blind';
+export type BossPartLoss = 'slow' | 'tired' | 'blind' | 'drained';
 
 export interface BossPartDef {
   readonly name: string;
@@ -109,7 +110,7 @@ export const BOSS_BODIES: Readonly<Record<BossBodyId, BossBodyDef>> = {
     { name: 'la bengala', x: 28, y: -70, reach: 17, stops: [], loss: 'blind' },
   ] },
   voltaic_judge: { size: 1.2, parts: [
-    { name: 'el plato', x: 54, y: -56, reach: 28, stops: ['judge_sniper_bolts', 'judge_delayed_arcs'] },
+    { name: 'el plato', x: 54, y: -56, reach: 28, stops: ['judge_sniper_bolts', 'judge_delayed_arcs'], loss: 'drained' },
     { name: 'el contrapeso', x: -52, y: -108, reach: 22, stops: ['judge_overcharge_fan'], loss: 'slow' },
     { name: 'la lente', x: 0, y: -132, reach: 18, stops: [], loss: 'blind' },
   ] },

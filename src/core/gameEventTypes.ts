@@ -3,8 +3,11 @@ import type { RoomMachineKind } from '../data/roomMachines';
 import type { RelicId, RelicRarity, RelicTag, TagSynergyId } from '../data/relics';
 import type { RpgAttributeId, RpgFactionId } from '../data/rpgCore';
 import type { CatalystId, RunFantasyId } from '../data/runFantasies';
-import type { SquadAllyEvents, SquadAllyId } from '../systems/squadAllyTypes';
+import type { CompanionEvents } from '../systems/companionTypes';
+import type { FallenAllyId } from '../data/squadAllies';
+import type { SquadAllyEvents } from '../systems/squadAllyTypes';
 import type { RewardSynergyCallout } from '../systems/synergyEvaluator';
+import type { DescentCueKind } from '../data/descent';
 import type { UpgradeEffectDescriptor } from '../systems/upgradeDescriptors';
 import type { TelegraphTier } from './enemyVerbTypes';
 import type { BiomeId, CombatPresentationFx, EnemyArchetype, GamePhase, HazardKind, PickupKind, WeaponId } from './types';
@@ -40,14 +43,15 @@ export interface UpgradeOption {
   effect: UpgradeEffectDescriptor;
 }
 
-export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
+
+export interface GameEvents extends Record<string, unknown>, SquadAllyEvents, CompanionEvents {
   shotFired: { x: number; y: number; angle: number; weapon: WeaponId };
   meleeSwung: { x: number; y: number; angle: number; hits: number; deflected: number };
   abilityUsed: { x: number; y: number; converted: number };
   elementalReaction: { x: number; y: number; kind: 'thermal_shock' | 'acid_burst' };
   gashaponSpun: { outcome: 'jackpot' | 'consumable' | 'junk' | 'explode'; label: string };
   rerollUsed: { cost: number };
-  lowMana: { x: number; y: number };
+  lowMana: { slot: number; x: number; y: number };
   explosion: { x: number; y: number; radius: number; kind: HazardKind | 'rocket' };
   shieldBroken: { enemyId: number; x: number; y: number };
   enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
@@ -65,19 +69,29 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents {
     scoreAwarded: number;
     isBoss: boolean;
     isElite: boolean;
-    fallenEchoAllyId?: SquadAllyId;
+    fallenEchoAllyId?: FallenAllyId;
     echoNameId?: EchoNameId;
   };
   echoNameRested: { nameId: EchoNameId; x: number; y: number };
   combatPresentation: CombatPresentationFx;
-  fallenEchoSpawned: { enemyId: number; allyId: SquadAllyId; name: string; x: number; y: number };
+  fallenEchoSpawned: { enemyId: number; allyId: FallenAllyId; name: string; x: number; y: number };
   act1RoomCue: { cue: 'act1_battery_seen' | 'act1_batteries_chosen' | 'act1_brun_call' | 'act1_brun_call_lure' | 'act1_truce_rise' | 'act1_truce_together' | 'act1_reyes_lesson' | 'act1_reyes_warning' | 'act1_reyes_intro' | 'act1_reyes_down' | 'act1_reyes_knocks' | 'act1_lamps_out' | 'act1_stalk_entry' | 'act1_duel_entry' | 'act1_duel_pair_entry' | 'act1_story_teo_note' | 'act1_story_barred_radio' | 'act1_story_radio_off' | 'act1_story_barred_door' | 'act1_story_shared_water' | 'act1_antesala_hush' | 'act1_order9_read' | 'act1_military_silence' };
   /** Something walks on the other side of the wall. */
   wallKnock: { x: number };
   /** A step of what follows you (`systems/follower.ts`). */
   followerStep: { x: number };
+  /** The radio of one of the dead (`systems/radioVoices.ts`): broken from afar, cut in the middle of a word, or at rest. */
+  radioSetBroken: { x: number };
+  radioTrap: { x: number };
+  radioRested: { x: number };
+  /** Somebody who had called gets up and walks. */
+  radioFreed: { x: number };
   /** A sheet of steel goes down or gives way (`systems/brineFlight.ts`). */
   sluiceDrop: { x: number };
+  /** Something of the shaft of the furnace moves, falls, or hears somebody (`systems/descent.ts`). */
+  descentCue: { kind: DescentCueKind; x: number };
+  /** A name came out of the weapon (`systems/furnace.ts`). */
+  weaponName: { x: number };
   /** The machine of the room is used, or does what it does (`systems/roomMachines.ts`). */
   roomMachine: { kind: RoomMachineKind; step: 'used' | 'acts'; x: number };
   /** The people of Puerto Cal vote with their hands. */

@@ -60,8 +60,21 @@ import { inferSectorGateEdge, type CardinalEdge } from './atmosphereAndCamera';
 import { activateRegionLayout } from './regionVariation';
 import { tickEnding } from './endings/endingRunner';
 import { isEndingOn } from './endings/endingState';
+import { hasRegionMark, openDoorMark } from '../core/worldRegion/regionMarks';
 import { isBrineRunning, tickBrineFlight } from './brineFlight';
+import { enterRoomWithCompanions } from './companions';
+import { tickCorrosiveRain } from './corrosiveRain';
+import { tickDescent } from './descent';
+import { tickFurnace } from './furnace';
+import { tickFurnaceQueue } from './furnaceQueue';
+import { closeLine } from './lineSoldiers';
+import { tickSahriDebt } from './sahriDebt';
+import { tickDeposito } from './depositoBattle';
+import { ensureFallenEchoRunState } from './fallenEchoSystem';
+import { tickFalseVoice } from './falseVoice';
+import { tickAnhelStand } from './anhelStand';
 import { tickFollower } from './follower';
+import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
 import { resetSectorVoltaicTransientState } from './voltaicTerrainSystem';
 
@@ -105,7 +118,7 @@ export function getActiveWorldRegion(world: World): ActiveWorldRegionContext | n
 }
 
 export function isRegionGateUnlocked(state: WorldRegionRuntimeState, lockKey?: string): boolean {
-  return !lockKey || state.unlockedShortcuts.includes(lockKey);
+  return !lockKey || state.unlockedShortcuts.includes(lockKey) || hasRegionMark(state, openDoorMark(lockKey));
 }
 
 function resolveSpawnPoint(sector: WorldSectorIR, spawnId?: string): { spawnId: string; x: number; y: number } {
@@ -172,6 +185,7 @@ function hydrateSectorIntoWorld(
   state.triggeredZoneIds = state.triggeredZoneIds.filter((zid) => state.clearedZoneIds.includes(zid));
 
   clearTransientRoomState(world);
+  closeLine(world);
   world.enemies = [];
   world.hazards = [];
   world.biomeTraps = [];
@@ -204,6 +218,7 @@ function hydrateSectorIntoWorld(
   hydrateBastionSectorIntoWorld(world, region, sector, state);
   dressClimaxRoom(world, sector, state);
   bringEchoToFloor(sector, state);
+  enterRoomWithCompanions(world);
 }
 
 /** What was dropped on dying may have a wall on top now that the room changed. */
@@ -261,6 +276,7 @@ export function enterWorldRegion(
     gateTransition: null,
   };
   world.runtime.worldRegion = state;
+  if (world.netRole !== 'client') ensureFallenEchoRunState(world);
   hydrateWorldRegionFromWorldSave(world);
   initBastionRegionSession(world, region, state);
   hydrateSectorIntoWorld(world, region, targetSector, state, resolvedSpawn);
@@ -301,7 +317,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   if (!ctx) {
     return { active: false, transitionedToSectorId: null, encounterTriggeredZoneId: null, encounterClearedZoneId: null, checkpointNeeded: false };
   }
-  const { sector, state } = ctx;
+  const { region, sector, state } = ctx;
   const alive = world.livingPlayers();
   for (let i = 0; i < alive.length; i++) tryReclaimRecoveryEcho(world, alive[i]);
   tickFactionWorldRuntime(world, dt);
@@ -315,8 +331,17 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   returnStrayEnemies(world, sector, state, dt);
   tickRoomClimax(world, sector, state, dt);
   tickFollower(world, sector, state, dt);
+  tickRadioVoices(world, dt);
+  tickCorrosiveRain(world, dt);
   tickBrineFlight(world, sector, state, dt);
   tickEnding(world, sector, state, dt);
+  tickDescent(world, region, sector, state, dt);
+  tickFurnace(world, dt);
+  tickFurnaceQueue(world, sector, state, dt);
+  tickSahriDebt(world, sector, state, dt);
+  tickDeposito(world, sector, state, dt);
+  tickFalseVoice(world, sector, state, dt);
+  tickAnhelStand(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

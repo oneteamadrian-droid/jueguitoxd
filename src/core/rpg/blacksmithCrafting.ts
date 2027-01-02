@@ -131,13 +131,14 @@ function clampForgeDiscount(discountPct: number): number {
   return Number.isFinite(discountPct) ? Math.max(-0.15, Math.min(0.25, discountPct)) : 0;
 }
 
-export function computeUpgradeCost(item: EquipmentInstance, discountPct = 0): MaterialBundle | null {
+/** `heat` is the price of the fire that is left (`data/furnace.ts`). No discount pays for it. */
+export function computeUpgradeCost(item: EquipmentInstance, discountPct = 0, heat = 1): MaterialBundle | null {
   const cur = Math.max(0, Math.floor(item.upgradeLevel));
   if (cur >= BLACKSMITH_BALANCE.maxUpgradeLevel) return null;
   const rarityMult = 1 + EQUIPMENT_RARITY_META[item.rarity].rank * 0.25;
   const rawSlag = Math.round((BLACKSMITH_BALANCE.upgradeSlagBaseCost[cur] ?? 84) * rarityMult);
   const rawEssence = BLACKSMITH_BALANCE.upgradeEssenceBaseCost[cur] ?? 0;
-  const factor = 1 - clampForgeDiscount(discountPct);
+  const factor = (1 - clampForgeDiscount(discountPct)) * heat;
   return {
     slag_shard: Math.max(6, Math.round(rawSlag * factor)),
     rune_essence: rawEssence > 0 ? Math.max(1, Math.round(rawEssence * factor)) : 0,
@@ -174,14 +175,14 @@ export function getUpgradeMilestoneNote(targetLevel: number, currentMaxSockets: 
   return null;
 }
 
-export function previewUpgradeGear(item: EquipmentInstance, discountPct = 0): UpgradePreview {
+export function previewUpgradeGear(item: EquipmentInstance, discountPct = 0, heat = 1): UpgradePreview {
   const currentLevel = Math.max(0, Math.min(BLACKSMITH_BALANCE.maxUpgradeLevel, Math.floor(item.upgradeLevel)));
   const nextLevel = currentLevel < BLACKSMITH_BALANCE.maxUpgradeLevel ? currentLevel + 1 : null;
   return {
     canUpgrade: nextLevel !== null,
     currentLevel,
     nextLevel,
-    cost: computeUpgradeCost(item, discountPct),
+    cost: computeUpgradeCost(item, discountPct, heat),
     currentMods: computeItemModsAtLevel(item, currentLevel),
     nextMods: computeItemModsAtLevel(item, nextLevel ?? currentLevel),
     currentMaxSockets: item.maxSockets,
@@ -293,11 +294,11 @@ export function dismantleGearByRarity(profile: RpgProfileV4, maxRarity: Equipmen
   return { ok: dismantledCount > 0, profile: current, reason: dismantledCount === 0 ? 'No hay piezas desmontables de esa rareza' : undefined, dismantledCount, materialsGained: totalMaterials, recoveredRunes: totalRunes };
 }
 
-export function upgradeGearItem(profile: RpgProfileV4, uid: string, discountPct = 0): UpgradeGearResult {
+export function upgradeGearItem(profile: RpgProfileV4, uid: string, discountPct = 0, heat = 1): UpgradeGearResult {
   const zero: MaterialBundle = { slag_shard: 0, rune_essence: 0 };
   const item = profile.gearInventory.find((g) => g.uid === uid);
   if (!item) return { ok: false, profile, reason: 'Pieza no encontrada', newLevel: 0, unlockedSocket: false, milestoneNote: null, costPaid: zero };
-  const cost = computeUpgradeCost(item, discountPct);
+  const cost = computeUpgradeCost(item, discountPct, heat);
   if (!cost) return { ok: false, profile, reason: 'La pieza ya alcanzó el nivel máximo (+5)', newLevel: item.upgradeLevel, unlockedSocket: false, milestoneNote: null, costPaid: zero };
 
   const slagHave = profile.craftMaterials.slag_shard ?? 0, essHave = profile.craftMaterials.rune_essence ?? 0;

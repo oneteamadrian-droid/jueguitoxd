@@ -23,6 +23,9 @@ import { GamepadAdapter } from '../../engine/GamepadAdapter';
 import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { ClientPredictor } from '../../engine/net/netPrediction';
 import type { RemoteInput } from '../../engine/RemoteInput';
+import type { LeadMatter } from '../../data/guestLines';
+import type { Earning } from '../rpg/earnings';
+import type { Hearing } from './actorFeedback';
 import type { RendererSelectionResult } from '../../renderer/rendererContract';
 import { createRunSessionState, resetRunSessionCounters, type RunSessionState } from '../world/runStateStore';
 import type { RunSuspendSaveV1 } from '../save/runSaveTypes';
@@ -84,6 +87,15 @@ export interface ControllerState {
   pendingWeaponSwitch: 0 | 1 | null;
   pendingWeaponCycle: 1 | -1 | null;
   suppressAnnounce: boolean;
+  /** Host: whose hand is moving now, when it is not the one on this machine (`actorFeedback.ts`). */
+  hearing: Hearing | null;
+  realAudio: AudioEngine | null;
+  /** Guest: the last thing that was told to belong to Tres. */
+  leadLine: { matter: LeadMatter; at: number } | null;
+  /** Host: what each guest was last told of the campaign (`core/net/hostCampaign.ts`). */
+  readonly campaignSent: Map<number, string>;
+  /** Host: what each guest has earned since it was last sent (`core/rpg/earnings.ts`). */
+  readonly earned: Map<number, Earning[]>;
 }
 
 export function createControllerState(
@@ -133,6 +145,11 @@ export function createControllerState(
     pendingWeaponSwitch: null,
     pendingWeaponCycle: null,
     suppressAnnounce: false,
+    hearing: null,
+    realAudio: null,
+    leadLine: null,
+    campaignSent: new Map<number, string>(),
+    earned: new Map<number, Earning[]>(),
   };
 }
 
@@ -150,7 +167,14 @@ export function snapCameraToLocal(ctrl: GameController): void {
   ctrl.camera.snapToClamped(me.x, me.y, ctrl.world.room.width, ctrl.world.room.height, width, height);
 }
 
+/** What one hand says, and nobody else has to read. The rest of the notices travel on their own. */
+export const NOTICES_OF_A_HAND: ReadonlySet<MpNotice['kind']> = new Set<MpNotice['kind']>(['toast', 'hub_station', 'amarra_beat']);
+
 export function emitNotice(state: ControllerState, n: MpNotice): void {
+  if (state.hearing && NOTICES_OF_A_HAND.has(n.kind)) {
+    state.hearing.notices.push(n);
+    if (state.hearing.to !== 'squad') return;
+  }
   for (const l of state.noticeListeners) l(n);
 }
 
@@ -172,7 +196,7 @@ export function buildHudKey(snap: HudSnapshot): string {
   const py = Math.round(snap.minimap.playerY / 16);
   const app = snap.appearance;
   const appKey = `${app.armorColor}:${app.visorColor}:${heroKitKey(app)}`;
-  const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}${snap.nearWaveringEcho ? 'w' : ''}${snap.nearStoryPrompt ?? ''}${snap.storyVoice?.text ?? ''}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
+  const relicKey = `${snap.relics.map((r) => `${r.id}${r.stacks}`).join(',')}|${snap.tagSynergies.length}|${snap.relicBanner?.title ?? ''}|${snap.canTransmuteCommons ? 1 : 0}|${snap.nearNarrativeEvent ? 1 : 0}${snap.nearWaveringEcho ? 'w' : ''}${snap.nearStoryPrompt ?? ''}${snap.storyVoice?.name ?? ''}${snap.storyVoice?.text ?? ''}|${snap.riskSkulls}|${snap.secretWallFound ? 1 : 0}`;
   const eqKey = snap.rpg?.equipment
     ? `${Object.entries(snap.rpg.equipment.equippedGear).map(([k, v]) => `${k}=${v ?? ''}`).join(',')}:${snap.rpg.equipment.gearInventory.length}`
     : 'noeq';

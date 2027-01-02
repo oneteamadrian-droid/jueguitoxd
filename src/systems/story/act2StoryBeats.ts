@@ -8,6 +8,11 @@ import {
   type OlmedoPaperId, resolveAct2FireDecision, resolveGalleryNineChoir, resolveKorvusConfession, startKorvusConfession,
   triggerFirstEchoAct2Line, triggerNadirRecruitment,
 } from '../act2StorySystem';
+import { DESCENT_BELL, DESCENT_BRAKES, DESCENT_LINES, DESCENT_MARKS, DESCENT_RULES, DESCENT_TO, type DescentCell } from '../../data/descent';
+import { addRegionMark, hasRegionMark } from '../../core/worldRegion/regionMarks';
+import { QUEUE_LINES, QUEUE_ROOM, QUEUE_RULES } from '../../data/allianceScenes';
+import { canJoinQueue, canPayQueue, doesQueueAskMedkit, joinQueue, queuePlace } from '../furnaceQueue';
+import { callCage, canDecideFire, releaseBrake } from '../descent';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryBeatContext, StoryChoice } from './storyBeatTypes';
 import { isStoryTalking, type StoryLine } from './storyLinePlayer';
 import { returnHomeBeat } from './storyHubReturn';
@@ -31,15 +36,55 @@ const joke = (partId: Act2JokePartId, sectorId: string, at: StoryAnchor): StoryB
   collect: { label: 'Algo escrito', run: (world) => read(collectAct2JokePart(world, partId).text) },
 });
 
+/** The queue of the furnace: your place is after the last one. What it costs is on the mark before you pay it. */
+const standInQueue = (id: string, label: string, withMedkit: boolean): StoryChoice => ({
+  id, label, run: joinQueue,
+  hidden: ({ world }) => doesQueueAskMedkit(world) !== withMedkit,
+  locked: ({ world }) => (canPayQueue(world) ? null : QUEUE_LINES.noMedkit),
+});
+const QUEUE_BEAT: StoryBeat = {
+  id: 'furnace_queue', answeredBy: 'anyone', sectorId: QUEUE_ROOM, at: { exact: (s) => queuePlace(s, QUEUE_RULES.ahead), flat: true },
+  done: ({ world }) => !canJoinQueue(world),
+  choices: [standInQueue('join', QUEUE_LINES.join, false), standInQueue('join_medkit', QUEUE_LINES.joinWithMedkit, true)],
+};
+
+const FIRE_FACTS = ['act2.forge.burning', 'act2.forge.doused', 'act2.forge.rekindled'] as const;
+
 const fire = (id: Act2FireChoiceId, hidden?: (ctx: StoryBeatContext) => boolean): StoryChoice => ({
   id,
   label: `El horno · ${ACT2_FIRE_DECISION_OPTIONS[id].label}`,
   ...(hidden ? { hidden } : {}),
+  stage: `fire_${id}`,
   run: (world) => {
     const res = resolveAct2FireDecision(world, id);
     return res.ok ? read(ACT2_FIRE_DECISION_OPTIONS[id].summary) : [];
   },
 });
+
+const onCell = ([col, row]: DescentCell): StoryAnchor => ({ exact: (s) => ({ x: (col + 0.5) * s.tileSize, y: (row + 0.5) * s.tileSize }) });
+
+/** The shaft of the furnace: what is used on its floors. What happens in them lives in `systems/descent.ts`. */
+const DESCENT_BEATS: readonly StoryBeat[] = [
+  ...DESCENT_BRAKES.map((cell, i): StoryBeat => ({
+    id: `descent_brake_${i + 1}`, sectorId: 'descenso_p2', at: onCell(cell),
+    done: ({ world }) => hasRegionMark(world.runtime.worldRegion, DESCENT_MARKS.brakes[i]),
+    choices: [{ id: 'release', label: 'Soltar el freno', holdSec: DESCENT_RULES.brakeHoldSec, run: (world) => releaseBrake(world, i) }],
+  })),
+  {
+    id: 'descent_bell', sectorId: 'descenso_p3', at: onCell(DESCENT_BELL),
+    done: ({ world }) => (world.runtime.descent?.cageIn ?? -1) >= 0,
+    choices: [{ id: 'call', label: 'Llamar a la jaula', run: callCage }],
+  },
+  {
+    id: 'fire_door', sectorId: DESCENT_TO,
+    done: ({ world }) => canDecideFire(world) || hasRegionMark(world.runtime.worldRegion, DESCENT_MARKS.told),
+    ready: ({ world, has }) => !isStoryTalking(world) && !FIRE_FACTS.some(has),
+    auto: (world) => {
+      addRegionMark(world.runtime.worldRegion, DESCENT_MARKS.told);
+      return DESCENT_LINES.fireDoor.map((text) => ({ speaker: 'korvus', text }));
+    },
+  },
+];
 
 /** Improving a weapon anywhere in the act closes the third way out for the forge. */
 const weaponLevels = new WeakMap<World, { readonly of: Act2StoryRuntimeState; total: number }>();
@@ -55,11 +100,14 @@ function watchWeaponUpgrades(world: World): void {
 export const ACT2_STORY_SCRIPT: ActStoryScript = {
   actId: ACT2_CRUCIBLE_ACT_ID,
   isRegion: isAct2CrucibleRegionId,
+  // Where the Tide pit opened there is now a door in the wall behind it.
+  ownedNodeIds: ['cr1_s6_tide_pit_portal'],
   emittedLines: (world) => ensureAct2StoryState(world).emittedLines,
   beats: [
+    QUEUE_BEAT,
     {
-      id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, figure: 'nadir',
-      done: ({ has }) => has('act2.nadir.joined'),
+      id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, stage: 'nadir_joins',
+      done: ({ has, memory }) => has('act2.nadir.joined') || memory.fallenAllies.includes('nadir'),
       ready: ({ cleared }) => cleared('cr1_s2_west_plaza'),
       collect: { label: 'Nadir', run: (world) => void triggerNadirRecruitment(world) },
     },
@@ -79,6 +127,8 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
       done: ({ world }) => ensureAct2StoryState(world).korvusOutcome !== null || ensureAct2StoryState(world).korvusPromptActive,
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Korvus, junto al crisol', run: (world) => void startKorvusConfession(world) },
+      stage: 'korvus_confesses',
+      answer: (world, knocked) => void resolveKorvusConfession(world, knocked ? 'two_tap_yes' : 'silence_no'),
     },
     {
       id: 'korvus_answer', sectorId: 'foundry_watch', at: { nodeId: 'cr1_s4_camp_forge' },
@@ -89,22 +139,25 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
       id: 'gallery_nine', sectorId: 'flooded_catacomb_entry', at: { fx: 0.5, fy: 0.42 },
       done: ({ has, world }) => has('act2.rian.rested') || has('act2.rian.finished') || ensureAct2StoryState(world).galleryNineOutcome !== null,
       ready: ({ cleared }) => cleared('cr1_s6_catacomb_guard'),
+      waits: 'gallery_nine_joke',
       choices: [
         {
-          id: 'tell_joke', label: 'Contar el chiste',
+          id: 'tell_joke', label: 'Contar el chiste', stage: 'gallery_nine_joke',
           // An unfinished joke changes nothing: the choir answers and keeps waiting.
           run: (world) => {
             const res = resolveGalleryNineChoir(world, 'tell_joke');
             return res.ok ? [] : res.lines;
           },
         },
-        { id: 'finish', label: 'Rematar el coro', run: (world) => void resolveGalleryNineChoir(world, 'finish') },
+        { id: 'finish', label: 'Rematar el coro', stage: 'gallery_nine_finish', run: (world) => void resolveGalleryNineChoir(world, 'finish') },
       ],
     },
     {
       id: 'fire', sectorId: 'crucible_sanctum', at: { fx: 0.32, fy: 0.62 },
       done: ({ has, world }) =>
-        has('act2.forge.burning') || has('act2.forge.doused') || has('act2.forge.rekindled') || ensureAct2StoryState(world).fireDecision !== null,
+        FIRE_FACTS.some(has) || ensureAct2StoryState(world).fireDecision !== null,
+      ready: ({ world }) => canDecideFire(world),
+      waits: 'fire_burning',
       choices: [fire('burning'), fire('doused'), fire('rekindled', ({ world }) => !canChooseRekindleForge(world))],
     },
     {
@@ -118,6 +171,7 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
         ensureAct2StoryState(world).echoRepliesInAct2 >= FIRST_ECHO_ACT2_SCENE.repliesRequiredForFed || has('act2.echo.fed') || cleared('cr1_s9_world_boss'),
       knock: { label: 'Contestar al eco con dos golpes', run: (world) => void answerFirstEchoAct2(world) },
     },
+    ...DESCENT_BEATS,
     returnHomeBeat('architect_forge_arena', 'cr1_s9_world_boss'),
   ],
   onTick: ({ world, sectorId, sectorCalm }) => {

@@ -8,7 +8,7 @@ import { ECHO_NAMES, isEchoNameId } from '../../data/echoNames';
 import { notifyEchoNamePresentationCue, pushEchoNameVisualCue } from '../narrative/echoNamesCues';
 import { isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { PORTAVOZ_REVEAL_TEXT, RESONANTE_PARAMS, RESONANTE_PHRASES } from '../../data/resonanteEntities';
-import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
 
@@ -23,7 +23,8 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     case 'reinforcement': {
       const wave = fx.value ?? 2;
       const total = fx.amount ?? wave;
-      world.bus.emit('enemyTelegraph', {
+      // A guest gets this warning as every other one (`HOW_A_GUEST_HEARS`).
+      if (world.netRole !== 'client') world.bus.emit('enemyTelegraph', {
         enemyId: -wave,
         archetype: fx.archetype ?? 'feinter',
         x,
@@ -103,6 +104,21 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnParticles(x, y, ECHO_COLOR, 12, 220, [2.0, 4.4]);
       world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
       break;
+    // Nadir's first shot: a line that passes beside you. `value` is where it points and `radius` how far it gets.
+    case 'echo_warning': {
+      const angle = fx.value ?? 0;
+      world.spawnBeamFlash(x, y, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, FIGURE_HEX.nameRim, 3, 0.34);
+      world.spawnMuzzleFlash(x + Math.cos(angle) * 30, y + Math.sin(angle) * 30, angle, FIGURE_HEX.nameRim, 20, 0.1);
+      world.spawnParticles(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, FIGURE_HEX.nameRim, 7, 150, [1.6, 3.2]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    }
+    // A light of Anhel's list closes: it does not burn the floor, it goes out.
+    case 'echo_light':
+      world.spawnShockwave(x, y, radius, ACT1_LAMP_AMBER_HEX, 0.3);
+      world.spawnParticles(x, y, FIGURE_HEX.nameRim, 9, 120, [1.6, 3.4]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
     // Resonante phrases carry their index in `value`.
     case 'repetidor_phrase': {
       const phrase = RESONANTE_PHRASES.resonante_repetidor[fx.value ?? 0];
@@ -121,7 +137,7 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     case 'portavoz_reveal':
       world.spawnParticles(x, y, PLAYER_THREAT_HEX, 12, 200, [2.0, 4.0]);
       world.spawnLocalFloatingText(x, y - 40, PORTAVOZ_REVEAL_TEXT, PLAYER_THREAT_HEX, 'voice', 1.15);
-      world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
+      if (world.netRole !== 'client') world.bus.emit('enemyFeint', { enemyId: -1, archetype: 'resonante_portavoz', x, y });
       break;
     // Echo Names: `radius` is the echo's body radius, `value` the HP recovered, and `kind` the EchoNameId.
     case 'echo_waver':
@@ -185,6 +201,23 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     // One of the five has done its own thing (`ODD_CUE`): mostly heard.
     case 'odd_cue':
       world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 6, 90, [1.2, 2.6]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    // The tower of the Deposito: a leg of it, and then all of it. And a lantern nobody holds any more.
+    case 'tower_hit':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRust, 14, 210, [2, 4.6]);
+      world.spawnShockwave(x, y, radius, PLAYER_THREAT_HEX, 0.4);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'tower_falls':
+      world.spawnShockwave(x, y, radius, FIGURE_HEX.noiseRim, 0.34);
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRust, 30, 300, [2.4, 6]);
+      world.spawnParticles(x, y, FIGURE_HEX.noiseSteel, 16, 220, [2, 5]);
+      world.addFloorDecal(x, y, 'scorch', FIGURE_HEX.ink, radius * 0.6, 0.5);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'lantern_out':
+      world.spawnParticles(x, y - 18, ACT1_LAMP_AMBER_HEX, 7, 46, [1.2, 2.4]);
       notifyEchoNamePresentationCue(world, fx);
       break;
     case 'levantado_fall':

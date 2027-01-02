@@ -170,7 +170,7 @@ function wing(pen: Pen, m: Motion, look: BossLook, s: 1 | -1, broken: boolean, b
     pen.shape(iron, [s * 15, -41, s * 48, -45, s * 49, -40, s * 17, -35], { round: 1.4 });
     pen.shape(iron, [s * 46, -46, s * 51, -44, s * 73, -8, s * 68, -7], { round: 1.4 });
     pen.wire(FIGURE_HEX.noiseSteelPale, 1.3, [s * 4, 0, s * 30, -14, s * 68, -8]);
-    WING.forEach(([x, y, k], i) => lantern(pen, s * x, y, k, m.fall < 0.65 && (s > 0 || i % 2 === 0 || look.phase === 3), hangOf(m) * 1.4 - flap));
+    WING.forEach(([x, y, k], i) => lantern(pen, s * x, y, k, m.fall < 0.65 && (s > 0 || i % 2 === 0 || look.phase === 3) && (s > 0 ? i : i + WING.length) >= (look.dark ?? 0), hangOf(m) * 1.4 - flap));
   });
 }
 

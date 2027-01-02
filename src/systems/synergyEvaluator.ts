@@ -31,6 +31,7 @@ import { WEAPON_META_MAP } from '../data/weapons';
 import { getEffectiveWeaponFantasyTags, getPactBonusFantasyTagCount } from './decisionNodeEffects';
 import { getSmuggledRelicFantasyBonus } from './systemicInterconnect';
 import { getCrucibleEstandarteFantasyBonus } from './crucibleRuntime';
+import { profileOf } from '../core/rpg/squadLoadout';
 
 export {
   buildHudRunSynergySnapshot,
@@ -227,7 +228,7 @@ export function evaluatePlayerSynergies(
   }
 
   // 3. Playable Class + active Specialization Branch
-  const rawClass = player.classId ?? world.rpgProfile.selectedClassId;
+  const rawClass = player.classId ?? profileOf(world, player).selectedClassId;
   const classId = isRpgClassId(rawClass) ? rawClass : DEFAULT_RPG_CLASS_ID;
   const classTags = CLASS_FANTASY_TAGS[classId];
   if (classTags) {
@@ -236,7 +237,7 @@ export function evaluatePlayerSynergies(
     }
   }
   const activeBranch = resolveActiveBranchForClass(
-    world.rpgProfile.unlockedSkills ?? {},
+    profileOf(world, player).unlockedSkills ?? {},
     classId,
   ) as SpecBranchId | null;
   if (activeBranch && BRANCH_FANTASY_TAGS[activeBranch]) {

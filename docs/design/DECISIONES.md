@@ -79,7 +79,7 @@ El catálogo ya es grande para un Acto 1 sin cierre: 150 reliquias, 32 armas, 60
 | Reliquias de solo porcentaje | Conservar | Decisión del dueño en la ronda 3 |
 | Regiones como expedición aparte | Integrar en los actos | Su lector de mapas y su contenido útil pasan a los actos; dejan de ser un modo paralelo |
 | Google Play | Congelar | Condiciona HUD y rendimiento antes de validar el juego |
-| Actos 2 a 5 | Sin contenido nuevo hasta aprobar el Acto 1 | El Acto 1 fija el estándar |
+| Actos 2 a 5 | *(Superada: Actos 1–5 conectados ya implementados)* | Histórica; ver estado actual en `docs/PROGRESS.md` |
 | Skins de broma y nombres de otras sagas | Descartar | Rompen el tono y traen riesgo legal |
 | Regla «si el cambio es tímido, se rechaza» | Cambiar por «si el jugador no lo nota en la prueba, se rechaza» | La regla actual premia el volumen |
 
@@ -101,15 +101,14 @@ Nada se borra sin aprobación. Las reliquias, runas y recetas guardan ids en las
 | Lo que más le frustra | Que tras varios PR baje la calidad y cada chat trabaje distinto |
 | Zonas intocables | Ninguna por diseño; el criterio es de quien dirige |
 
-## Decisión del 30 de diciembre de 2026: flujo automático
+## Decisión del 30 de diciembre de 2026: flujo automático *(superada abajo)*
 
-Sustituye a la del 27 de diciembre, que creó el relevo de PowerShell. El relevo queda retirado.
+Sustituye a la del 27 de diciembre, que creó el relevo de PowerShell. El relevo queda retirado. Las reglas operativas de entrega, guardas y reparto se unificaron después en `AGENTS.md` (ver sección «Higienización de reglas y arquitectura»).
 
 | Tema | Decisión del dueño |
 | --- | --- |
-| Quién fusiona | Las entregas se fusionan solas, sin que él intervenga. Las condiciones están en [FLUJO](../FLUJO.md) |
-| Qué busca | Mantener el flujo con calidad, automatizado y bien planeado. Ahorrar cuota no es el único fin |
-| Reparto | Claude dirige y lanza a agy por su cuenta. agy usa Gemini Neon en esfuerzo alto |
+| Quién fusiona | Las entregas se fusionan cuando cumplen las puertas técnicas de `AGENTS.md` |
+| Qué busca | Calidad, claridad arquitectónica y optimización de cuota sin burocracia |
 | Playtest | Lo hace él, cuando quiere |
 
 ## Decisión del 29 de diciembre de 2026: Mega-hito 25–40+ h y Acto 1
@@ -144,3 +143,14 @@ El desarrollo completo está en [DIRECCION](DIRECCION.md).
 | Lo namar | Piedra negra, parecido a hueso y maquinaria enorme, las tres juntas |
 | Contenido sin usar | Recuperar los jefes y enemigos que existen y no aparecen |
 | Más historia | Autorizado a ampliar actos y clímax sin jefe. Claude eligió tres interludios y conservar cinco actos |
+
+## Decisiones de higienización de reglas y arquitectura (30 de diciembre de 2026)
+
+Sustituye las reglas rígidas de reparto por herramienta (`Claude`/`agy`, `FLUJO.md`, `ORDENES.md`), el manifiesto manual de features y la retrocompatibilidad indefinida en desarrollo:
+
+| Tema | Decisión del dueño |
+| --- | --- |
+| Gobernanza y cuota | Contrato único y agnóstico de herramienta en `AGENTS.md` + guía creativa ligera en `SKILL.md`, manteniendo la disciplina de cuota (lectura selectiva, tests focalizados locales, CI para el resto) |
+| Tamaño y guardas | Aviso suave a `500 L` y techo duro a `750 L` (`1000 L` en `src/data/`, `*.test.*` exentos); se retira `feature-manifest.json`; `lockedBalanceNumbers.test.ts` pasa a invariantes/rangos; se añade guarda de frontera runtime en `src/data/` |
+| Evolución de guardados | Se permiten cortes limpios versionados (*schema bump*) en hitos arquitectónicos de desarrollo para retirar sistemas legados sin arrastrar adaptadores eternos |
+| Plan de arquitectura | Reforma por fases en PRs independientes: (1) Gobernanza/Guardas/Docs/Git, (2) Consolidación `World`/`GameController`, (3) Unificación de Audio, (4) Simplificación de Render, (5) Poda de eras legadas y código muerto |

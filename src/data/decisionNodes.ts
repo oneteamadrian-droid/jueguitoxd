@@ -241,7 +241,6 @@ export interface WagerRewardPreview {
   readonly subtitle: string;
   readonly fantasyId: RunFantasyId;
   readonly relicId?: RelicId;
-  readonly runeId?: string;
 }
 
 export function isSacrificePactId(value: string): value is SacrificePactId {

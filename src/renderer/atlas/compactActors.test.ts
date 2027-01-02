@@ -29,6 +29,7 @@ import { MAST } from '../figures/props/hubProps';
 import { LAMPS } from '../figures/props/lampProps';
 import { COVER_REMAINS, LITTER } from '../figures/props/litterProps';
 import { MINER_FIGURE } from '../figures/minerFigure';
+import { HAT_FIGURE, NERA_FIGURE, STAGE_THINGS } from '../figures/stageFigures';
 import * as INTERLUDE_PROPS from '../figures/props/interludeProps';
 import * as MACHINE_PROPS from '../figures/props/machineProps';
 import type { PropLook } from '../figures/props/propKit';
@@ -301,6 +302,7 @@ test('no picture of any figure reaches the edge of its bake cell, so nothing is 
     all(INTERLUDE_PROPS.SLUICE, { shut: on, dents: on ? 3 : 0 });
     for (const state of ['cold', 'embers', 'burning'] as const) all(INTERLUDE_PROPS.PYRE, { state, covered: on });
   }
+  for (const figure of [...Object.values(STAGE_THINGS), HAT_FIGURE, NERA_FIGURE]) for (const step of [0, 1, 2, 3, 4]) for (const variant of [0, 1, 2]) all(figure, { step, variant, used: step < 2 });
   all(INTERLUDE_PROPS.MUSIC_STAND, null);
   for (const side of ['n', 's', 'w', 'e'] as const) for (const shut of [false, true]) all(GATE, { side, shut });
   const { COVER_STACK, ...yard } = YARD_PROPS;

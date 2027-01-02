@@ -6,10 +6,14 @@ import type { LevantadoInfection } from '../../data/infection';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
 import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
-import type { SquadAllyId } from '../../data/squadAllies';
+import type { FallenAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
+import type { NetCompanion } from '../../systems/companionTypes';
+import type { NetLine } from '../../systems/lineSoldierTypes';
 import type { NetSquadAllyWound, SquadAllyEntity, SquadAllyRunState } from '../../systems/squadAllyTypes';
 import type { NetPlayerSynergyState } from '../../systems/synergyEvaluator';
+import type { DecisionView } from '../../systems/decisionHudSnapshot';
+import type { PlayerMedkitState } from '../../systems/medkitSystem';
 import type { FloatingTextCategory } from '../floatingTextTypes';
 import type {
   RpgAbilityModId,
@@ -144,6 +148,7 @@ export type CombatPresentationFxType =
   | 'echo_shield_block'
   | 'echo_charge'
   | 'echo_blast'
+  | 'echo_warning' | 'echo_light'
   | 'repetidor_phrase'
   | 'repetidor_blast'
   | 'portavoz_phrase'
@@ -155,6 +160,7 @@ export type CombatPresentationFxType =
   | 'corpse_cut'
   | 'levantado_rise'
   | 'levantado_fall'
+  | 'tower_hit' | 'tower_falls' | 'lantern_out'
   | 'boss_piece' | 'body_wound' | 'odd_cue';
 
 export interface CombatPresentationFx
@@ -190,6 +196,7 @@ export interface NetFxEvent {
     | 'ammo_dry'
     | 'channel_interrupt'
     | 'shield_clang'
+    | 'cue'
     | 'radio'
     | 'radio_flush';
   x?: number;
@@ -222,6 +229,9 @@ export interface NetFxEvent {
   catalystId?: CatalystId;
   color?: string;
   durationSec?: number;
+  /** `cue` only: an event of the host's bus that is only heard, and what it says. */
+  cue?: string;
+  said?: Readonly<Record<string, string | number | boolean>>;
   /** `radio` only: catalog id of the line the host put on air. */
   commId?: string;
 }
@@ -241,6 +251,9 @@ export interface NetPrivateState {
   bossWeaponOffer: WeaponId | null;
   pendingWeaponOffer: WeaponId | null;
   modalSecondsLeft: number;
+  /** Their windows, their forge and their cures: they live on the host (`systems/decisionHudSnapshot.ts`). */
+  decisions: DecisionView;
+  medkit: PlayerMedkitState;
 }
 
 export interface NetActiveAffixVisual {
@@ -381,7 +394,7 @@ export interface NetWorldSnapshot {
     rpgAffix?: ExtendedEliteAffixId;
     bossVariantId?: BossVariantId;
     verbVisual?: NetEnemyVerbVisual;
-    fallenEchoAllyId?: SquadAllyId;
+    fallenEchoAllyId?: FallenAllyId;
     fallenEchoState?: EnemyEntity['fallenEchoState'];
     echoName?: EnemyEntity['echoName'];
     risenFromCorpseId?: number;
@@ -480,6 +493,9 @@ export interface NetWorldSnapshot {
   coopBoss?: CoopBossNetPayload;
   pendingWaveTelegraphs?: PendingWaveSpawnTelegraph[];
   squadAlly?: NetSquadAllyState;
+  companions?: NetCompanion[];
+  /** Whoever stands at your side in this room, and what lies on the floor with them. */
+  line?: NetLine;
   fallenEchoCharges?: FallenEchoSatchelCharge[];
   namePlate?: NamePlate;
   risingCorpses?: NetRisingCorpse[];

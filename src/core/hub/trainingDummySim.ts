@@ -18,6 +18,7 @@ import {
   type CityHubState,
   type TrainingDummyMode,
 } from './cityHubState';
+import { profileOf } from '../rpg/squadLoadout';
 
 const DUMMY_DPS_WINDOW_SEC = 4.5;
 const DUMMY_SHIELD_REGEN_DELAY_SEC = 2.4;
@@ -70,7 +71,7 @@ export function syncDummyEntityFromRuntime(hub: CityHubState): EnemyEntity {
 
 export function syncDummyBuildSummary(world: World, hub: CityHubState, player: PlayerEntity): void {
   const matrix = computeBuildSynergyMatrix({
-    profile: world.rpgProfile,
+    profile: profileOf(world, player),
     activeWeapon: player.activeWeapon,
     unlockedWeapons: player.unlockedWeapons,
     relics: player.relics,
@@ -127,7 +128,7 @@ export function strikeTrainingDummy(
 
   const triggeredProcs: string[] = [];
   const matrix = computeBuildSynergyMatrix({
-    profile: world.rpgProfile,
+    profile: profileOf(world, player),
     activeWeapon: player.activeWeapon,
     unlockedWeapons: player.unlockedWeapons,
     relics: player.relics,

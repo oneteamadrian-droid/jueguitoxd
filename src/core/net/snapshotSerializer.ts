@@ -2,6 +2,11 @@ import { getCurrentStageNode } from '../expedition/stageRoomPersistence';
 import { buildNetHubSnapshot } from '../hub/cityHubState';
 import { buildNetWorldRegionSnapshot } from '../worldRegion/worldRegionNetSync';
 import { buildNetTacticalProps } from '../world/tacticalRoomProps';
+import { buildDecisionView } from '../../systems/decisionHudSnapshot';
+import { getCompanions } from '../../systems/companions';
+import { getLine } from '../../systems/lineSoldierTypes';
+import { getPlayerMedkitState } from '../../systems/medkitSystem';
+import type { NetSquadAllyWound, SquadAllyWound } from '../../systems/squadAllyTypes';
 import { serializeNetPlayerSynergy } from '../../systems/synergyEvaluator';
 import { buildCoopBossNetPayload } from '../../engine/net/coopBossCodec';
 import {
@@ -384,10 +389,12 @@ export function buildNetSnapshot(
 /** Reinforcement telegraphs, squad ally and Echo charges; omitted entirely when inactive. */
 function buildNetEncounterFields(
   world: World,
-): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses'> {
+): Pick<NetWorldSnapshot, 'pendingWaveTelegraphs' | 'squadAlly' | 'companions' | 'line' | 'fallenEchoCharges' | 'namePlate' | 'risingCorpses'> {
   const waves = world.encounter.pendingWaveTelegraphs ?? [];
   const squad = world.runtime.squadAlly;
   const ally = squad?.activeAlly;
+  const companions = getCompanions(world);
+  const line = getLine(world);
   const echoCharges = world.runtime.fallenEcho?.pendingCharges ?? [];
   const plate = world.runtime.echoNames?.plate;
   const corpses = world.runtime.risingCorpses;
@@ -417,14 +424,7 @@ function buildNetEncounterFields(
                   shieldPulseAngle: r2(ally.shieldPulseAngle),
                 }
               : null,
-            wound: {
-              state: squad.wound.state,
-              aguante: squad.wound.aguante,
-              invulnTimer: r2(squad.wound.invulnTimer),
-              retireTimer: r2(squad.wound.retireTimer),
-              coverProgress: r2(squad.wound.coverProgress),
-              bandaged: squad.wound.bandaged,
-            },
+            wound: toNetWound(squad.wound),
             pendingCharges: squad.pendingCharges.map(roundSatchelCharge),
             decision: squad.decision,
             preserveCooldownMult: squad.preserveCooldownMult,
@@ -432,9 +432,33 @@ function buildNetEncounterFields(
           },
         }
       : {}),
+    ...(companions.length > 0
+      ? {
+          companions: companions.map((c) => ({
+            id: c.id, x: r1(c.x), y: r1(c.y), facing: r2(c.facing), lit: c.lit, names: c.names, up: c.up, stands: c.stands, wound: toNetWound(c.wound),
+            ...(c.tracer ? { shot: { x: r1(c.tracer.toX), y: r1(c.tracer.toY) } } : {}),
+          })),
+        }
+      : {}),
+    ...(line && line.soldiers.length + line.props.length > 0
+      ? {
+          line: {
+            soldiers: line.soldiers.map((s) => ({
+              id: s.id, kind: s.kind, x: r1(s.x), y: r1(s.y), facing: r2(s.facing), gesture: s.gesture, armed: s.armed, fights: s.fights, fade: r2(s.fade),
+              wound: toNetWound(s.wound), ...(s.tracer ? { shot: { x: r1(s.tracer.toX), y: r1(s.tracer.toY) } } : {}),
+            })),
+            props: line.props.map((p) => ({ ...p, x: r1(p.x), y: r1(p.y), amount: r2(p.amount) })),
+          },
+        }
+      : {}),
     ...(echoCharges.length > 0 ? { fallenEchoCharges: echoCharges.map(roundSatchelCharge) } : {}),
   };
 }
+
+/** Who is blocked and which line is pending stay with the host. */
+const toNetWound = (w: SquadAllyWound): NetSquadAllyWound => ({
+  state: w.state, aguante: w.aguante, invulnTimer: r2(w.invulnTimer), retireTimer: r2(w.retireTimer), coverProgress: r2(w.coverProgress), bandaged: w.bandaged,
+});
 
 function roundSatchelCharge<
   T extends { startX: number; startY: number; targetX: number; targetY: number; fuseRemaining: number },
@@ -468,5 +492,7 @@ export function buildPrivateState(world: World, slot: number, modalSecondsLeft: 
     bossWeaponOffer: ownsModal ? world.bossWeaponOffer : null,
     pendingWeaponOffer: ownsModal ? world.pendingWeaponOffer : null,
     modalSecondsLeft,
+    decisions: world.withPlayer(p, () => buildDecisionView(world, p)),
+    medkit: { ...getPlayerMedkitState(world, p) },
   };
 }

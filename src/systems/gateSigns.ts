@@ -3,6 +3,7 @@
  * A refuge never lies, and a room that is over says so. Pure: host, guest and renderer read the same.
  */
 import type { SectorGateEntityIR, WorldRegionIR, WorldRegionRuntimeState } from '../core/worldRegion/worldRegionTypes';
+import { getDescentFloor } from '../data/descent';
 import { CLEAN_ROOMS } from '../data/infection';
 import type { RoomClimaxKind } from '../data/roomClimax';
 import { getRouteRoom } from '../data/routeRooms';
@@ -17,7 +18,8 @@ const BY_CLIMAX: Readonly<Record<RoomClimaxKind, GateSign>> = {
 
 export function readGateSign(region: WorldRegionIR, state: Pick<WorldRegionRuntimeState, 'clearedZoneIds' | 'layoutSeed'>, gate: Pick<SectorGateEntityIR, 'targetSectorId'>): GateSign | null {
   const target = region.sectorById[gate.targetSectorId];
-  if (!target) return null;
+  // Nobody came back up to leave a sign.
+  if (!target || (getDescentFloor(target.id) ?? 0) > 1) return null;
   const route = getRouteRoom(target.id)?.route;
   if (route === 'la_orilla') return 'shoes';
   if (route === 'el_umbral') return 'hand';

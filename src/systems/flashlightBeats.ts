@@ -6,7 +6,10 @@ import type { World } from '../core/World';
 import { FLASHLIGHT_BEATS, FLASHLIGHT_RETURN_SEC, FLASHLIGHT_WARNING_SEC, type FlashlightBeat } from '../data/flashlightBeats';
 import { isInterludeRegionId } from '../core/worldRegion/interludeRegions';
 import { hasRegionMark } from '../core/worldRegion/regionMarks';
+import { getDescentLampPower } from './descentState';
 import { POZO_DARK_MARK } from './interludeRules';
+import { getStageNow } from '../core/narrative/sceneDirector';
+import { getStageDark } from '../core/narrative/stagedScenes';
 import { getReduceMotionPreference } from './atmosphereAndCamera';
 
 export interface FlashlightAudioTarget {
@@ -33,9 +36,9 @@ interface FlashlightState {
 const states = new WeakMap<World, FlashlightState>();
 const HEARD_EVERY_SEC = 0.85;
 
-/** 0 is dark, 1 is the usual light. */
+/** 0 is dark, 1 is the usual light. A scene in the room takes the part it says. */
 export function getFlashlightPower(world: World): number {
-  return states.get(world)?.power ?? 1;
+  return (states.get(world)?.power ?? 1) * (1 - getStageDark(world));
 }
 
 /** Light at a moment of the failure: two dips as a warning, dark, and back. Reduced motion only fades. */
@@ -76,11 +79,12 @@ export function stepFlashlight(world: World, audio: FlashlightAudioTarget, dt: n
   }
   const { beat } = st;
   if (!beat) {
-    st.power = 1;
+    st.power = getDescentLampPower(world, getReduceMotionPreference());
     return;
   }
   const me = world.getLocalPlayer();
-  const quiet = me.hp > 0 && !region.activeEncounterZoneId && !world.enemies.some((e) => !e.dying) && (region.clearedZoneIds.length > 0 || isInterludeRegionId(region.regionId));
+  // A scene has its own dark, and nobody walks up behind it.
+  const quiet = me.hp > 0 && !getStageNow(world) && !region.activeEncounterZoneId && !world.enemies.some((e) => !e.dying) && (region.clearedZoneIds.length > 0 || isInterludeRegionId(region.regionId));
   if (st.clock < 0) {
     st.quietSec = quiet ? st.quietSec + dt : 0;
     if (st.quietSec < beat.afterSec) return;

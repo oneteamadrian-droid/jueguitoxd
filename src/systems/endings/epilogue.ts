@@ -24,7 +24,9 @@ export function composePlates(memory: EndingMemory, ending: EpilogueEnding, door
     if (!doorDead.includes('teo')) out.push('teo_alive');
   } else if (memory.restedNames.includes('teo')) out.push('teo_rested');
   if (has('act2.nadir.joined') && !doorDead.includes('nadir')) out.push('nadir');
+  else if (memory.fallenAllies.includes('nadir')) out.push('nadir_lost');
   if (has('act3.anhel.joined') && !doorDead.includes('anhel')) out.push('anhel');
+  else if (memory.fallenAllies.includes('anhel')) out.push('anhel_lost');
   if (has('act3.nera.rested')) out.push('orin_rested');
   else if (has('act3.nera.delivered')) out.push('orin_delivered');
   out.push(has('act4.watch.relieved') ? 'kael_dry' : 'kael_rain');

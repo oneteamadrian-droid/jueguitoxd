@@ -106,6 +106,50 @@ test('RFC1918 LAN IP filtering excludes public, link-local, CGNAT, loopback, and
   assert.deepEqual(getLocalLanAddresses(mockIfaces), ['192.168.1.42', '10.0.0.5', '172.20.10.2']);
 });
 
+test('getLocalLanAddresses prioritizes physical Wi-Fi/Ethernet ahead of Windows virtual adapters while keeping fallback', () => {
+  const mixedIfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = {
+    'vEthernet (WSL (Hyper-V firewall))': [iface('192.168.56.1'), iface('172.24.16.1')],
+    'VMware Network Adapter VMnet8': [iface('192.168.144.1')],
+    DockerNAT: [iface('10.0.75.1')],
+    'Wi-Fi': [iface('10.0.0.25')],
+    Ethernet: [iface('192.168.1.42')],
+  };
+  assert.deepEqual(getLocalLanAddresses(mixedIfaces), [
+    '192.168.1.42',
+    '10.0.0.25',
+    '192.168.144.1',
+    '192.168.56.1',
+    '10.0.75.1',
+    '172.24.16.1',
+  ]);
+
+  const virtualOnlyIfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = {
+    Tailscale: [iface('10.100.0.2')],
+    'vEthernet (Default Switch)': [iface('192.168.200.1')],
+  };
+  assert.deepEqual(getLocalLanAddresses(virtualOnlyIfaces), ['192.168.200.1', '10.100.0.2']);
+});
+
+test('toggling embedded LAN mode on and off preserves the exact bound port', async () => {
+  await withServer(
+    { isProd: true, embedded: true, allowLanToggle: true },
+    async ({ server, port }) => {
+      assert.equal(server.getBindHost(), '127.0.0.1');
+      assert.equal(server.getLanHostStatus().port, port);
+
+      const enabledStatus = await server.setLanHostEnabled(true);
+      assert.equal(enabledStatus.lanEnabled, true);
+      assert.equal(enabledStatus.bindHost, '0.0.0.0');
+      assert.equal(enabledStatus.port, port);
+
+      const disabledStatus = await server.setLanHostEnabled(false);
+      assert.equal(disabledStatus.lanEnabled, false);
+      assert.equal(disabledStatus.bindHost, '127.0.0.1');
+      assert.equal(disabledStatus.port, port);
+    },
+  );
+});
+
 test('LAN host/client origin validation blocks DNS rebinding (Origin == Host) and restricts /api/network-info to loopback', async () => {
   const mockIfaces: NodeJS.Dict<os.NetworkInterfaceInfo[]> = {
     wifi: [iface('192.168.1.50'), iface('198.51.100.7')],
@@ -173,10 +217,10 @@ test('LAN host/client origin validation blocks DNS rebinding (Origin == Host) an
       if (!hostConn.ok || !guestConn.ok) return;
 
       try {
-        hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '2.0', mode: 'lan', playerName: 'HostPC' }));
+        hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.19', mode: 'lan', playerName: 'HostPC' }));
         const hostState = await waitJson(hostConn.ws, (m) => m.type === 'room_state');
         const roomCode = String(hostState.roomCode);
-        guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '2.0', roomCode, playerName: 'GuestLAN' }));
+        guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '1.19', roomCode, playerName: 'GuestLAN' }));
         const guestState = await waitJson(guestConn.ws, (m) => m.type === 'room_state');
         assert.equal(guestState.roomCode, roomCode);
         assert.equal((guestState.players as unknown[]).length, 2);
@@ -207,12 +251,12 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
     let expiredWs: WebSocket | null = null;
 
     try {
-      hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '2.0', mode: 'lan', playerName: 'Host' }));
+      hostConn.ws.send(JSON.stringify({ type: 'create_room', protocol: '1.19', mode: 'lan', playerName: 'Host' }));
       const created = await waitJson(hostConn.ws, (m) => m.type === 'room_state');
       const roomCode = String(created.roomCode);
       assert.ok(typeof created.sessionToken === 'string' && created.sessionToken.length >= 16);
 
-      guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '2.0', roomCode, playerName: 'Guest1' }));
+      guestConn.ws.send(JSON.stringify({ type: 'join_room', protocol: '1.19', roomCode, playerName: 'Guest1' }));
       const joined = await waitJson(guestConn.ws, (m) => m.type === 'room_state');
       const guestToken = String(joined.sessionToken);
       assert.ok(guestToken.length >= 16);
@@ -234,7 +278,7 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
       assert.equal(badConn.ok, true);
       if (!badConn.ok) return;
       badTokenWs = badConn.ws;
-      badTokenWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '2.0', roomCode, sessionToken: 'INVALID_TOKEN_1234567890' }));
+      badTokenWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.19', roomCode, sessionToken: 'INVALID_TOKEN_1234567890' }));
       assert.equal((await waitJson(badTokenWs, (m) => m.type === 'reconnect_rejected')).reason, 'invalid_token');
 
       // Valid (roomCode, sessionToken) within grace window restores slot 1 mid-match + receives host resync.
@@ -244,7 +288,7 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
       reconnWs = goodConn.ws;
 
       const hostReconnP = waitJson(hostConn.ws, (m) => m.type === 'player_reconnected');
-      reconnWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '2.0', roomCode, sessionToken: guestToken }));
+      reconnWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.19', roomCode, sessionToken: guestToken }));
       const [reconnMsg, hostNotice] = await Promise.all([waitJson(reconnWs, (m) => m.type === 'reconnected'), hostReconnP]);
       assert.equal(reconnMsg.slot, 1);
       assert.equal(reconnMsg.inProgress, true);
@@ -270,7 +314,7 @@ test('mid-match guest disconnect reserves slot, allows sessionToken reconnect wi
       assert.equal(lateConn.ok, true);
       if (!lateConn.ok) return;
       expiredWs = lateConn.ws;
-      expiredWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '2.0', roomCode, sessionToken: guestToken }));
+      expiredWs.send(JSON.stringify({ type: 'reconnect_room', protocol: '1.19', roomCode, sessionToken: guestToken }));
       assert.equal((await waitJson(expiredWs, (m) => m.type === 'reconnect_rejected')).reason, 'invalid_token');
     } finally {
       hostConn.ws.close();
