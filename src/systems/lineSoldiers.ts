@@ -56,8 +56,6 @@ export function setLineProp(line: LineRunState, prop: LineProp): LineProp {
 
 export const dropLineProp = (line: LineRunState, id: string): void => void (line.props = line.props.filter((p) => p.id !== id));
 
-export const standingInLine = (line: LineRunState): readonly LineSoldier[] => line.soldiers.filter((s) => s.wound.state === 'active' && !s.leaves);
-
 /** Turns somebody towards the way out. They are gone when they get there. */
 export function sendAway(s: LineSoldier, to: Readonly<Vec2>, hurries = false): void {
   Object.assign(s, { leaves: true, fights: false, hurries, gesture: 'still', look: null, post: { x: to.x, y: to.y } });

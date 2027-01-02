@@ -63,8 +63,6 @@ export const AMARRA_PROP_ANCHORS = {
   residentialRight: { x: 760, y: 64 },
   kidsSquare: { x: 660, y: 585 },
   westSquare: { x: 182, y: 518 },
-  eastSquare: { x: 1135, y: 520 },
-  northBench: { x: 862, y: 198 },
   listeningTable: { x: 566, y: 432 },
 } as const;
 
@@ -131,6 +129,11 @@ function drawHospitalCot(
   ctx.restore();
 }
 
+/** Names are for people you are next to. */
+function isClose(props: AmarraVisualProps, x: number, y: number): boolean {
+  return props.playerX !== undefined && props.playerY !== undefined && Math.hypot(props.playerX - x, props.playerY - y) <= 78;
+}
+
 function drawInfirmaryWing(ctx: CanvasRenderingContext2D, props: AmarraVisualProps, clock: number): void {
   const { x, y } = AMARRA_PROP_ANCHORS.infirmary;
   ctx.save();
@@ -139,7 +142,7 @@ function drawInfirmaryWing(ctx: CanvasRenderingContext2D, props: AmarraVisualPro
     drawHospitalCot(ctx, x + 80, y + 64, true, Boolean(props.bed7HasAllyTag), props.bed7SacrificedAllyId ?? null, clock);
   }
   ctx.restore();
-  drawHubResidentFigure(ctx, 'mara', x - 24, y + 36, clock, { facing: 0, label: 'Mara' });
+  drawHubResidentFigure(ctx, 'mara', x - 24, y + 36, clock, { facing: 0, label: isClose(props, x - 24, y + 36) ? 'Mara' : undefined });
 }
 
 function drawBrunStationProp(ctx: CanvasRenderingContext2D, state: AmarraBrunState, clock: number): void {
@@ -225,7 +228,7 @@ function drawKidsHelmetSquare(ctx: CanvasRenderingContext2D, props: AmarraVisual
   const customPass = playerNear || ilsaCheats;
 
   drawHubResidentFigure(ctx, 'children', x, y, clock, { omitHelmetBall: customPass });
-  if (ilsaCheats) drawHubResidentFigure(ctx, 'ilsa', x + 48, y - 4, clock + 0.3, { facing: Math.PI, label: 'Ilsa' });
+  if (ilsaCheats) drawHubResidentFigure(ctx, 'ilsa', x + 48, y - 4, clock + 0.3, { facing: Math.PI, label: playerNear ? 'Ilsa' : undefined });
   if (!customPass) return;
 
   const cycle = (clock * 1.35) % 1;
@@ -253,16 +256,6 @@ function drawLivingPlazaResidents(ctx: CanvasRenderingContext2D, props: AmarraVi
     box(ctx, west.x - 1, west.y - 12, 8, 5.5, FIGURE_HEX.noisePaper, FIGURE_HEX.ink, 0.8);
   } else if (props.ilsaSquareState === 'mila_asking') {
     drawHubResidentFigure(ctx, 'mila', west.x, west.y, clock, { facing: 0, label: 'Mila' });
-  }
-  if (props.postCentinela) {
-    const east = AMARRA_PROP_ANCHORS.eastSquare;
-    drawHubResidentFigure(ctx, 'candela', east.x, east.y, clock + 0.7, {
-      facing: props.candelaGreets === false ? 0 : Math.PI, label: 'Candela',
-    });
-    if (props.bed7SacrificedAllyId !== 'teo') {
-      const bench = AMARRA_PROP_ANCHORS.northBench;
-      drawHubResidentFigure(ctx, 'teo', bench.x, bench.y, clock + 0.2, { facing: Math.PI, label: 'Teo' });
-    }
   }
 }
 

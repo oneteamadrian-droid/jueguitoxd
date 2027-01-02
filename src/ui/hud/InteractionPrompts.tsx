@@ -39,22 +39,22 @@ function listInteractionPrompts(hud: HudSnapshot, actions: InteractionPromptActi
     disabled: spent || hud.gold < hud.gashaponCost, run: actions.onSpinGashapon,
   });
   add(hud.nearBonusAltar, { testId: 'open-altar-button', keyLabel: 'E', accent: '#c9973e', label: 'Acercarse al altar', run: actions.onOpenAltar });
-  add(hud.nearChallengeObelisk, { testId: 'start-challenge-button', keyLabel: 'E', accent: '#d92638', label: 'Aceptar el desafío: tres oleadas', run: actions.onStartChallenge });
-  add(hud.canTransmuteCommons, { testId: 'transmute-commons-button', keyLabel: 'F', accent: '#38bdf8', label: 'Fundir tres comunes en una rara', run: actions.onTransmuteCommons });
-  add(hud.nearNarrativeEvent, { testId: 'open-narrative-event-button', keyLabel: 'E', accent: '#a855f7', label: hud.narrativeEventTitle ?? 'Acercarse', run: actions.onOpenNarrativeEvent });
+  add(hud.nearChallengeObelisk, { testId: 'start-challenge-button', keyLabel: 'E', accent: '#d9776c', label: 'Aceptar el desafío: tres oleadas', run: actions.onStartChallenge });
+  add(hud.canTransmuteCommons, { testId: 'transmute-commons-button', keyLabel: 'F', accent: '#c9973e', label: 'Fundir tres comunes en una rara', run: actions.onTransmuteCommons });
+  add(hud.nearNarrativeEvent, { testId: 'open-narrative-event-button', keyLabel: 'E', accent: '#a58a5c', label: hud.narrativeEventTitle ?? 'Acercarse', run: actions.onOpenNarrativeEvent });
   add(Boolean(hud.nearStoryPrompt), {
     testId: 'story-room-interact-button', keyLabel: 'E', accent: '#c9973e',
     label: hud.nearStoryPrompt ?? '', run: () => actions.onInteractStoryRoom?.(),
   });
   add(hud.nearNpc !== null, {
     testId: 'open-npc-button', keyLabel: 'E', run: actions.onOpenNpc,
-    accent: hud.nearNpc === 'blacksmith' ? '#c26c38' : '#2ea893',
+    accent: hud.nearNpc === 'blacksmith' ? '#c9973e' : '#a58a5c',
     label: hud.nearNpc === 'blacksmith' ? `Herrero: mejorar un arma (${hud.npcUsesLeft})` : `Curandero: vida y cura (${hud.npcUsesLeft})`,
   });
   if (hud.nearWeaponDrop) {
     const { label } = WEAPON_META_MAP[hud.nearWeaponDrop];
     const full = hud.unlockedWeapons.length >= MAX_EQUIPPED_WEAPONS;
-    prompts.push({ testId: 'pickup-weapon-button', keyLabel: 'E', accent: '#e5dfd2', label: full ? `Cambiar por ${label}` : `Tomar ${label}`, run: actions.onInteractWeaponDrop });
+    prompts.push({ testId: 'pickup-weapon-button', keyLabel: 'E', accent: '#ece3cf', label: full ? `Cambiar por ${label}` : `Tomar ${label}`, run: actions.onInteractWeaponDrop });
   }
   return prompts;
 }
@@ -91,17 +91,17 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = ({ hud, act
             e.currentTarget.blur();
             prompt.run();
           }}
-          className={`pointer-events-auto min-h-[44px] px-4 py-1.5 text-sm text-[#e5dfd2] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
-            plain ? 'subtitle-line bg-transparent' : 'y2k-cut-sm border bg-[#101218]/94 hover:bg-[#1b1e26] transition-colors'
+          className={`pointer-events-auto min-h-[44px] px-4 py-1.5 text-sm text-[#ece3cf] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer ${
+            plain ? 'subtitle-line bg-transparent' : 'y2k-cut-sm border bg-[#0e0f11]/94 hover:bg-[#1a1a1b] transition-colors'
           }`}
           style={plain ? undefined : { borderColor: prompt.accent }}
         >
-          <kbd className="font-mono text-xs font-bold px-1.5 py-0.5 mr-2 border rounded-sm" style={{ borderColor: prompt.accent }}>{prompt.keyLabel}</kbd>
+          <kbd className="text-[13px] font-semibold px-1.5 py-0.5 mr-2 border rounded-sm" style={{ borderColor: prompt.accent }}>{prompt.keyLabel}</kbd>
           {prompt.label}
         </button>
       ))}
       {showMessage && (
-        <div data-testid="sanctuary-toast" className={`px-3 py-1.5 text-sm text-center text-[#e5dfd2] ${plain ? 'subtitle-line' : 'y2k-cut-sm bg-[#0c0d11]/96 border border-[#c9973e]'}`}>
+        <div data-testid="sanctuary-toast" className={`px-3 py-1.5 text-sm text-center text-[#ece3cf] ${plain ? 'subtitle-line' : 'y2k-cut-sm bg-[#0e0f11]/96 border border-[#a47c43]'}`}>
           {hud.gashaponMessage}
         </div>
       )}

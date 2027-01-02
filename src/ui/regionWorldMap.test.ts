@@ -24,9 +24,9 @@ test('in every act [M] opens the map of that act, with where you are, and no oth
     tick(rig, 0.1);
     const html = draw(rig);
     const { region: map, sector } = region(rig);
-    assert.ok(html.includes(`ACTO ${['I', 'II', 'III', 'IV', 'V'][i]} · MAPA [M] · 1/${map.sectors.length} DESCUBIERTOS`), html.slice(0, 900));
+    assert.ok(html.includes(`Acto ${['I', 'II', 'III', 'IV', 'V'][i]} · Mapa [M] · 1 de ${map.sectors.length} descubiertos`), html.slice(0, 900));
     assert.ok(html.includes(map.title) && html.includes(sector.name));
-    assert.equal(html.split('● AQUÍ').length, 2);
+    assert.equal(html.split('>Aquí<').length, 2);
     assert.ok(!html.includes('world-map-tab-'), 'there is nothing to choose away from a travel point');
     if (i !== 1) assert.ok(!html.includes('Las Tierras del Crisol'));
   }));
@@ -59,7 +59,7 @@ test('walking through a door leaves both rooms seen, also after coming back in a
   tick(rig, 2);
   assert.equal(region(rig).sector.id, gate.targetSectorId);
   const { name } = region(rig).sector;
-  assert.ok(draw(rig).includes('· 2/10 DESCUBIERTOS'));
+  assert.ok(draw(rig).includes('· 2 de 10 descubiertos'));
   rig.ctrl.returnToCityHub();
   tick(rig, 0.1);
   launchExpeditionFromHub(rig.ctrl, rig.state, ACTS[0]);

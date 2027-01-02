@@ -78,29 +78,32 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
 
   const title =
     modal === 'cartographer'
-      ? 'Mesa del Cartógrafo · Mapa de Campaña'
+      ? 'El mapa de Orin'
       : modal === 'contracts'
-        ? 'Tablón de Facciones y Contratos'
+        ? 'Tablón de contratos'
         : modal === 'name_wall'
-          ? 'Muro de Nombres'
+          ? 'Muro de nombres'
           : modal === 'locker'
             ? 'Taquilla'
             : modal === 'notebook'
               ? REYES_NOTEBOOK_TEXTS.title
-              : crossroads?.title ?? 'Encrucijada de Campaña';
+              : crossroads?.title ?? 'Encrucijada de campaña';
+
+  const notebookEyebrow =
+    REYES_NOTEBOOK_TEXTS.eyebrow.charAt(0) + REYES_NOTEBOOK_TEXTS.eyebrow.slice(1).toLowerCase();
 
   const eyebrow =
     modal === 'cartographer'
-      ? 'ATLAS PERSISTENTE // 5 ACTOS · 8 TRAMOS POR EXPEDICIÓN'
+      ? 'Mesa del cartógrafo'
       : modal === 'contracts'
-        ? 'ALIANZAS Y CONTRATOS TÁCTICOS // SIN RELLENO NUMÉRICO'
+        ? 'Facciones de Amarra'
         : modal === 'name_wall'
-          ? 'PIEDRA DE AMARRA // SIN OLVIDO'
+          ? 'Piedra de Amarra'
           : modal === 'locker'
-            ? 'QUIÉN SALE, Y CON QUÉ'
+            ? 'Quién sale y con qué'
             : modal === 'notebook'
-              ? REYES_NOTEBOOK_TEXTS.eyebrow
-              : `CONSECUENCIA PERMANENTE // ACTO ${pendingAct?.roman ?? 'I'}`;
+              ? notebookEyebrow
+              : `Acto ${pendingAct?.roman ?? 'I'} · Decisión permanente`;
 
   return (
     <div
@@ -108,7 +111,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#07090d]/92"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/86"
     >
       <div
         onClick={(e) => {
@@ -116,11 +119,11 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
         }}
         className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start"
       >
-        <div className={`w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} bg-[#101318] border border-[#3a414f] border-t-2 border-t-[#e09f3e] p-4 sm:p-5 my-auto shrink-0`}>
-          <div className="flex items-start justify-between gap-3 mb-3">
+        <div className={`crucible-modal-shell w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} p-4 sm:p-5 my-auto shrink-0`}>
+          <div className="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-[#2f2d29]">
             <div className="min-w-0">
-              <div className="y2k-label text-[10px] font-bold text-[#c9973e] truncate">{eyebrow}</div>
-              <h2 className="font-display font-bold text-xl sm:text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">
+              <div className="text-[13px] text-[#c9973e]">{eyebrow}</div>
+              <h2 className="m-0 font-display font-semibold text-[22px] text-[#ece3cf] leading-tight mt-0.5">
                 {title}
               </h2>
             </div>
@@ -128,9 +131,9 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
               type="button"
               data-testid="close-hub-modal-button"
               onClick={onClose}
-              className="y2k-btn-ghost min-h-[44px] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer shrink-0"
+              className="y2k-btn-ghost min-w-[44px] min-h-[44px] px-3 text-sm cursor-pointer shrink-0"
             >
-              Cerrar [Esc]
+              Cerrar
             </button>
           </div>
 
@@ -181,22 +184,21 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
 
           {modal === 'crossroads' && crossroads && (
             <div className="flex flex-col gap-3 text-left">
-              <p className="text-sm text-[#e5dfd2] bg-[#0b0d12] border-l-2 border-[#c9973e] p-3 leading-relaxed">
+              <p className="m-0 text-sm text-[#ece3cf] bg-[#131416] border-l-2 border-[#a47c43] p-3 leading-relaxed">
                 {crossroads.prompt}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {crossroads.options.map((opt) => (
                   <div
                     key={opt.id}
-                    className="bg-[#0b0d12] border-2 p-4 flex flex-col gap-2"
-                    style={{ borderColor: opt.accentColor }}
+                    className="bg-[#131416] border border-[#3a352c] p-4 flex flex-col gap-2"
                   >
-                    <div className="font-display font-bold text-lg uppercase" style={{ color: opt.accentColor }}>
-                      {opt.glyph} {opt.name}
+                    <div className="font-display font-semibold text-lg text-[#ece3cf]">
+                      {opt.name}
                     </div>
-                    <div className="text-xs text-[#e5dfd2] leading-snug">{opt.mechanicalTradeoff}</div>
-                    <div className="text-[11px] font-mono text-[#9b968a]">{opt.narrativeConsequence}</div>
-                    <div className="text-[11px] font-mono text-[#2ea893]">Mapa: {opt.mapEffectLabel}</div>
+                    <div className="text-sm text-[#ece3cf] leading-snug">{opt.mechanicalTradeoff}</div>
+                    <div className="text-[13px] text-[#c7bfae] leading-snug">{opt.narrativeConsequence}</div>
+                    <div className="text-[13px] text-[#a58a5c]">Mapa: {opt.mapEffectLabel}</div>
                     <button
                       type="button"
                       data-testid={`choose-oath-${opt.id}`}
@@ -204,9 +206,9 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
                         onCommitCrossroads(crossroads.id, opt.id);
                         onClose();
                       }}
-                      className="y2k-btn-primary mt-auto min-h-[46px] px-4 py-2 font-display font-bold text-sm uppercase tracking-wider cursor-pointer"
+                      className="y2k-btn-primary mt-auto min-h-[44px] px-4 py-2 font-display font-semibold text-sm cursor-pointer"
                     >
-                      Sellar Juramento
+                      Sellar juramento
                     </button>
                   </div>
                 ))}

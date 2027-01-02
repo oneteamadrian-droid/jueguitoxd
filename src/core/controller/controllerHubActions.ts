@@ -34,6 +34,7 @@ import {
   enterCityHubInWorld,
   toggleHubPortalReady,
 } from '../hub/cityHubSimulation';
+import { syncSoundtrack } from './controllerAtmosphereBridge';
 import { getCityHubState, type HubStationId, type TrainingDummyMode } from '../hub/cityHubState';
 import { isVisitorAbroad, type HubVisitorPhase } from '../hub/hubVisitor';
 import { getActiveCampaignRoute, selectCampaignRoute } from '../narrative/campaignRoutes';
@@ -160,7 +161,7 @@ export function followAmarraVisitor(ctrl: GameController, state: ControllerState
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
     ctrl.audio.playLampsDie();
   } else if (wasAbroad && phase === 'still') {
-    ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+    syncSoundtrack(ctrl);
   }
   const line = phase ? VISITOR_LINES[phase] : undefined;
   if (line) notify(state, line);
@@ -255,7 +256,7 @@ export function enterCityHub(
   ctrl.world.modalOwnerSlot = ctrl.world.localSlot;
   snapCameraToLocal(ctrl);
   ctrl.fsm.forceSet('hub');
-  ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
+  syncSoundtrack(ctrl);
   onControllerEnterAmarra(ctrl);
 
   if (ctrl.world.netRole === 'host' && !state.suppressAnnounce) {
@@ -527,7 +528,7 @@ export function claimHubContractAction(
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
   ctrl.audio.playRelicPickup(true);
-  notify(state, '✓ Contrato cobrado · Reputación y materiales añadidos.');
+  notify(state, 'Contrato cobrado · Reputación y materiales añadidos.');
   emitHudNow(ctrl, state);
   return { ok: true };
 }
@@ -558,7 +559,7 @@ export function commitCrossroadsDecisionAction(
   if (!res.ok) return { ok: false, reason: res.reason };
   ctrl.world.rpgProfile = updateCachedRpgProfile(res.profile);
   ctrl.audio.playSynergyActivated();
-  notify(state, '✦ Juramento sellado · El mundo y el mapa han cambiado.');
+  notify(state, 'Juramento sellado · El mundo y el mapa han cambiado.');
   emitHudNow(ctrl, state);
   radioOnOathTaken(ctrl, state);
   return { ok: true };

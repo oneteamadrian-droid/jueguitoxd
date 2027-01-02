@@ -214,25 +214,31 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
   const allReady = lobby.players.every((p) => p.isHost || p.ready);
 
   const input =
-    'bg-[#08090c] border border-[#4a4e59] px-3 min-h-[42px] text-sm font-mono text-[#e5dfd2] focus:outline-none focus:border-[#c9973e] min-w-0';
+    'bg-[#131416] border border-[#3a352c] px-3 min-h-[44px] text-sm text-[#ece3cf] focus:outline-none focus:border-[#a47c43] min-w-0';
   const btnPrimary =
-    'y2k-btn-primary min-h-[46px] px-4 disabled:opacity-40 disabled:cursor-not-allowed font-display font-bold uppercase tracking-[0.14em] text-sm cursor-pointer';
+    'y2k-btn-primary min-h-[46px] px-4 disabled:opacity-40 disabled:cursor-not-allowed font-display font-semibold text-sm cursor-pointer';
   const btnGhost =
-    'y2k-btn-ghost min-h-[42px] px-3 disabled:opacity-40 font-mono text-xs font-bold uppercase tracking-[0.12em] cursor-pointer';
+    'y2k-btn-ghost min-h-[44px] px-3 disabled:opacity-40 text-sm font-semibold cursor-pointer';
 
   return (
     <div
       data-testid="multiplayer-lobby"
-      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/94 y2k-scanlines"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/88"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-        <div ref={cardRef} data-gamepad-nav-root="true" className="y2k-frame y2k-frame-reticle w-full max-w-xl border-[#5a5f6b] p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden">
-          <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
-            <div>
-              <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
-                COOPERATIVO // HASTA {MAX_PLAYERS} JUGADORES
+        <div
+          ref={cardRef}
+          data-gamepad-nav-root="true"
+          className="crucible-modal-shell w-full max-w-xl p-4 sm:p-5 my-auto shrink-0 modal-card-compact modal-pad-tight flex flex-col overflow-hidden text-[#ece3cf]"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-3 pb-2.5 border-b border-[#2f2d29] shrink-0">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] text-[#c9973e]">
+                Cooperativo, hasta {MAX_PLAYERS} jugadores
               </div>
-              <h2 className="font-display font-bold text-2xl uppercase tracking-[0.06em] text-[#e5dfd2]">Multijugador</h2>
+              <h2 className="m-0 font-display font-semibold text-[22px] text-[#ece3cf] mt-0.5">
+                Multijugador
+              </h2>
               <LobbyCrucibleSeedStrip seed={seed} />
             </div>
             <button type="button" onClick={inRoom ? handleLeave : onClose} className={btnGhost} data-testid="lobby-close">
@@ -242,7 +248,7 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
 
           <div className="flex-1 min-h-0 overflow-y-auto safe-overlay-scroll pr-0.5">
             {lobby.error && (
-              <div role="alert" className="mb-3 border border-[#d92638] bg-[#210b10] text-[#e5dfd2] text-xs font-mono px-3 py-2">
+              <div role="alert" className="mb-3 border border-[#d9776c]/70 bg-[#1a1212] text-[#ece3cf] text-[13px] px-3 py-2">
                 {lobby.error}
               </div>
             )}
@@ -293,23 +299,23 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
 
             {inRoom && (
               <>
-                <div className="flex items-center justify-between gap-3 mb-3 bg-[#08090c] border border-[#3a3e47] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3 bg-[#131416] border border-[#2f2d29] p-3">
                   <div>
-                    <div className="y2k-label text-[9px] text-[#9b968a]">CÓDIGO DE SALA //</div>
-                    <div className="font-mono font-bold text-3xl tracking-[0.3em] text-[#c9973e]" data-testid="room-code">
+                    <div className="text-[13px] text-[#a39e93]">Código de sala</div>
+                    <div className="font-mono-tabular font-semibold text-3xl text-[#c9973e]" data-testid="room-code">
                       {lobby.roomCode}
                     </div>
                   </div>
                   <button type="button" className={btnGhost} onClick={() => void copyCode()}>
-                    {copied ? '¡Copiado!' : 'Copiar'}
+                    {copied ? 'Copiado' : 'Copiar'}
                   </button>
                 </div>
 
                 {lobby.isHost && lobby.mode === 'lan' && netInfo && netInfo.lanAddresses.length > 0 && (
-                  <div data-testid="lan-address" className="mb-3 border border-[#c9973e]/50 bg-[#17130b] px-3 py-2 text-xs font-mono text-[#dad5c7] leading-relaxed">
+                  <div data-testid="lan-address" className="mb-3 border border-[#a47c43]/60 bg-[#131416] px-3 py-2 text-[13px] text-[#c7bfae] leading-relaxed">
                     Otros dispositivos de tu Wi‑Fi: abran{' '}
                     {netInfo.lanAddresses.map((a) => (
-                      <strong key={a} className="text-[#c9973e] mr-2 select-all">
+                      <strong key={a} className="font-mono-tabular text-[#c9973e] mr-2 select-all">
                         http://{a}:{netInfo.port}
                       </strong>
                     ))}
@@ -317,39 +323,39 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-3" data-testid="lobby-slots">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3" data-testid="lobby-slots">
                   {Array.from({ length: MAX_PLAYERS }, (_, slot) => {
                     const p = lobby.players.find((x) => x.slot === slot);
                     return (
                       <div
                         key={slot}
                         className={`flex items-center gap-2 px-3 py-2 border ${
-                          p ? 'bg-[#12141a] border-[#4a4e59]' : 'bg-transparent border-dashed border-[#32353f]'
+                          p ? 'bg-[#131416] border-[#3a352c]' : 'bg-[#0e0f11] border-[#2f2d29]'
                         }`}
                       >
                         <span className="inline-block w-3 h-3 shrink-0" style={{ backgroundColor: PLAYER_SLOT_COLORS[slot] }} />
                         {p ? (
                           <>
-                            <span className="text-sm font-mono text-[#e5dfd2] truncate flex-1">
+                            <span className="text-sm text-[#ece3cf] truncate flex-1">
                               {p.name}
                               {p.slot === lobby.mySlot ? ' (tú)' : ''}
                             </span>
-                            <span className={`text-[10px] font-mono font-bold uppercase ${p.isHost ? 'text-[#c9973e]' : p.ready ? 'text-[#2ea893]' : 'text-[#9b968a]'}`}>
+                            <span className={`text-[13px] font-semibold ${p.isHost || p.ready ? 'text-[#c9973e]' : 'text-[#a39e93]'}`}>
                               {p.isHost ? 'Anfitrión' : p.ready ? 'Confirmado' : 'Esperando'}
                             </span>
                           </>
                         ) : (
-                          <span className="text-xs font-mono text-[#6d6a63]">Plaza libre</span>
+                          <span className="text-[13px] text-[#a39e93]">Plaza libre</span>
                         )}
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="mb-3 text-xs font-mono text-[#dad5c7] border border-[#3a3e47] bg-[#08090c] px-3 py-2">
+                <div className="mb-3 text-[13px] text-[#c7bfae] border-t border-[#2f2d29] pt-2.5">
                   Dificultad adaptada a {count} {count === 1 ? 'jugador' : 'jugadores'}:{' '}
-                  <span className="text-[#c9973e] font-bold">{scaling.label}</span>
-                  {scaling.detail && <span className="block mt-1">{scaling.detail}</span>}
+                  <span className="text-[#c9973e] font-semibold">{scaling.label}</span>
+                  {scaling.detail && <span className="block mt-1 text-[#a39e93]">{scaling.detail}</span>}
                 </div>
 
                 {lobby.isHost ? (
@@ -369,11 +375,11 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({ controller, 
                     onClick={() => net.setReady(!me?.ready)}
                     data-testid="toggle-ready"
                   >
-                    {me?.ready ? '✔ Preparación confirmada (toca para cancelar)' : 'Confirmar preparación'}
+                    {me?.ready ? 'Preparación confirmada (pulsa para cancelar)' : 'Confirmar preparación'}
                   </button>
                 )}
                 {lobby.isHost && (
-                  <p className="mt-2 text-[11px] font-mono text-[#7e7a72] leading-relaxed">
+                  <p className="m-0 mt-2.5 text-[13px] text-[#a39e93] leading-relaxed">
                     Tú eres el anfitrión: la partida se calcula en tu dispositivo. Si sales, termina para todos. Usa un PC o un
                     móvil potente con buena conexión.
                   </p>

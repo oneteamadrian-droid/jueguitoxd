@@ -84,25 +84,25 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
               color: UI_ROLE_HEX,
             }}
           >
-            <div className="flex items-center justify-between border-b pb-2" style={{ borderColor: `${palette.ui}24` }}>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2" style={{ borderColor: `${palette.ui}24` }}>
+              <span className="text-[13px] font-semibold" style={{ color: ACT1_LAMP_AMBER_HEX }}>
                 {GATE_SCENE_TEXTS.eyebrow}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: breachAlly.accentColor }}>
+              <span className="text-[13px]" style={{ color: breachAlly.accentColor }}>
                 {breachAlly.name} · {breachAlly.role}
               </span>
             </div>
 
             <div className="flex flex-col gap-1.5 text-sm leading-snug">
-              <p className="m-0 font-mono text-xs" style={{ color: ACT1_LAMP_AMBER_HEX }}>
-                {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{modal.readOnlyForGuest ? (modal.kaelLine || GATE_SCENE_TEXTS.kaelOrderBeat1) : GATE_SCENE_TEXTS.kaelOrderBeat1}»
+              <p className="m-0 text-[13px]" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+                {GATE_SCENE_TEXTS.kaelSpeaker} (radio): «{modal.readOnlyForGuest ? (modal.kaelLine || GATE_SCENE_TEXTS.kaelOrderBeat1) : GATE_SCENE_TEXTS.kaelOrderBeat1}»
               </p>
               {!modal.readOnlyForGuest && kaelBeat2Visible && (
-                <p className="m-0 font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
-                  {GATE_SCENE_TEXTS.kaelSpeaker} [R]: «{GATE_SCENE_TEXTS.kaelOrderBeat2}»
+                <p className="m-0 text-[13px] font-semibold" style={{ color: UI_ROLE_HEX }}>
+                  {GATE_SCENE_TEXTS.kaelSpeaker} (radio): «{GATE_SCENE_TEXTS.kaelOrderBeat2}»
                 </p>
               )}
-              <p className="m-0 text-xs opacity-85">
+              <p className="m-0 text-[13px] opacity-85">
                 {GATE_SCENE_TEXTS.standoffContext(breachAlly.name, breachAlly.role)}
               </p>
             </div>
@@ -110,7 +110,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {modal.readOnlyForGuest ? (
               <div
                 data-testid="squad-breach-guest-wait"
-                className="px-3 py-2.5 border font-mono text-xs uppercase tracking-[0.14em] text-center"
+                className="px-3 py-2.5 border text-sm text-center"
                 style={{
                   backgroundColor: `${palette.world}e6`,
                   borderColor: `${ACT1_LAMP_AMBER_HEX}88`,
@@ -125,16 +125,16 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                   type="button"
                   data-testid="squad-breach-sacrifice-btn"
                   onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'sacrifice' })}
-                  className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                  className="min-h-[44px] text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
                   style={{
                     backgroundColor: `${palette.world}e6`,
                     borderColor: `${PLAYER_THREAT_HEX}99`,
                   }}
                 >
-                  <div className="font-mono text-xs font-semibold" style={{ color: UI_ROLE_HEX }}>
+                  <div className="text-sm font-semibold" style={{ color: UI_ROLE_HEX }}>
                     {GATE_SCENE_TEXTS.closeLabel}
                   </div>
-                  <div className="text-[11px] opacity-80 mt-0.5">
+                  <div className="text-[13px] opacity-80 mt-0.5">
                     {GATE_SCENE_TEXTS.closeDesc(breachAlly.name)}
                   </div>
                 </button>
@@ -143,16 +143,16 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                   type="button"
                   data-testid="squad-breach-preserve-btn"
                   onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'preserve' })}
-                  className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                  className="min-h-[44px] text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
                   style={{
                     backgroundColor: `${palette.world}e6`,
                     borderColor: `${breachAlly.accentColor}99`,
                   }}
                 >
-                  <div className="font-mono text-xs font-semibold" style={{ color: breachAlly.accentColor }}>
+                  <div className="text-sm font-semibold" style={{ color: breachAlly.accentColor }}>
                     {GATE_SCENE_TEXTS.holdLabel}
                   </div>
-                  <div className="text-[11px] opacity-80 mt-0.5">
+                  <div className="text-[13px] opacity-80 mt-0.5">
                     {GATE_SCENE_TEXTS.holdDesc(breachAlly.name)}
                   </div>
                 </button>
@@ -162,16 +162,16 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     type="button"
                     data-testid="squad-breach-batteries-btn"
                     onClick={() => dispatch({ kind: 'resolve_squad_breach', choice: 'batteries' })}
-                    className="text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
+                    className="min-h-[44px] text-left px-3 py-2.5 border cursor-pointer transition-opacity hover:opacity-100 opacity-95"
                     style={{
                       backgroundColor: `${palette.world}e6`,
                       borderColor: `${ACT1_LAMP_AMBER_HEX}cc`,
                     }}
                   >
-                    <div className="font-mono text-xs font-semibold" style={{ color: ACT1_LAMP_AMBER_HEX }}>
+                    <div className="text-sm font-semibold" style={{ color: ACT1_LAMP_AMBER_HEX }}>
                       {GATE_SCENE_TEXTS.batteriesLabel}
                     </div>
-                    <div className="text-[11px] opacity-80 mt-0.5">
+                    <div className="text-[13px] opacity-80 mt-0.5">
                       {GATE_SCENE_TEXTS.batteriesDesc(breachAlly.name)}
                     </div>
                   </button>
@@ -195,30 +195,32 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
           }
           eyebrow={
             modal.kind === 'shrine'
-              ? 'NODO DE SACRIFICIO // RIESGO Y RECOMPENSA'
+              ? 'Sacrificio y apuesta'
               : modal.kind === 'camp_forge'
-                ? `FORJA DE CAMPAÑA // ${decisions.forgeUsesRemaining} USOS`
+                ? decisions.forgeUsesRemaining === 1
+                  ? '1 uso restante'
+                  : `${decisions.forgeUsesRemaining} usos restantes`
                 : modal.kind === 'risk_pact'
-                  ? 'PACTO DE RIESGO // 0% INFLACIÓN DE HP'
+                  ? 'Pacto opcional'
                   : modal.kind === 'waypoint'
-                    ? 'RED DE VIAJE RÁPIDO // WORLDSAVEV2'
-                    : 'EVENTO REACTIVO // DECISIÓN DE BUILD'
+                    ? 'Red de viaje rápido'
+                    : 'Encuentro'
           }
           title={
             <>
-              {modal.kind === 'shrine' && '✦ Santuario de Sacrificio & Altar de Apuesta'}
-              {modal.kind === 'camp_forge' && `⚒ Forja de Campamento (${decisions.forgeUsesRemaining} usos)`}
-              {modal.kind === 'risk_pact' && (modal.incursionProfile ? `❖ Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : '⚔ Pacto de Riesgo Opcional')}
-              {modal.kind === 'waypoint' && '✦ Punto de Viaje Rápido'}
-              {modal.kind === 'reactive_event' && modal.eventId && `${REACTIVE_EVENT_MAP[modal.eventId].glyph} ${REACTIVE_EVENT_MAP[modal.eventId].title}`}
+              {modal.kind === 'shrine' && 'Santuario de sacrificio'}
+              {modal.kind === 'camp_forge' && 'Forja de campaña'}
+              {modal.kind === 'risk_pact' && (modal.incursionProfile ? `Incursión: ${INCURSION_PROFILE_MAP[modal.incursionProfile].name}` : 'Pacto de riesgo')}
+              {modal.kind === 'waypoint' && 'Punto de viaje rápido'}
+              {modal.kind === 'reactive_event' && modal.eventId && REACTIVE_EVENT_MAP[modal.eventId].title}
             </>
           }
           onClose={() => dispatch({ kind: 'close_modal' })}
         >
 
             {modal.vote && (
-              <div className="px-2.5 py-1 bg-[#171b26] border border-[#38bdf8]/50 font-mono text-[11px] text-[#bae6fd]">
-                Voto grupal activo · {modal.vote.timerSec.toFixed(1)}s restantes ({modal.vote.castCount} votos)
+              <div className="px-3 py-1.5 bg-[#131416] border border-[#a47c43] text-[13px] text-[#c9973e] tabular-nums">
+                Voto grupal activo · {modal.vote.timerSec.toFixed(1)} s restantes ({modal.vote.castCount} votos)
               </div>
             )}
 
@@ -226,8 +228,8 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {modal.kind === 'shrine' && (
               <div className="flex flex-col gap-2">
                 {decisions.worldBackbone?.shrineFreePactAvailable && (
-                  <div className="px-2 py-1 bg-[#10201b] border border-[#34d399] font-mono text-[10px] text-[#34d399]">
-                    ✦ Hito de Códice (24): Próximo Pacto de Sacrificio con 0 penalización de HP máx.
+                  <div className="px-3 py-1.5 bg-[#131416] border border-[#a47c43] text-[13px] text-[#c9973e]">
+                    Hito del códice (24): el próximo pacto de sacrificio no reduce tu vida máxima.
                   </div>
                 )}
                 {SACRIFICE_PACTS.map((p) => (
@@ -235,26 +237,26 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => dispatch({ kind: 'vote_or_pick', optionId: p.id })}
-                    className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border cursor-pointer"
+                    className="min-h-[44px] text-left p-3 bg-[#131416] hover:bg-[#1a1a1b] border cursor-pointer transition-colors"
                     style={{ borderColor: p.accentColor }}
                   >
-                    <div className="font-mono text-xs font-bold" style={{ color: p.accentColor }}>
-                      {p.glyph} {p.name} ({p.durationStages} etapas)
+                    <div className="text-sm font-semibold" style={{ color: p.accentColor }}>
+                      {p.name} ({p.durationStages} {p.durationStages === 1 ? 'etapa' : 'etapas'})
                     </div>
-                    <div className="text-xs crucible-payoff-line mt-1">✦ {p.benefit}</div>
-                    <div className="text-[11px] crucible-cost-line mt-0.5">▲ Coste: {p.cost}</div>
+                    <div className="text-[13px] text-[#c9973e] border-l-2 border-[#a47c43] pl-2 mt-1">{p.benefit}</div>
+                    <div className="text-[13px] text-[#d9776c] border-l-2 border-[#d9776c] pl-2 mt-1">Coste: {p.cost}</div>
                   </button>
                 ))}
                 {modal.wagerPreview && (
                   <button
                     type="button"
                     onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'wager_ambush' })}
-                    className="text-left p-2.5 bg-[#1d1508] hover:bg-[#2a1f0b] border border-[#fbbf24] cursor-pointer"
+                    className="min-h-[44px] text-left p-3 bg-[#131416] hover:bg-[#1a1a1b] border border-[#a47c43] cursor-pointer transition-colors"
                   >
-                    <div className="font-mono text-xs font-bold text-[#fde047]">
-                      ⚔ Altar de Apuesta · Premio exacto: {modal.wagerPreview.title}
+                    <div className="text-sm font-semibold text-[#c9973e]">
+                      Altar de apuesta · Premio: {modal.wagerPreview.title}
                     </div>
-                    <div className="text-[11px] text-[#fcd34d]">{modal.wagerPreview.subtitle}</div>
+                    <div className="text-[13px] text-[#c7bfae] mt-0.5">{modal.wagerPreview.subtitle}</div>
                   </button>
                 )}
               </div>
@@ -262,46 +264,50 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
 
             {/* Mid-Run Camp Forge */}
             {modal.kind === 'camp_forge' && (
-              <div className="flex flex-col gap-2.5 font-mono text-xs">
+              <div className="flex flex-col gap-3 text-[13px]">
                 {decisions.worldBackbone?.forgeFreeRerollAvailable && (
                   <button
                     type="button"
                     onClick={() => dispatch({ kind: 'forge_free_reroll' })}
-                    className="px-2.5 py-1 bg-[#10201b] hover:bg-[#173028] border border-[#34d399] text-[#34d399] font-bold text-[11px] cursor-pointer"
+                    className="min-h-[44px] px-3 py-1.5 bg-[#131416] hover:bg-[#1a1a1b] border border-[#a47c43] text-[#c9973e] font-semibold text-[13px] cursor-pointer"
                   >
-                    ✦ Tirada Gratuita de Códice (1/visita)
+                    Tirada gratuita del códice (una por visita)
                   </button>
                 )}
                 {decisions.pendingMeltDraft && decisions.pendingMeltDraft.length > 0 ? (
-                  <div className="flex flex-col gap-1.5">
-                    <div className="text-[#fde047] font-bold">Elige 1 reliquia fundida:</div>
+                  <div className="flex flex-col gap-2">
+                    <div className="text-[#c9973e] font-semibold text-sm">Elige una reliquia fundida:</div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {decisions.pendingMeltDraft.map((rid) => (
                         <button
                           key={rid}
                           type="button"
                           onClick={() => dispatch({ kind: 'forge_pick_melted', relicId: rid })}
-                          className="p-2 bg-[#161b29] hover:bg-[#222a3f] border border-[#fb923c] text-left cursor-pointer"
+                          className="min-h-[44px] p-2.5 bg-[#131416] hover:bg-[#1a1a1b] border border-[#a47c43] text-left cursor-pointer"
                         >
-                          <div className="font-bold text-[#fde047]">{RELIC_MAP[rid]?.name ?? rid}</div>
-                          <div className="text-[10px] text-[#cbd5e1]">{RELIC_MAP[rid]?.shortDesc}</div>
+                          <div className="font-semibold text-[#ece3cf]">{RELIC_MAP[rid]?.name ?? rid}</div>
+                          <div className="text-[13px] text-[#c7bfae] mt-0.5">{RELIC_MAP[rid]?.shortDesc}</div>
                         </button>
                       ))}
                     </div>
                   </div>
                 ) : (
                   <>
-                    <div className="p-2 bg-[#121622] border border-white/15 flex flex-col gap-1.5">
-                      <div className="font-bold text-[#fb923c]">1. Templar Identidad ({WEAPON_META_MAP[activeWeapon]?.name ?? activeWeapon})</div>
-                      <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-col gap-2">
+                      <div className="font-semibold text-sm text-[#ece3cf]">1. Templar identidad ({WEAPON_META_MAP[activeWeapon]?.name ?? activeWeapon})</div>
+                      <div className="flex flex-wrap gap-1.5">
                         {ALL_RUN_FANTASY_IDS.map((fId) => (
                           <button
                             key={fId}
                             type="button"
                             onClick={() => setSelectedTag(fId)}
-                            className={`px-1.5 py-0.5 border text-[10px] cursor-pointer ${selectedTag === fId ? 'border-[#fde047] bg-[#262010]' : 'border-white/15'}`}
+                            className={`px-2.5 py-1 border text-[13px] cursor-pointer ${
+                              selectedTag === fId
+                                ? 'border-[#a47c43] bg-[#1a1a1b] text-[#c9973e] font-semibold'
+                                : 'border-[#2f2d29] bg-[#131416] text-[#c7bfae] hover:bg-[#1a1a1b]'
+                            }`}
                           >
-                            {RUN_FANTASY_MAP[fId].glyph} {RUN_FANTASY_MAP[fId].name}
+                            {RUN_FANTASY_MAP[fId].name}
                           </button>
                         ))}
                       </div>
@@ -309,36 +315,36 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                         type="button"
                         disabled={decisions.forgeUsesRemaining <= 0}
                         onClick={() => dispatch({ kind: 'forge_templar', weaponId: activeWeapon, newTag: selectedTag })}
-                        className="y2k-btn-primary px-2.5 py-1 text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                        className="y2k-btn-primary min-h-[44px] px-3 py-1.5 text-sm font-semibold cursor-pointer disabled:opacity-40"
                       >
-                        Aplicar 2.ª etiqueta → {RUN_FANTASY_MAP[selectedTag].name}
+                        Aplicar segunda etiqueta: {RUN_FANTASY_MAP[selectedTag].name}
                       </button>
                     </div>
 
-                    <div className="p-2 bg-[#121622] border border-white/15 flex flex-col gap-1.5">
-                      <div className="font-bold text-[#38bdf8]">2. Modulador Táctico</div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    <div className="border-t border-[#2f2d29] pt-3 flex flex-col gap-2">
+                      <div className="font-semibold text-sm text-[#ece3cf]">2. Modulador táctico</div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {TACTICAL_MODULATORS.map((m) => (
                           <button
                             key={m.id}
                             type="button"
                             disabled={decisions.forgeUsesRemaining <= 0}
                             onClick={() => dispatch({ kind: 'forge_modulator', modulatorId: m.id })}
-                            className="p-2 bg-[#181e2e] hover:bg-[#232c42] border border-[#38bdf8]/60 text-left cursor-pointer disabled:opacity-40"
+                            className="min-h-[44px] p-2.5 bg-[#131416] hover:bg-[#1a1a1b] border border-[#3a352c] hover:border-[#a47c43] text-left cursor-pointer disabled:opacity-40"
                           >
-                            <div className="font-bold text-[#e5dfd2]">{m.name}</div>
-                            <div className="text-[10px] text-[#34d399]">{m.upside}</div>
-                            <div className="text-[10px] text-[#fda4af]">{m.downside}</div>
+                            <div className="font-semibold text-[#ece3cf]">{m.name}</div>
+                            <div className="text-[13px] text-[#c9973e] mt-0.5">{m.upside}</div>
+                            <div className="text-[13px] text-[#d9776c]">{m.downside}</div>
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    <div className="p-2 bg-[#121622] border border-white/15 flex flex-col gap-1.5">
-                      <div className="font-bold text-[#f43f5e]">3. Fundir Reliquia (destruye 1 → elige entre 3)</div>
-                      <div className="flex flex-wrap gap-1">
+                    <div className="border-t border-[#2f2d29] pt-3 flex flex-col gap-2">
+                      <div className="font-semibold text-sm text-[#d9776c]">3. Fundir reliquia (destruye una y elige entre tres)</div>
+                      <div className="flex flex-wrap gap-1.5">
                         {decisions.spareRelicIds.length === 0 && (
-                          <span className="text-[10px] text-[#94a3b8]">Sin reliquias sobrantes para fundir.</span>
+                          <span className="text-[13px] text-[#a39e93]">No tienes reliquias sobrantes para fundir.</span>
                         )}
                         {decisions.spareRelicIds.map((rid) => (
                           <button
@@ -346,7 +352,7 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                             type="button"
                             disabled={decisions.forgeUsesRemaining <= 0}
                             onClick={() => dispatch({ kind: 'forge_melt', relicId: rid })}
-                            className="px-2 py-1 bg-[#221218] hover:bg-[#331922] border border-[#f43f5e]/60 text-[10px] cursor-pointer disabled:opacity-40"
+                            className="min-h-[44px] px-3 py-1.5 bg-[#131416] hover:bg-[#1a1a1b] border border-[#d9776c]/60 text-[13px] text-[#ece3cf] cursor-pointer disabled:opacity-40"
                           >
                             Fundir {RELIC_MAP[rid]?.name ?? rid}
                           </button>
@@ -363,31 +369,31 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
               <div className="flex flex-col gap-2">
                 {modal.incursionProfile && (
                   <div
-                    className="p-2 bg-[#101624] border font-mono text-[11px]"
+                    className="p-2.5 bg-[#131416] border text-[13px]"
                     style={{ borderColor: INCURSION_PROFILE_MAP[modal.incursionProfile].accentColor }}
                   >
-                    <div className="font-bold" style={{ color: INCURSION_PROFILE_MAP[modal.incursionProfile].accentColor }}>
-                      ◎ {INCURSION_PROFILE_MAP[modal.incursionProfile].name}
+                    <div className="font-semibold text-sm" style={{ color: INCURSION_PROFILE_MAP[modal.incursionProfile].accentColor }}>
+                      {INCURSION_PROFILE_MAP[modal.incursionProfile].name}
                     </div>
-                    <div className="text-[#cbd5e1] text-[10px]">
+                    <div className="text-[#c7bfae] text-[13px] mt-0.5">
                       {INCURSION_PROFILE_MAP[modal.incursionProfile].subtitle}
                     </div>
                   </div>
                 )}
                 {crucible && (
-                  <div className="p-2 bg-[#180c24] border border-[#c026d3]/80 flex items-center justify-between gap-2 font-mono text-[10px]">
+                  <div className="p-2.5 bg-[#131416] border border-[#3a352c] flex flex-wrap items-center justify-between gap-2 text-[13px]">
                     <div>
-                      <span className="text-[#f0abfc] font-bold">
-                        ◈ CRISOL {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · PRESIÓN {crucible.riftPressure}/5
+                      <span className="text-[#c9973e] font-semibold tabular-nums">
+                        Crisol {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · Presión {crucible.riftPressure}/5
                       </span>
-                      <div className="text-[#cbd5e1]">Semilla: {crucible.seedCode}</div>
+                      <div className="text-[#a39e93]">Semilla: {crucible.seedCode}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowCrucibleBoard(true)}
-                      className="px-2 py-1 bg-[#3b0764] hover:bg-[#581c87] border border-[#e879f9] text-[#fdf4ff] font-bold cursor-pointer"
+                      className="y2k-btn-ghost min-h-[44px] px-3 py-1.5 text-[13px] font-semibold cursor-pointer"
                     >
-                      ⚙ Crisol / Semilla
+                      Crisol y semilla
                     </button>
                   </div>
                 )}
@@ -396,22 +402,22 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
                     key={rp.id}
                     type="button"
                     onClick={() => dispatch({ kind: 'vote_or_pick', optionId: rp.id })}
-                    className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border cursor-pointer"
+                    className="min-h-[44px] text-left p-3 bg-[#131416] hover:bg-[#1a1a1b] border cursor-pointer transition-colors"
                     style={{ borderColor: rp.accentColor }}
                   >
-                    <div className="font-mono text-xs font-bold" style={{ color: rp.accentColor }}>
-                      {rp.glyph} {rp.name}
+                    <div className="text-sm font-semibold" style={{ color: rp.accentColor }}>
+                      {rp.name}
                     </div>
-                    <div className="text-xs crucible-cost-line mt-1">▲ {rp.ruleEffect}</div>
-                    <div className="text-[11px] crucible-payoff-line mt-0.5">✦ {rp.payoffSummary}</div>
+                    <div className="text-[13px] text-[#d9776c] border-l-2 border-[#d9776c] pl-2 mt-1">{rp.ruleEffect}</div>
+                    <div className="text-[13px] text-[#c9973e] border-l-2 border-[#a47c43] pl-2 mt-1">{rp.payoffSummary}</div>
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'none' })}
-                  className="p-2 bg-[#171a24] hover:bg-[#232838] border border-white/20 font-mono text-xs cursor-pointer"
+                  className="y2k-btn-ghost min-h-[44px] px-3 py-2 text-sm cursor-pointer"
                 >
-                  Partir sin Pacto de Riesgo
+                  Partir sin pacto de riesgo
                 </button>
               </div>
             )}
@@ -424,33 +430,33 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
             {/* 8 Short Reactive Events */}
             {modal.kind === 'reactive_event' && modal.eventId && modal.eventView && (
               <div className="flex flex-col gap-2">
-                <p className="text-xs text-[#d6d3cb] whitespace-pre-line">{REACTIVE_EVENT_MAP[modal.eventId].prompt}</p>
+                <p className="text-sm text-[#c7bfae] whitespace-pre-line m-0">{REACTIVE_EVENT_MAP[modal.eventId].prompt}</p>
                 <button
                   type="button"
                   onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'base' })}
-                  className="text-left p-2.5 bg-[#121622] hover:bg-[#1b2234] border border-white/25 cursor-pointer"
+                  className="min-h-[44px] text-left p-3 bg-[#131416] hover:bg-[#1a1a1b] border border-[#3a352c] cursor-pointer"
                 >
-                  <div className="font-mono text-xs font-bold text-[#e5dfd2]">{REACTIVE_EVENT_MAP[modal.eventId].baseLabel}</div>
-                  <div className="text-[11px] text-[#cbd5e1]">{REACTIVE_EVENT_MAP[modal.eventId].baseSummary}</div>
+                  <div className="text-sm font-semibold text-[#ece3cf]">{REACTIVE_EVENT_MAP[modal.eventId].baseLabel}</div>
+                  <div className="text-[13px] text-[#c7bfae] mt-0.5">{REACTIVE_EVENT_MAP[modal.eventId].baseSummary}</div>
                 </button>
                 <button
                   type="button"
                   disabled={!modal.eventView.unlockAvailable}
                   onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'unlock' })}
-                  className="text-left p-2.5 bg-[#101c1a] hover:bg-[#162825] border border-[#2ea893] cursor-pointer disabled:opacity-45"
+                  className="min-h-[44px] text-left p-3 bg-[#131416] hover:bg-[#1a1a1b] border border-[#a47c43] cursor-pointer disabled:opacity-45"
                 >
-                  <div className="font-mono text-xs font-bold text-[#34d399]">
-                    ✦ {REACTIVE_EVENT_MAP[modal.eventId].unlockLabel} ({modal.eventView.unlockLabel})
+                  <div className="text-sm font-semibold text-[#c9973e]">
+                    {REACTIVE_EVENT_MAP[modal.eventId].unlockLabel} ({modal.eventView.unlockLabel})
                   </div>
-                  <div className="text-[11px] text-[#cbd5e1]">{REACTIVE_EVENT_MAP[modal.eventId].unlockSummary}</div>
+                  <div className="text-[13px] text-[#c7bfae] mt-0.5">{REACTIVE_EVENT_MAP[modal.eventId].unlockSummary}</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => dispatch({ kind: 'vote_or_pick', optionId: 'faction' })}
-                  className="text-left p-2.5 bg-[#1b1526] hover:bg-[#261d36] border border-[#a855f7] cursor-pointer"
+                  className="min-h-[44px] text-left p-3 bg-[#131416] hover:bg-[#1a1a1b] border border-[#3a352c] hover:border-[#a47c43] cursor-pointer"
                 >
-                  <div className="font-mono text-xs font-bold text-[#c084fc]">{REACTIVE_EVENT_MAP[modal.eventId].factionLabel}</div>
-                  <div className="text-[11px] text-[#cbd5e1]">{REACTIVE_EVENT_MAP[modal.eventId].factionSummary}</div>
+                  <div className="text-sm font-semibold text-[#a58a5c]">{REACTIVE_EVENT_MAP[modal.eventId].factionLabel}</div>
+                  <div className="text-[13px] text-[#c7bfae] mt-0.5">{REACTIVE_EVENT_MAP[modal.eventId].factionSummary}</div>
                 </button>
               </div>
             )}

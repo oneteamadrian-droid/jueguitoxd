@@ -8,9 +8,9 @@ export const RiftPressureBadge: React.FC<{ pressure: number }> = React.memo(({ p
     <span
       data-testid="sector-rift-pressure-badge"
       title={view.rules.join(' · ')}
-      className="y2k-cut-sm px-1.5 py-0.5 text-[9px] font-mono font-extrabold uppercase tracking-[0.12em] border border-[#a855f7] bg-[#210d30] text-[#e9d5ff]"
+      className="y2k-cut-sm px-2 py-0.5 text-[13px] font-semibold border border-[#d9776c]/70 bg-[#131416] text-[#d9776c]"
     >
-      ◈ GRIETA P{view.level}
+      Grieta {view.level}
       {view.name ? ` · ${view.name}` : ''}
     </span>
   );
@@ -27,7 +27,7 @@ export const RiftPressureRules: React.FC<{ pressure: number }> = React.memo(({ p
       {rules.map((rule) => (
         <span
           key={rule}
-          className="px-1.5 py-px text-[9px] font-mono font-bold border border-[#a855f7]/50 bg-[#210d30]/80 text-[#e9d5ff]"
+          className="px-2 py-0.5 text-[13px] font-medium border border-[#3a352c] bg-[#131416]/90 text-[#c7bfae]"
         >
           {rule}
         </span>

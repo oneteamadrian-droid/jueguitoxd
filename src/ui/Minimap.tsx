@@ -24,20 +24,21 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
   const oy = (MAP_H - drawH) * 0.5;
   const px = (x: number) => ox + x * scale;
   const py = (y: number) => oy + y * scale;
-  const borderAccent = isBonusRoom ? '#c9973e' : isBossRoom ? '#d92638' : '#e5dfd2';
+  const borderAccent = isBonusRoom ? '#c9973e' : isBossRoom ? '#d92638' : '#ece3cf';
   const rooms = Array.from({ length: roomsInCurrentStage }, (_, idx) => idx + 1);
+  const doorCount = minimap.routeDoors?.length ?? 1;
 
   return (
     <div
       data-testid="minimap"
-      className="y2k-frame y2k-frame-reticle flex flex-col gap-1.5 p-2 pointer-events-none select-none"
+      className="y2k-frame flex flex-col gap-1.5 p-2 pointer-events-none select-none"
     >
-      <div className="flex items-center justify-between gap-2 text-[10px] font-mono font-bold leading-none tracking-wider">
-        <span className="uppercase truncate max-w-[108px]" style={{ color: borderAccent }}>
-          {isBonusRoom ? 'SANTUARIO' : `E${floorNumber} // ${biomeName}`}
+      <div className="flex items-center justify-between gap-2 text-[13px] font-semibold leading-tight">
+        <span className="truncate max-w-[116px]" style={{ color: borderAccent }}>
+          {isBonusRoom ? 'Santuario' : `Etapa ${floorNumber} · ${biomeName}`}
         </span>
-        <span className="text-[#9b968a] tabular-nums shrink-0">
-          {isBonusRoom ? 'BONUS' : `${roomInStage}/${roomsInCurrentStage}`}
+        <span className="text-[#a39e93] tabular-nums shrink-0">
+          {isBonusRoom ? 'Refugio' : `${roomInStage}/${roomsInCurrentStage}`}
         </span>
       </div>
 
@@ -72,7 +73,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         width={MAP_W}
         height={MAP_H}
         viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-        className="bg-[#060609] border border-[#3a3e47] block"
+        className="bg-[#060609] border border-[#2f2d29] block"
       >
         <rect
           x={ox}
@@ -131,7 +132,7 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
             y={py(minimap.exitY)}
             width={Math.max(5, minimap.exitWidth * scale)}
             height={Math.max(5, minimap.exitHeight * scale)}
-            fill={minimap.exitUnlocked ? '#34d399' : '#575b66'}
+            fill={minimap.exitUnlocked ? '#c9973e' : '#575b66'}
           />
         )}
 
@@ -242,12 +243,12 @@ export const Minimap: React.FC<MinimapProps> = ({ hud }) => {
         />
       </svg>
 
-      <div className="flex items-center justify-between text-[9px] font-mono text-[#9b968a] leading-none">
-        <span>[M] MAPA RUTA</span>
+      <div className="flex items-center justify-between text-[13px] text-[#a39e93] leading-tight">
+        <span>[M] Mapa</span>
         {minimap.secretWallOpened ? (
-          <span className="text-[#fde047] font-bold">✦ SECRETA</span>
+          <span className="text-[#c9973e] font-semibold">Secreta</span>
         ) : (
-          <span>{(minimap.routeDoors?.length ?? 1)} {(minimap.routeDoors?.length ?? 1) > 1 ? 'PUERTAS' : 'SALIDA'}</span>
+          <span className="tabular-nums">{doorCount} {doorCount > 1 ? 'puertas' : 'salida'}</span>
         )}
       </div>
     </div>

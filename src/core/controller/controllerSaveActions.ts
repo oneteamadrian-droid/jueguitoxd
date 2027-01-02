@@ -195,7 +195,7 @@ export function resumeSuspendedRun(
   if (!isSoloRunSaveContext(ctrl.world)) return false;
   const save = loadRunSuspendSave(storage);
   if (!save) {
-    notify(state, '⚠ No hay una expedición guardada válida para reanudar');
+    notify(state, 'No hay una expedición guardada válida para reanudar');
     return false;
   }
 
@@ -227,7 +227,7 @@ export function resumeSuspendedRun(
     syncSoundtrack(ctrl);
   }
 
-  notify(state, '▶ Expedición reanudada');
+  notify(state, 'Expedición reanudada');
   blurActiveElement();
   emitHudNow(ctrl, state);
   return true;

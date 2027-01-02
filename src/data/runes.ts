@@ -78,13 +78,6 @@ export interface RuneDef {
   readonly synergyHint: string;
 }
 
-export const CRAFT_MATERIAL_META: Readonly<
-  Record<CraftMaterialId, { id: CraftMaterialId; name: string; shortLabel: string; glyph: string; color: string }>
-> = {
-  slag_shard: { id: 'slag_shard', name: 'Escoria Férrea', shortLabel: 'ESCORIA', glyph: '⚒', color: '#fb923c' },
-  rune_essence: { id: 'rune_essence', name: 'Esencia Rúnica', shortLabel: 'ESENCIA', glyph: '❖', color: '#c084fc' },
-};
-
 export const DISMANTLE_BASE_RETURNS: Readonly<
   Record<EquipmentRarity, { slag_shard: number; rune_essence: number }>
 > = {

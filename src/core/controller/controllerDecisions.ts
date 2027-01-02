@@ -166,7 +166,7 @@ export function handleCrucibleDecisionAction(
       riftPressure: parsed.kind === 'daily' ? undefined : (save.riftPressure ?? 0),
       reseedWorldRng: true,
     });
-    notify(state, `✦ Semilla aplicada: ${configured.seedCode} · Presión ${configured.riftPressure}`);
+    notify(state, `Semilla aplicada: ${configured.seedCode} · Presión ${configured.riftPressure}`);
     emitHudNow(ctrl, state);
     return true;
   }
@@ -179,7 +179,7 @@ export function handleCrucibleDecisionAction(
       riftPressure: save.riftPressure ?? 0,
       reseedWorldRng: true,
     });
-    notify(state, `✦ Nueva semilla compartida: ${nextSeed}`);
+    notify(state, `Nueva semilla compartida: ${nextSeed}`);
     emitHudNow(ctrl, state);
     return true;
   }
@@ -191,7 +191,7 @@ export function handleCrucibleDecisionAction(
       reseedWorldRng: true,
       ignoreUnlockCap: true,
     });
-    notify(state, `♛ CRISOL DIARIO: ${dailyCode} · 2 Mutadores · Presión 3`);
+    notify(state, `Crisol diario: ${dailyCode} · 2 Mutadores · Presión 3`);
     ctrl.enterWorldRegion();
     return true;
   }
@@ -218,14 +218,14 @@ function settleModalChoice(ctrl: GameController, state: ControllerState, modal: 
       }
       startWagerAltarAmbush(ctrl.world, modal.nodeId);
       ctrl.audio.playPickup();
-      notify(state, '⚔ Altar de Apuesta activado · Limpia en < 35 s o sin golpes T2');
+      notify(state, 'Altar de Apuesta activado · Limpia en menos de 35 s o sin recibir golpes fuertes');
     } else if (isSacrificePactId(optionId)) {
       if (ctrl.world.runtime.worldRegion && !ctrl.world.runtime.worldRegion.usedInteractableIds.includes(modal.nodeId)) {
         ctrl.world.runtime.worldRegion.usedInteractableIds.push(modal.nodeId);
       }
       activateSacrificePact(ctrl.world, optionId);
       ctrl.audio.playSynergyActivated();
-      notify(state, '✦ Pacto de Sacrificio sellado');
+      notify(state, 'Pacto de Sacrificio sellado');
     }
     ds.activeModal = null;
     checkpointCalmRoom(ctrl, state);
@@ -469,7 +469,7 @@ export function dispatchDecisionAction(
     completeOnboardingCue(ctrl.world, 'first_map_waypoint');
     const resolved = resolveCrossRegionWaypoint(action.targetId);
     if (!resolved.ok) {
-      if (resolved.reason) notify(state, `🔒 ${resolved.reason}`);
+      if (resolved.reason) notify(state, resolved.reason);
       return { ok: false, message: resolved.reason };
     }
     if (resolved.isHub || action.targetId === HUB_WAYPOINT_ID) {
@@ -478,7 +478,7 @@ export function dispatchDecisionAction(
     }
     const wp = resolved.waypoint!;
     ctrl.enterWorldRegion(wp.regionId, wp.sectorId, wp.spawnId);
-    notify(state, `✦ Viaje rápido: ${wp.label}`);
+    notify(state, `Viaje rápido: ${wp.label}`);
     return { ok: true };
   }
   if (action.kind === 'set_hub_attunement') {
@@ -495,7 +495,7 @@ export function dispatchDecisionAction(
   }
   if (action.kind === 'buy_smuggled_stash') {
     const res = purchaseHubSmuggledStash(ctrl.world);
-    if (res.ok && res.relic) { ctrl.audio.playRelicPickup(true); notify(state, `✦ ${res.relic.name}`); }
+    if (res.ok && res.relic) { ctrl.audio.playRelicPickup(true); notify(state, res.relic.name); }
     else if (res.reason) notify(state, res.reason);
     emitHudNow(ctrl, state);
     return { ok: res.ok, message: res.reason };
@@ -548,7 +548,7 @@ export function dispatchDecisionAction(
   }
   if (action.kind === 'reset_onboarding') {
     resetOnboardingProgress(ctrl.world);
-    notify(state, '✦ Guías diegéticas reiniciadas');
+    notify(state, 'Las pistas vuelven a salir');
     emitHudNow(ctrl, state);
     return { ok: true };
   }

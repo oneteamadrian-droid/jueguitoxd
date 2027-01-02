@@ -23,10 +23,10 @@ type CodexTab = 'relics' | 'fantasies' | 'synergies' | 'weapons' | 'bestiary' | 
 const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: string }> = [
   { id: 'feinter', name: 'Acechador de Hoja', role: 'Asesino encapuchado de cuchillas curvas y fintas' },
   { id: 'zigzag', name: 'Sabueso Cibernético', role: 'Flanqueador veloz de ráfagas diagonales' },
-  { id: 'swarmer', name: 'Garrapata Ósea', role: 'Drone arácnido de presión en enjambre' },
+  { id: 'swarmer', name: 'Garrapata Ósea', role: 'Dron arácnido de presión en enjambre' },
   { id: 'bulwark', name: 'Juggernaut Acorazado', role: 'Coloso de escudo metálico y carga sísmica' },
   { id: 'blinker', name: 'Acólito de Fase', role: 'Teletransportador ocultista de abanico rúnico' },
-  { id: 'mortar', name: 'Artillero de Asedio', role: 'Trípode de mortero dorsal con bombardeo AoE' },
+  { id: 'mortar', name: 'Artillero de Asedio', role: 'Trípode de mortero dorsal con bombardeo de área' },
   { id: 'sniper', name: 'Vigía de Torre', role: 'Rifle largo óptico con línea de mira tensa' },
   { id: 'censor', name: 'Capataz de Línea', role: 'Marca con ceniza el suelo por donde no se pasa' },
   { id: 'lancer', name: 'Lancero de Hierro', role: 'Flanqueador agresivo de lanza neumática telescópica' },
@@ -34,6 +34,14 @@ const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: strin
   { id: 'rift_weaver', name: 'Tejedor de Grietas', role: 'Disruptor ocultista que corta la arena con haces de vacío' },
   { id: 'harrier', name: 'Hostigador Orbital', role: 'Interceptor curvo que castiga retiradas en línea recta' },
 ];
+
+function toSentenceCaseIfAllCaps(text: string): string {
+  const clean = text.replace(/\s*\/\/\s*/g, ' · ').trim();
+  if (clean.length > 1 && clean === clean.toUpperCase()) {
+    return clean.charAt(0) + clean.slice(1).toLowerCase();
+  }
+  return clean;
+}
 
 export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
   const [tab, setTab] = useState<CodexTab>('relics');
@@ -59,43 +67,43 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
       count: `${codex.fantasies.length + codex.catalysts.length}/${RUN_FANTASY_CATALOG.length + CATALYST_CATALOG.length}`,
     },
     { id: 'synergies', label: 'Sinergias', count: `${codex.synergies.length}/${TAG_SYNERGIES.length}` },
-    { id: 'weapons', label: 'Arsenal', count: `${codex.weapons.length}/${WEAPON_LIST.length}` },
+    { id: 'weapons', label: 'Armas', count: `${codex.weapons.length}/${WEAPON_LIST.length}` },
     {
       id: 'bestiary',
       label: 'Bestiario',
       count: `${codex.enemies.length + codex.affixes.length + codex.bosses.length}/${NORMAL_ENEMY_LABELS.length + NEW_ENEMY_ARCHETYPES.length + RESONANTE_ENEMY_ARCHETYPES.length + RULE_ELITE_AFFIX_CATALOG.length + BOSS_CATALOG.length}`,
     },
-    { id: 'events', label: 'Eventos', count: `${codex.events.length}/${NARRATIVE_EVENTS.length}` },
-    { id: 'expeditions', label: 'Expediciones', count: `${expeditionLog.length}` },
+    { id: 'events', label: 'Encuentros', count: `${codex.events.length}/${NARRATIVE_EVENTS.length}` },
+    { id: 'expeditions', label: 'Salidas', count: `${expeditionLog.length}` },
   ];
 
   return (
     <div
       data-testid="codex-modal"
-      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 safe-pad-overlay bg-[#060609]/92 y2k-scanlines select-none"
+      className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 safe-pad-overlay bg-[#05060b]/88 select-none"
     >
-      <div className="y2k-frame y2k-frame-reticle w-full max-w-4xl max-h-[86dvh] modal-card-compact modal-pad-tight flex flex-col p-4 sm:p-6 border-[#c9973e] overflow-hidden">
-        <div className="flex items-start justify-between gap-3 mb-3 shrink-0">
+      <div className="crucible-modal-shell w-full max-w-4xl max-h-[86dvh] modal-card-compact modal-pad-tight flex flex-col p-4 sm:p-5 overflow-hidden">
+        <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-[#2f2d29] shrink-0">
           <div>
-            <div className="y2k-label text-[10px] font-bold text-[#c9973e]">
-              ARCHIVO PERSISTENTE // SALAS SECRETAS: {codex.secretRoomsFound}
+            <div className="text-[13px] text-[#c9973e]">
+              Archivo · Salas secretas encontradas: <span className="font-mono-tabular">{codex.secretRoomsFound}</span>
             </div>
-            <h2 className="font-display font-bold text-2xl sm:text-3xl uppercase tracking-[0.08em] text-[#e5dfd2]">
-              Códice de la Mazmorra
+            <h2 className="m-0 font-display font-semibold text-[22px] text-[#ece3cf] mt-0.5">
+              Códice
             </h2>
           </div>
           <button
             type="button"
             data-testid="close-codex-button"
             onClick={onClose}
-            className="y2k-btn-ghost min-h-[38px] px-4 py-1.5 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer shrink-0"
+            className="y2k-btn-ghost min-w-[44px] min-h-[44px] px-3 text-sm cursor-pointer shrink-0"
           >
-            Cerrar [Esc]
+            Cerrar
           </button>
         </div>
 
         {/* Category Tabs */}
-        <div className="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-[#32353f] shrink-0">
+        <div className="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-[#2f2d29] shrink-0">
           {tabs.map((t) => {
             const active = tab === t.id;
             return (
@@ -103,13 +111,13 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`y2k-cut-sm px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] border cursor-pointer transition-colors ${
+                className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 text-sm font-medium border cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                    : 'bg-[#0c0d11] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                    ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]'
+                    : 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'
                 }`}
               >
-                {t.label} <span className="text-[#c9973e]">{t.count}</span>
+                {t.label} <span className="text-[#c9973e] font-mono-tabular">{t.count}</span>
               </button>
             );
           })}
@@ -124,21 +132,18 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               return (
                 <div
                   key={r.id}
-                  className="bg-[#0c0d11] border p-2.5 text-left"
-                  style={{ borderColor: seen ? rm.border : '#262933', opacity: seen ? 1 : 0.6 }}
+                  className="bg-[#131416] border p-3 text-left"
+                  style={{ borderColor: seen ? rm.border : '#2f2d29', opacity: seen ? 1 : 0.65 }}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
-                    <span style={{ color: seen ? rm.color : '#6d6a63' }}>
-                      {rm.label}
-                      {r.isAnchor ? ' // ANCLA' : ''}
-                    </span>
-                    <span className="text-[#c9973e]">{seen ? r.glyph : '?'}</span>
+                  <div className="text-[13px] mb-0.5" style={{ color: seen ? rm.color : '#a39e93' }}>
+                    {rm.label}
+                    {r.isAnchor ? ' · Ancla' : ''}
                   </div>
-                  <div className="font-display font-bold text-sm text-[#e5dfd2] uppercase">
-                    {seen ? r.name : '???'}
+                  <div className="font-display font-semibold text-base text-[#ece3cf]">
+                    {seen ? r.name : 'Sin descubrir'}
                   </div>
-                  <p className="text-[11px] text-[#9b968a] mt-1 leading-snug">
-                    {seen ? r.shortDesc : 'Descúbrela en una incursión para registrar sus propiedades.'}
+                  <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+                    {seen ? r.shortDesc : 'Encuéntrala en una salida para anotar sus efectos.'}
                   </p>
                 </div>
               );
@@ -158,20 +163,17 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               return (
                 <div
                   key={syn.id}
-                  className="bg-[#0c0d11] border p-3 text-left"
-                  style={{ borderColor: seen ? syn.accentColor : '#262933', opacity: seen ? 1 : 0.65 }}
+                  className="bg-[#131416] border border-[#2f2d29] p-3 text-left"
+                  style={{ borderColor: seen ? '#3a352c' : '#2f2d29', opacity: seen ? 1 : 0.65 }}
                 >
-                  <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
-                    <span style={{ color: syn.accentColor }}>
-                      NIVEL {syn.tier} // {syn.requirementLabel}
-                    </span>
-                    <span>{syn.glyph}</span>
+                  <div className="text-[13px] text-[#c9973e] mb-0.5">
+                    Nivel {syn.tier} · {syn.requirementLabel}
                   </div>
-                  <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-                    {seen ? syn.name : 'SINERGIA OCULTA'}
+                  <div className="font-display font-semibold text-base text-[#ece3cf]">
+                    {seen ? syn.name : 'Sinergia oculta'}
                   </div>
-                  <p className="text-[11px] text-[#9b968a] mt-1">
-                    {seen ? syn.shortDesc : `Combina ${syn.requirementLabel} en la misma build.`}
+                  <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+                    {seen ? syn.shortDesc : `Combina ${syn.requirementLabel} en la misma salida.`}
                   </p>
                 </div>
               );
@@ -184,20 +186,20 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               return (
                 <div
                   key={w.id}
-                  className="bg-[#0c0d11] border p-3 text-left"
-                  style={{ borderColor: seen ? rarity.color : '#262933', opacity: seen ? 1 : 0.6 }}
+                  className="bg-[#131416] border p-3 text-left"
+                  style={{ borderColor: seen ? rarity.color : '#2f2d29', opacity: seen ? 1 : 0.65 }}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase mb-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] mb-0.5">
                     <span style={{ color: rarity.color }}>{rarity.label}</span>
-                    <span className="text-[#8d887d]">
-                      {describeShotCost(w.id)} · {w.tags.map((t) => RELIC_TAG_LABELS[t]).join('/')}
+                    <span className="text-[#a39e93]">
+                      {describeShotCost(w.id)} · {w.tags.map((t) => RELIC_TAG_LABELS[t]).join(', ')}
                     </span>
                   </div>
-                  <div className="font-display font-bold text-base uppercase text-[#e5dfd2]">
-                    {seen ? w.name : 'ARMA DESCONOCIDA'}
+                  <div className="font-display font-semibold text-base text-[#ece3cf]">
+                    {seen ? w.name : 'Arma desconocida'}
                   </div>
-                  <p className="text-[11px] text-[#9b968a] mt-1">
-                    {seen ? w.shortDesc : 'Equípala en un pedestal, gachapón o cofre de jefe.'}
+                  <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+                    {seen ? w.shortDesc : 'Recógela durante una salida para anotarla.'}
                   </p>
                 </div>
               );
@@ -212,19 +214,21 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 return (
                   <div
                     key={e.id}
-                    className="bg-[#0c0d11] border border-[#3a3e47] p-3 text-left"
-                    style={{ opacity: seen ? 1 : 0.6 }}
+                    className="bg-[#131416] border border-[#2f2d29] p-3 text-left"
+                    style={{ opacity: seen ? 1 : 0.65 }}
                   >
-                    <div className="text-[10px] font-mono uppercase text-[#9b968a] mb-1">HOSTIL NORMAL</div>
-                    <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-                      {seen ? e.name : 'HOSTIL NO REGISTRADO'}
+                    <div className="text-[13px] text-[#a39e93] mb-0.5">Enemigo</div>
+                    <div className="font-display font-semibold text-base text-[#ece3cf]">
+                      {seen ? e.name : 'Enemigo sin registrar'}
                     </div>
-                    <p className="text-[11px] text-[#9b968a] mt-1">{seen ? e.role : 'Abate a esta unidad.'}</p>
+                    <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+                      {seen ? e.role : 'Enfréntate a este enemigo para anotarlo.'}
+                    </p>
                     {seen && intel && (
-                      <div className="mt-1.5 pt-1.5 border-t border-[#232630] font-mono text-[10px] space-y-0.5">
-                        <div className="text-[#fbbf24]">Amenaza: {intel.mainThreat}</div>
-                        <div className="text-[#2ea893]">Táctica: {intel.counterplay}</div>
-                        <div className="text-[#c9973e]">Botín: {intel.associatedMaterials}</div>
+                      <div className="mt-2 pt-2 border-t border-[#2f2d29] text-[13px] space-y-1">
+                        <div className="text-[#d9776c]">Amenaza: {intel.mainThreat}</div>
+                        <div className="text-[#c9973e]">Táctica: {intel.counterplay}</div>
+                        <div className="text-[#a58a5c]">Botín: {intel.associatedMaterials}</div>
                       </div>
                     )}
                   </div>
@@ -235,15 +239,15 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 return (
                   <div
                     key={b.id}
-                    className="bg-[#120d11] border p-3 text-left"
-                    style={{ borderColor: seen ? b.accentColor : '#3a2229', opacity: seen ? 1 : 0.6 }}
+                    className="bg-[#131416] border border-[#3a352c] p-3 text-left"
+                    style={{ opacity: seen ? 1 : 0.65 }}
                   >
-                    <div className="text-[10px] font-mono uppercase text-[#d92638] mb-1">JEFE DE 3 FASES</div>
-                    <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-                      {seen ? b.name : 'JEFE DESCONOCIDO'}
+                    <div className="text-[13px] text-[#d9776c] mb-0.5">Jefe</div>
+                    <div className="font-display font-semibold text-base text-[#ece3cf]">
+                      {seen ? b.name : 'Jefe desconocido'}
                     </div>
-                    <p className="text-[11px] text-[#9b968a] mt-1">
-                      {seen ? b.title : 'Derrota a este jefe en su bioma correspondiente.'}
+                    <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+                      {seen ? b.title : 'Derrota a este jefe en su acto correspondiente.'}
                     </p>
                   </div>
                 );
@@ -257,17 +261,17 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               return (
                 <div
                   key={ev.id}
-                  className="bg-[#0c0d11] border p-3 text-left"
-                  style={{ borderColor: seen ? ev.accentColor : '#262933', opacity: seen ? 1 : 0.6 }}
+                  className="bg-[#131416] border border-[#2f2d29] p-3 text-left"
+                  style={{ opacity: seen ? 1 : 0.65 }}
                 >
-                  <div className="text-[10px] font-mono uppercase mb-1" style={{ color: ev.accentColor }}>
-                    {ev.eyebrow}
+                  <div className="text-[13px] text-[#c9973e] mb-0.5">
+                    {toSentenceCaseIfAllCaps(ev.eyebrow)}
                   </div>
-                  <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-                    {seen ? ev.title : 'ENCUENTRO DESCONOCIDO'}
+                  <div className="font-display font-semibold text-base text-[#ece3cf]">
+                    {seen ? ev.title : 'Encuentro desconocido'}
                   </div>
-                  <p className="text-[11px] text-[#9b968a] mt-1">
-                    {seen ? ev.prompt : 'Interactúa con hitos narrativos en la mazmorra.'}
+                  <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+                    {seen ? ev.prompt : 'Interactúa con estos encuentros durante una salida.'}
                   </p>
                 </div>
               );
@@ -275,18 +279,18 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
 
           {tab === 'expeditions' &&
             (expeditionLog.length === 0 ? (
-              <div className="col-span-full bg-[#0c0d11] border border-[#2c303a] p-4 font-mono text-xs text-[#9b968a]">
-                Sin expediciones de campaña registradas todavía.
+              <div className="col-span-full bg-[#131416] border border-[#2f2d29] p-4 text-sm text-[#a39e93]">
+                Sin salidas registradas todavía.
               </div>
             ) : (
               expeditionLog.map((entry) => (
-                <div key={entry.id} className="bg-[#0c0d11] border border-[#3a3e47] p-3 text-left font-mono text-xs">
-                  <div className={entry.outcome === 'victory' ? 'text-[#2ea893] font-bold' : 'text-[#d92638] font-bold'}>
-                    {entry.outcome === 'victory' ? '★ VICTORIA' : '☠ DERROTA'} · {entry.seed}
+                <div key={entry.id} className="bg-[#131416] border border-[#2f2d29] p-3 text-left text-sm">
+                  <div className={entry.outcome === 'victory' ? 'text-[#c9973e] font-semibold' : 'text-[#d9776c] font-semibold'}>
+                    {entry.outcome === 'victory' ? 'Victoria' : 'Caída'} · <span className="font-mono-tabular">{entry.seed}</span>
                   </div>
-                  <div className="font-display font-bold text-sm uppercase text-[#e5dfd2] mt-0.5">{entry.actName}</div>
-                  <div className="text-[11px] text-[#9b968a] mt-1">
-                    Salas {entry.roomsCleared} · Bajas {entry.kills} · {entry.score.toLocaleString()} pts
+                  <div className="font-display font-semibold text-base text-[#ece3cf] mt-0.5">{entry.actName}</div>
+                  <div className="text-[13px] text-[#a39e93] font-mono-tabular mt-1">
+                    Salas {entry.roomsCleared} · Bajas {entry.kills} · {entry.score.toLocaleString('es')} puntos
                   </div>
                 </div>
               ))

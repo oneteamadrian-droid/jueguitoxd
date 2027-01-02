@@ -6,17 +6,17 @@
  *   with localized occlusion translucency when heroes walk behind tall columns.
  * Pure visual presentation (zero simulation RNG mutations, strictly deterministic).
  */
-import { getCampaignActById } from '../../data/campaignActs';
 import { getFurnaceFate } from '../../systems/furnace';
+import { getReduceMotionPreference } from '../../systems/atmosphereAndCamera';
 import { HUB_FACTION_MAP } from '../../data/factionContracts';
 import type { HubFactionId } from '../../data/campaignWorldLore';
+import { ACT1_LAMP_HOT_HEX, FIGURE_HEX, NIGHT_HEX, PROP_HEX } from '../../data/visualPalette';
 import { getCityHubState, type CityHubState } from '../../core/hub/cityHubState';
 import { campaignProfileOf } from '../../core/net/hostCampaign';
 import type { World } from '../../core/World';
 import { hasUnreadPage } from '../../core/narrative/reyesNotebook';
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { warmRoster } from '../atlas/warmFigures';
-import { drawHubResidentFigure } from '../figures/hubResidents';
 import { drawBrun } from '../layers/act1RoomsLayer';
 import { drawSinglePlayer } from '../layers/actorsLayer';
 import { lerp } from '../layers/drawUtils';
@@ -28,13 +28,14 @@ import {
   drawAmarraLivingProps,
   type AmarraVisualProps,
 } from './amarraPropsLayer';
+import { drawAmarraGrade, drawAmarraWeather } from './amarraSky';
+import { appendNeighbours, drawOverheard } from './hubNeighbours';
 import { drawHubStation25D } from './cityHubStations25D';
 import {
   computeActorFootY,
   computeRectFootY,
   DEPTH_25D,
   drawAnchoredShadow,
-  hashUnitFloat,
   isAnyPlayerBehindBox,
   SORT_SUBLAYER,
   sortYQueue,
@@ -84,32 +85,20 @@ function drawBakedCitadelBase(ctx: CanvasRenderingContext2D, hub: CityHubState):
 }
 
 function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHubState, clock: number): void {
-  const act = getCampaignActById(hub.selectedActId);
   const { width, height, wallThickness: wt } = hub;
   const cx = hub.spawnPoint.x;
-  const cy = hub.spawnPoint.y;
-
-  if (hub.evolutionTier > 0) {
-    const pulse = 0.2 + 0.08 * Math.sin(clock * 2.2);
-    const r = 112 + hub.evolutionTier * 15;
-    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, r);
-    grad.addColorStop(0, `rgba(201, 151, 62, ${pulse.toFixed(3)})`);
-    grad.addColorStop(1, 'rgba(201, 151, 62, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const still = getReduceMotionPreference();
+  const tClock = still ? 0 : clock;
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(wt, wt, width - wt * 2, height - wt * 2);
   ctx.clip();
   // The lighthouse still turns, because the children sleep better.
-  const turn = clock * 0.16 + 0.6;
+  const turn = tClock * 0.16 + 0.6;
   const beam = ctx.createRadialGradient(cx, -160, 60, cx, -160, 1150);
-  beam.addColorStop(0, 'rgba(255, 226, 164, 0.2)');
-  beam.addColorStop(1, 'rgba(255, 226, 164, 0)');
+  beam.addColorStop(0, `${ACT1_LAMP_HOT_HEX}1c`);
+  beam.addColorStop(1, `${ACT1_LAMP_HOT_HEX}00`);
   ctx.fillStyle = beam;
   for (const [from, half] of [[turn, 0.15], [turn, 0.07], [turn + Math.PI, 0.15], [turn + Math.PI, 0.07]]) {
     ctx.beginPath();
@@ -125,13 +114,15 @@ function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHub
     if (!def) return;
     const bx = 200 + idx * 92 + (idx >= 3 ? 460 : 0);
     const by = wt - 2;
-    const sway = Math.sin(clock * 2.1 + idx) * 1.8;
+    const sway = still ? 0 : Math.sin(tClock * 2.1 + idx) * 1.8;
     ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillStyle = NIGHT_HEX;
+    ctx.globalAlpha = 0.45;
     ctx.fillRect(bx - 10, by + 5, 28, 44);
-    ctx.fillStyle = '#475569';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = PROP_HEX.iron;
     ctx.fillRect(bx - 19, by - 2, 38, 4);
-    ctx.fillStyle = '#0b0c10';
+    ctx.fillStyle = FIGURE_HEX.ink;
     ctx.beginPath();
     ctx.moveTo(bx - 16, by + 2);
     ctx.lineTo(bx + 16, by + 2);
@@ -141,13 +132,11 @@ function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHub
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = def.accentColor;
-    ctx.globalAlpha = 0.88;
+    ctx.globalAlpha = 0.76;
     ctx.fillRect(bx - 12, by + 5, 24, 28);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#060609';
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(def.glyph, bx, by + 25);
+    ctx.fillStyle = FIGURE_HEX.ink;
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(bx - 12, by + 17, 24, 4);
     ctx.restore();
   });
 
@@ -157,12 +146,11 @@ function drawHubAtmosphereAndBanners(ctx: CanvasRenderingContext2D, hub: CityHub
   for (let i = 0; i < lights.length; i++) {
     const l = lights[i];
     if (l.intensity <= 0) continue;
-    const color = i === 0 ? act.accentColor : l.color;
-    const rad = l.radius * (0.93 + 0.07 * Math.sin(clock * 3.1 + i * 1.7));
+    const rad = l.radius * (still ? 1 : 0.94 + 0.06 * Math.sin(tClock * 3.1 + i * 1.7));
     const grad = ctx.createRadialGradient(l.x, l.y, 8, l.x, l.y, rad);
-    grad.addColorStop(0, color);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = l.intensity * (0.86 + hub.evolutionTier * 0.04);
+    grad.addColorStop(0, l.color);
+    grad.addColorStop(1, `${NIGHT_HEX}00`);
+    ctx.globalAlpha = l.intensity * 0.84;
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(l.x, l.y, rad, 0, Math.PI * 2);
@@ -182,8 +170,6 @@ function drawMast(ctx: CanvasRenderingContext2D, ob: { x: number; y: number; w: 
 
 /** By the wall of names, out of the way of every station. */
 const BRUN_AT_HOME = { x: 420, y: 185 } as const;
-/** Where a Hub NPC touches the floor, below its centre. */
-const HUB_NPC_FOOT_Y = 13;
 
 /** Builds deterministic Y-sorted queue for City-Hub (columns, stations, trophies, NPCs, players). */
 export function buildCityHubYSortQueue(
@@ -210,16 +196,21 @@ export function buildCityHubYSortQueue(
     });
   });
 
+  const localPlayerPos = localPlayer
+    ? { x: lerp(localPlayer.prevX, localPlayer.x, alpha), y: lerp(localPlayer.prevY, localPlayer.y, alpha) }
+    : null;
+
   hub.stations.forEach((st, idx) => {
     queue.push({
       footY: st.y + 18,
       subLayer: SORT_SUBLAYER.solid,
       stableId: 200 + idx,
-      draw: (ctx) => drawHubStation25D(ctx, hub, st, localNear === st.id, activeContracts.length, claimable, clock),
+      draw: (ctx) =>
+        drawHubStation25D(ctx, hub, st, localNear === st.id, activeContracts.length, claimable, clock, localPlayerPos),
     });
   });
 
-  hub.trophies.slice(0, 5).forEach((trophy, idx) => {
+  hub.trophies.slice(0, 5).forEach((_trophy, idx) => {
     const tx = 530 + idx * 65;
     const ty = 716;
     queue.push({
@@ -230,10 +221,6 @@ export function buildCityHubYSortQueue(
         ctx.save();
         drawAnchoredShadow(ctx, tx, ty + 11, 18, 7, 0, 0.65);
         drawRegionProp(ctx, TROPHY, null, '', tx, ty + 6);
-        ctx.fillStyle = '#e5dfd2';
-        ctx.font = 'bold 9px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(trophy.replace('trophy_', '').slice(0, 5).toUpperCase(), tx, ty + 20);
         ctx.restore();
       },
     });
@@ -262,27 +249,7 @@ export function buildCityHubYSortQueue(
     });
   }
 
-  (indoors ? [] : hub.npcs).forEach((npc, idx) => {
-    const nearNpc =
-      localNear === npc.stationId ||
-      (localPlayer !== null && Math.hypot(localPlayer.x - npc.x, localPlayer.y - npc.y) <= 78);
-    const lookX = nearNpc && localPlayer ? localPlayer.x : hub.spawnPoint.x;
-    const facing = lookX >= npc.x ? 0 : Math.PI;
-    queue.push({
-      footY: npc.y + HUB_NPC_FOOT_Y,
-      subLayer: SORT_SUBLAYER.actor,
-      stableId: 400 + idx,
-      draw: (ctx) => {
-        drawHubResidentFigure(ctx, npc.id, npc.x, npc.y, clock + idx * 0.41, {
-          facing,
-          near: nearNpc,
-          accentColor: npc.accentColor,
-          label: npc.name.split(' ').pop() ?? npc.name,
-          withSuitcases: npc.id === 'npc_seren' ? visualProps.serenArrivedWithSuitcases !== false : undefined,
-        });
-      },
-    });
-  });
+  appendNeighbours(queue, hub, visualProps, getNarrativeMemory(), localPlayer, clock);
 
   const seen = getNarrativeMemory().endingsSeen ?? [];
   if (seen.length > 0) {
@@ -316,7 +283,7 @@ export function buildCityHubYSortQueue(
   return sortYQueue(queue);
 }
 
-/** Full 2.5D City-Hub render pass (baked citadel, living Amarra props, lighting/shafts, Y-sorted actors/stations, motes). */
+/** Full 2.5D City-Hub render pass (baked hull decks, hour grade, lamps, living props, Y-sorted actors/stations, weather). */
 export function drawCityHubWorld25D(
   ctx: CanvasRenderingContext2D,
   world: World,
@@ -329,6 +296,7 @@ export function drawCityHubWorld25D(
   const localPlayer = world.players[world.localSlot] ?? world.players[0] ?? null;
   const visualProps = withVisitor(livingProps ?? deriveAmarraVisualPropsFromMemory(getNarrativeMemory(), localPlayer), hub);
   drawBakedCitadelBase(ctx, hub);
+  drawAmarraGrade(ctx, hub, clock);
   drawHubAtmosphereAndBanners(ctx, hub, clock);
   drawAmarraLivingProps(ctx, visualProps, clock);
   drawAmarraFall(ctx, hub, getNarrativeMemory(), clock);
@@ -336,19 +304,7 @@ export function drawCityHubWorld25D(
   for (let i = 0; i < queue.length; i++) queue[i].draw(ctx);
   drawDarkStreets(ctx, getFurnaceFate(), clock);
   drawForgeWhisper(ctx, world, hub);
+  drawAmarraWeather(ctx, hub, clock);
+  drawOverheard(ctx, hub, visualProps, getNarrativeMemory(), localPlayer);
   warmRoster();
-
-  const innerW = hub.width - hub.wallThickness * 2;
-  const innerH = hub.height - hub.wallThickness * 2;
-  ctx.save();
-  for (let i = 0; i < 20; i++) {
-    const u = hashUnitFloat(9012, i * 3 + 1);
-    const v = hashUnitFloat(9012, i * 3 + 2);
-    const x = hub.wallThickness + (((u * innerW - clock * 9) % innerW) + innerW) % innerW;
-    const y = hub.wallThickness + (((v * innerH - clock * 7) % innerH) + innerH) % innerH;
-    ctx.globalAlpha = 0.24 + 0.3 * Math.sin(clock * 2.5 + i);
-    ctx.fillStyle = i % 3 === 0 ? '#fbbf24' : '#e5dfd2';
-    ctx.fillRect(x, y, 2.2, 2.2);
-  }
-  ctx.restore();
 }

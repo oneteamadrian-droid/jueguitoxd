@@ -67,35 +67,6 @@ export function selectSpecialEncounterEvent(
   return null;
 }
 
-/** Applies biome adaptation stats and an extended elite affix onto an enemy safely. */
-export function applyBiomeAndExtendedAffix(
-  enemy: EnemyEntity,
-  biomeId: BiomeId,
-  extendedAffix?: ExtendedEliteAffixId,
-): void {
-  const profile = BIOME_ADAPTATION_PROFILES[biomeId];
-  enemy.biomeTag = biomeId;
-  if (!enemy.isBoss) {
-    if (profile.hpBonusPct > 0) {
-      enemy.maxHp = Math.round(enemy.maxHp * (1 + profile.hpBonusPct));
-      enemy.hp = enemy.maxHp;
-    }
-    if (profile.speedBonusPct > 0) {
-      enemy.baseSpeed = Math.round(enemy.baseSpeed * (1 + profile.speedBonusPct));
-      enemy.speed = enemy.baseSpeed;
-    }
-  }
-  if (!extendedAffix || enemy.isBoss) return;
-  enemy.rpgAffix = extendedAffix;
-  if (extendedAffix === 'swift') {
-    enemy.baseSpeed = Math.round(enemy.baseSpeed * 1.22);
-    enemy.speed = enemy.baseSpeed;
-  } else if (extendedAffix === 'armored') {
-    enemy.maxHp = Math.round(enemy.maxHp * 1.12);
-    enemy.hp = enemy.maxHp;
-  }
-}
-
 /** Deterministically resolves Boss Variant from stage depth, curses, route risk, and biome fork state. */
 export function resolveBossVariant(
   stageNumber: number,

@@ -108,13 +108,3 @@ export const ODD_ENEMY_ARCHETYPES: readonly (NewEnemyArchetypeDef & { readonly i
     associatedMaterials: 'Escoria de Acero y Cristal Resonante',
   },
 ] as const;
-
-export function isOddEnemyArchetype(archetype: string): archetype is OddEnemyArchetypeId {
-  return (
-    archetype === 'camillero' ||
-    archetype === 'vertido' ||
-    archetype === 'zurdo' ||
-    archetype === 'quieto' ||
-    archetype === 'comensal'
-  );
-}

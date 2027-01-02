@@ -19,25 +19,22 @@ export const CodexBestiaryAffixes: React.FC<CodexBestiaryAffixesProps> = ({
       return (
         <div
           key={arch.id}
-          className="bg-[#0c0d11] border p-3 text-left"
-          style={{ borderColor: seen ? arch.color : '#262933', opacity: seen ? 1 : 0.6 }}
+          className="bg-[#131416] border border-[#2f2d29] p-3 text-left"
+          style={{ opacity: seen ? 1 : 0.65 }}
         >
-          <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
-            <span style={{ color: seen ? arch.accentColor : '#6d6a63' }}>
-              {arch.tacticalRoleLabel}
-            </span>
-            <span className="text-[#9b968a]">{arch.primaryTelegraphTier}</span>
+          <div className="text-[13px] text-[#a58a5c] mb-0.5">
+            {arch.tacticalRoleLabel}
           </div>
-          <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-            {seen ? arch.name : 'ARQUETIPO TÁCTICO NO REGISTRADO'}
+          <div className="font-display font-semibold text-base text-[#ece3cf]">
+            {seen ? arch.name : 'Enemigo sin registrar'}
           </div>
-          <p className="text-[11px] text-[#9b968a] mt-1">
-            {seen ? arch.codexSummary : 'Enfréntate a esta unidad en combate para desbloquear su informe.'}
+          <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+            {seen ? arch.codexSummary : 'Enfréntate a este enemigo en combate para anotar su informe.'}
           </p>
           {seen && (
-            <div className="mt-1.5 pt-1.5 border-t border-[#232630] font-mono text-[10px] space-y-0.5">
-              <div className="text-[#fbbf24]">Amenaza: {arch.codexThreat}</div>
-              <div className="text-[#2ea893]">Táctica: {arch.codexCounterplay}</div>
+            <div className="mt-2 pt-2 border-t border-[#2f2d29] text-[13px] space-y-1">
+              <div className="text-[#d9776c]">Amenaza: {arch.codexThreat}</div>
+              <div className="text-[#c9973e]">Táctica: {arch.codexCounterplay}</div>
             </div>
           )}
         </div>
@@ -49,23 +46,20 @@ export const CodexBestiaryAffixes: React.FC<CodexBestiaryAffixesProps> = ({
       return (
         <div
           key={affix.id}
-          className="bg-[#110f16] border p-3 text-left"
-          style={{ borderColor: seen ? affix.accentColor : '#2c2638', opacity: seen ? 1 : 0.6 }}
+          className="bg-[#131416] border border-[#2f2d29] p-3 text-left"
+          style={{ opacity: seen ? 1 : 0.65 }}
         >
-          <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
-            <span style={{ color: seen ? affix.accentColor : '#6d6a63' }}>
-              AFIJO DE ÉLITE // {affix.shortTag}
-            </span>
-            <span>{seen ? affix.glyph : '?'}</span>
+          <div className="text-[13px] text-[#c9973e] mb-0.5">
+            Rasgo de élite · {affix.shortTag}
           </div>
-          <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-            {seen ? affix.name : 'AFIJO DESCONOCIDO'}
+          <div className="font-display font-semibold text-base text-[#ece3cf]">
+            {seen ? affix.name : 'Rasgo desconocido'}
           </div>
-          <p className="text-[11px] text-[#9b968a] mt-1">
-            {seen ? affix.description : 'Encuentra un Élite con este afijo para registrar su regla.'}
+          <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
+            {seen ? affix.description : 'Encuentra un enemigo de élite con este rasgo para anotarlo.'}
           </p>
           {seen && (
-            <div className="mt-1.5 pt-1.5 border-t border-[#232630] font-mono text-[10px] text-[#2ea893]">
+            <div className="mt-2 pt-2 border-t border-[#2f2d29] text-[13px] text-[#a58a5c]">
               Táctica: {affix.counterplayHint}
             </div>
           )}

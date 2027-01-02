@@ -36,24 +36,24 @@ export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = (
   const destinations = rawDestinations.map((d) => ({
     id: d.id,
     label: d.label,
-    subtitle: d.isHub ? 'Descanso, Armería, Contratos y Sintonía' : `Viaje rápido directo · ${(d.sectorId ?? '').toUpperCase()}`,
+    subtitle: d.isHub ? 'Descanso, armería, contratos y sintonía' : `Viaje rápido directo${d.sectorId ? ` · ${d.sectorId}` : ''}`,
   }));
 
   const content = (
-    <div className="flex flex-col gap-2 font-mono text-xs" data-testid="waypoint-fast-travel-panel">
-      <div className="y2k-cut-sm p-2 bg-[#0b1320] border border-[#22d3ee]/60 flex items-center justify-between text-[11px]">
-        <span className="text-[#7dd3fc] font-bold">✦ Banco Seguro (WorldSaveV2)</span>
-        <span className="text-[#f5c469] font-extrabold tabular-nums">◈ {backbone.securedShards} AU</span>
+    <div className="flex flex-col gap-2 text-sm" data-testid="waypoint-fast-travel-panel">
+      <div className="y2k-cut-sm px-3 py-2 bg-[#131416] border border-[#2f2d29] flex items-center justify-between text-[13px]">
+        <span className="text-[#c7bfae] font-medium">Banco seguro</span>
+        <span className="text-[#c9973e] font-semibold tabular-nums">{backbone.securedShards} fragmentos</span>
       </div>
       {destinations.map((dest) => (
         <button
           key={dest.id}
           type="button"
           onClick={() => onDispatch({ kind: 'fast_travel', targetId: dest.id })}
-          className="y2k-cut-sm text-left p-2.5 bg-[#0f131f] hover:bg-[#192133] border border-[#4e5d73] hover:border-[#c89b54] cursor-pointer transition-colors"
+          className="y2k-cut-sm min-h-[44px] text-left p-2.5 bg-[#131416] hover:bg-[#1a1a1b] border border-[#2f2d29] hover:border-[#a47c43] cursor-pointer transition-colors"
         >
-          <div className="font-bold text-[#e5dfd2]">◈ {dest.label}</div>
-          <div className="text-[10px] text-[#94a3b8]">{dest.subtitle}</div>
+          <div className="font-semibold text-[#ece3cf]">{dest.label}</div>
+          <div className="text-[13px] text-[#a39e93]">{dest.subtitle}</div>
         </button>
       ))}
     </div>
@@ -63,8 +63,8 @@ export const WaypointFastTravelModal: React.FC<WaypointFastTravelModalProps> = (
     return (
       <CruciblePanelShell
         testId="waypoint-modal-shell"
-        eyebrow="RED DE PUNTOS DE VIAJE // WORLDSAVEV2"
-        title="✦ Viaje Rápido"
+        eyebrow="Red de viaje rápido"
+        title="Viaje rápido"
         accent="cyan"
         onClose={onClose}
       >
@@ -92,37 +92,37 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
   return (
     <div
       data-testid="hub-world-backbone-bar"
-      className="pointer-events-auto y2k-frame crucible-frame border-[#c89b54]/70 px-2.5 py-1.5 font-mono text-[10px] flex flex-col gap-1.5 max-w-[330px]"
+      className="pointer-events-auto crucible-frame border-[#3a352c] px-3 py-2 text-[13px] flex flex-col gap-2 max-w-[380px]"
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[#7dd3fc] font-bold">
-          ◈ MUNDO · {backbone.securedShards} AU · CÓDICE {backbone.codexCount}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[#ece3cf] font-semibold tabular-nums">
+          Amarra · {backbone.securedShards} fragmentos · Códice {backbone.codexCount}
         </span>
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="px-1.5 py-0.5 bg-[#162033] hover:bg-[#1f2e47] border border-[#38bdf8]/60 text-[#bae6fd] font-bold cursor-pointer"
+          className="y2k-btn-ghost px-2.5 py-1 text-[13px] font-medium cursor-pointer"
         >
-          {expanded ? 'Ocultar' : 'Armería & Hitos'}
+          {expanded ? 'Ocultar' : 'Armería e hitos'}
         </button>
       </div>
 
       {!isGuest && backbone.recoveryEcho && (
-        <div className="text-[#fde047] font-bold">
-          ✦ Eco pendiente ({backbone.recoveryEcho.sectorId.toUpperCase()}): {backbone.recoveryEcho.shards} AU
+        <div className="text-[#c9973e] font-semibold tabular-nums">
+          Eco pendiente ({backbone.recoveryEcho.sectorId}): {backbone.recoveryEcho.shards} fragmentos
         </div>
       )}
 
       {expanded && (
-        <div className="flex flex-col gap-2 pt-1 border-t border-white/10">
+        <div className="flex flex-col gap-2.5 pt-2 border-t border-[#2f2d29]">
           {/* Living Codex Milestones (6 / 14 / 24 / 36) */}
-          <div className="flex flex-col gap-0.5">
-            <div className="text-[#c9973e] font-bold uppercase">Hitos del Códice Vivo (Variedad)</div>
+          <div className="flex flex-col gap-1">
+            <div className="text-[#a58a5c] font-semibold">Hitos del códice</div>
             {LIVING_CODEX_MILESTONES.map((m) => {
               const unlocked = backbone.unlockedMilestoneIds.includes(m.id);
               return (
-                <div key={m.id} className={unlocked ? 'text-[#34d399]' : 'text-[#64748b]'}>
-                  {unlocked ? '✓' : '○'} [{m.threshold}] {m.title}
+                <div key={m.id} className={unlocked ? 'text-[#c9973e]' : 'text-[#a39e93]'}>
+                  {unlocked ? 'Completado' : 'Pendiente'} · {m.threshold}: {m.title}
                 </div>
               );
             })}
@@ -130,9 +130,9 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
 
           {/* Hub Attunement (Milestone 14) */}
           {attunementUnlocked && (
-            <div className="flex flex-col gap-1">
-              <div className="text-[#38bdf8] font-bold">Sintonía de Amarra (1.er borrador):</div>
-              <div className="flex flex-wrap gap-1">
+            <div className="flex flex-col gap-1.5 border-t border-[#2f2d29] pt-2">
+              <div className="text-[#c7bfae] font-semibold">Sintonía de Amarra (primer borrador):</div>
+              <div className="flex flex-wrap gap-1.5">
                 {ALL_RUN_FANTASY_IDS.map((fId) => {
                   const active = backbone.hubAttunementTag === fId;
                   return (
@@ -140,9 +140,13 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
                       key={fId}
                       type="button"
                       onClick={() => onDispatch({ kind: 'set_hub_attunement', tag: active ? undefined : fId })}
-                      className={`px-1.5 py-0.5 border text-[9px] cursor-pointer ${active ? 'border-[#fde047] bg-[#262010] text-[#fde047]' : 'border-white/15 text-[#cbd5e1]'}`}
+                      className={`px-2 py-1 border text-[13px] cursor-pointer ${
+                        active
+                          ? 'border-[#a47c43] bg-[#1a1a1b] text-[#c9973e] font-semibold'
+                          : 'border-[#2f2d29] bg-[#131416] text-[#c7bfae] hover:bg-[#1a1a1b]'
+                      }`}
                     >
-                      {RUN_FANTASY_MAP[fId].glyph} {RUN_FANTASY_MAP[fId].name}
+                      {RUN_FANTASY_MAP[fId].name}
                     </button>
                   );
                 })}
@@ -152,17 +156,17 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
 
           {/* Hub Armory: Mastered Weapons */}
           {backbone.masteredWeapons.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <div className="text-[#fbbf24] font-bold">Armería · Armas Dominadas:</div>
-              <div className="flex flex-wrap gap-1">
+            <div className="flex flex-col gap-1.5 border-t border-[#2f2d29] pt-2">
+              <div className="text-[#a58a5c] font-semibold">Armería · Armas dominadas:</div>
+              <div className="flex flex-wrap gap-1.5">
                 {backbone.masteredWeapons.map((wId) => (
                   <button
                     key={wId}
                     type="button"
                     onClick={() => onDispatch({ kind: 'equip_mastered_weapon', weaponId: wId })}
-                    className="px-1.5 py-0.5 bg-[#1b170b] hover:bg-[#2a2412] border border-[#fbbf24]/70 text-[#fde047] text-[9px] cursor-pointer"
+                    className="px-2.5 py-1 bg-[#131416] hover:bg-[#1a1a1b] border border-[#a47c43] text-[#c9973e] text-[13px] cursor-pointer"
                   >
-                    ⚒ {WEAPON_META_MAP[wId]?.name ?? wId}
+                    {WEAPON_META_MAP[wId]?.name ?? wId}
                   </button>
                 ))}
               </div>
@@ -174,9 +178,9 @@ export const HubWorldBackboneBar: React.FC<HubWorldBackboneBarProps> = ({ backbo
             <button
               type="button"
               onClick={() => onDispatch({ kind: 'buy_smuggled_stash' })}
-              className="y2k-btn-primary px-2 py-1 text-[10px] font-bold cursor-pointer"
+              className="y2k-btn-primary min-h-[44px] px-3 py-1.5 text-[13px] font-semibold cursor-pointer"
             >
-              ✦ Alijo de Contrabando ({backbone.smuggledStashCostShards ?? HUB_SMUGGLED_STASH_COST_SHARDS} AU · Doble Fantasía)
+              Alijo de contrabando ({backbone.smuggledStashCostShards ?? HUB_SMUGGLED_STASH_COST_SHARDS} fragmentos · doble fantasía)
             </button>
           )}
         </div>

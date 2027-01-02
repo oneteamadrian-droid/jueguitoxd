@@ -13,12 +13,12 @@ export const ReconnectBanner: React.FC<ReconnectBannerProps> = ({ reconnect }) =
     <div
       role="status"
       data-testid="reconnect-banner"
-      className="pointer-events-none fixed top-3 left-1/2 -translate-x-1/2 z-[65] y2k-frame border-[#c9973e] bg-[#17130b]/95 px-4 py-2 text-center text-xs font-mono text-[#e5dfd2] flex items-center gap-2"
+      className="pointer-events-none fixed top-3 left-1/2 -translate-x-1/2 z-[65] y2k-frame border-[#a47c43] bg-[#0e0f11]/95 px-4 py-2 text-center text-[13px] text-[#ece3cf]"
     >
-      <span className="inline-block w-2 h-2 rounded-full bg-[#c9973e] animate-pulse shrink-0" />
       <span>
-        RECONECTANDO A <strong className="text-[#c9973e]">{reconnect.roomCode}</strong> // INTENTO #{reconnect.attempt} ·{' '}
-        <span className="font-mono-tabular text-[#c9973e]">{reconnect.remainingSec}s</span>
+        Reconectando a <strong className="font-mono-tabular text-[#c9973e] font-semibold">{reconnect.roomCode}</strong>, intento{' '}
+        <span className="font-mono-tabular">{reconnect.attempt}</span> (
+        <span className="font-mono-tabular text-[#c9973e]">{reconnect.remainingSec} s</span>)
       </span>
     </div>
   );

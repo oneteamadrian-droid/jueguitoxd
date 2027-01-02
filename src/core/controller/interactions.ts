@@ -56,7 +56,7 @@ export const REGION_ACTS: { readonly [K in RegionActKind]: RegionAct<K> } = {
       checkpointCalmRoom(ctrl, state);
       const wr = ctrl.world.runtime.worldRegion;
       const swDef = wr ? getWorldRegionById(wr.regionId)?.sectorById[wr.activeSectorId]?.switches.find((s) => s.shortcutId === res.shortcutId) : null;
-      notify(state, swDef ? `✦ Atajo permanente abierto · ${swDef.label}` : '✦ Atajo permanente abierto · Portón Oeste desbloqueado');
+      notify(state, swDef ? `Atajo permanente abierto · ${swDef.label}` : 'Atajo permanente abierto · Portón Oeste desbloqueado');
     }),
   },
   // Its own cue says it: the same one a guest hears.
@@ -81,7 +81,7 @@ export const REGION_ACTS: { readonly [K in RegionActKind]: RegionAct<K> } = {
     run: (ctrl, state, res) => {
       if (res.nodeId === 'vs2_v6_clockwork_portal' && isInAct3(ctrl)) {
         triggerHundredBodiesBeat(ctrl.world);
-        forSquad(ctrl, state, () => notify(state, '◈ EL GESTO · CIEN CUERPOS AL UNÍSONO'));
+        forSquad(ctrl, state, () => notify(state, 'El Gesto · Cien cuerpos a la vez'));
         return;
       }
       forSquad(ctrl, state, () => ctrl.audio.playPickup());
@@ -95,7 +95,7 @@ export const REGION_ACTS: { readonly [K in RegionActKind]: RegionAct<K> } = {
       const { act3NineMinutes } = ctrl.world.runtime;
       if (res.nodeId === 'vs2_v3_event' && isInAct3(ctrl) && (!act3NineMinutes || act3NineMinutes.phase === 'inactive')) {
         startAct3NineMinutes(ctrl.world);
-        forSquad(ctrl, state, () => notify(state, '❖ LOS NUEVE MINUTOS · CLAUSTRO DEL SILENCIO'));
+        forSquad(ctrl, state, () => notify(state, 'Los nueve minutos · Claustro del Silencio'));
         return;
       }
       forSquad(ctrl, state, () => ctrl.audio.playPickup());

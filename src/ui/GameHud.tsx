@@ -50,9 +50,9 @@ interface GameHudProps {
 const TOP_STRIP_STYLE = { maxHeight: `min(${HUD_TOP_STRIP.maxPx}px, ${HUD_TOP_STRIP.maxViewportRatio * 100}vh)` };
 
 /**
- * Por defecto, `CleanHud`: casi nada en pantalla. El HUD completo es un ajuste para quien quiera todos los datos:
- * - Móvil/táctil: franja superior ultracompacta de una sola fila (MobileCompactHud).
- * - Escritorio: HP //, MP //, DSH //, Mascota, [TAB]/[M], Barra de Jefe/Sector, Telemetría, Minimapa y Ranuras de Arma.
+ * By default, `CleanHud` keeps the screen quiet. The full HUD is an opt-in setting:
+ * - Mobile/touch: compact single-row top strip (MobileCompactHud).
+ * - Desktop: vitals, companion, [Tab]/[M], stage/boss header, telemetry, minimap, and weapon dock.
  */
 export const GameHud: React.FC<GameHudProps> = ({
   hud,
@@ -176,8 +176,8 @@ export const GameHud: React.FC<GameHudProps> = ({
         />
       </div>
 
-      {/* Arriba-Centro: Teatro (Jefe con muescas de fase o Sector + Presión Grieta) */}
-      <div className="flex flex-col items-center gap-1.5 max-w-[138px] sm:max-w-[440px] flex-1 min-w-0">
+      {/* Top-center: stage header or boss bar */}
+      <div className="flex flex-col items-center gap-1.5 max-w-[200px] sm:max-w-[480px] flex-1 min-w-0">
         {/* Los avisos viven en la franja superior: nunca llegan al héroe, que está en el centro */}
         <div data-testid="hud-top-strip" className="w-full flex flex-col items-center gap-1.5 overflow-hidden" style={TOP_STRIP_STYLE}>
           <StageHeaderBar
@@ -205,7 +205,7 @@ export const GameHud: React.FC<GameHudProps> = ({
             corruptedSectorActive={Boolean(crucible?.activeSectorCorruption && !crucible.activeSectorCorruption.purified)}
           />
 
-          {/* Aviso compacto no bloqueante de subida de nivel RPG */}
+          {/* Non-blocking level-up notice */}
           {hud.rpg?.levelUpBanner && (
             <button
               type="button"
@@ -214,9 +214,9 @@ export const GameHud: React.FC<GameHudProps> = ({
                 e.currentTarget.blur();
                 onToggleBuildDrawer();
               }}
-              className="pointer-events-auto y2k-cut-sm px-3 py-1 bg-[#1b170b]/95 border border-[#fde047] font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#fde047] shadow-lg cursor-pointer"
+              className="pointer-events-auto y2k-cut-sm px-3 py-1 bg-[#131416]/95 border border-[#a47c43] text-[13px] font-semibold text-[#c9973e] shadow-lg cursor-pointer"
             >
-              ▲ NIVEL {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} ATR · +1 HAB [TAB]
+              Nivel {hud.rpg.levelUpBanner.level} · +{hud.rpg.levelUpBanner.pointsGained} atributos · +1 habilidad [Tab]
             </button>
           )}
 

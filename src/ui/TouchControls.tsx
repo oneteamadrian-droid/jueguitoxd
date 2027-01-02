@@ -52,8 +52,8 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
   meleeReadyPct,
   abilityReadyPct,
   classSkillReadyPct = 1,
-  classSkillGlyph = '◆',
-  classSkillColor = '#e11d48',
+  classSkillGlyph = '',
+  classSkillColor = '#c9973e',
   hyperReflexActive,
   activeWeapon,
   unlockedWeapons,
@@ -180,21 +180,21 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       onPointerUp={handleMoveUp}
       onPointerCancel={handleMoveUp}
       onLostPointerCapture={handleMoveUp}
-      className="pointer-events-auto relative rounded-full border-2 bg-[#0a0b0e]/46 flex items-center justify-center transition-opacity duration-100"
+      className="pointer-events-auto relative rounded-full border-2 bg-[#0e0f11]/54 flex items-center justify-center transition-opacity duration-100"
       style={{
         width: metrics.stickSizePx,
         height: metrics.stickSizePx,
-        borderColor: moveKnob.active ? 'rgba(229, 223, 210, 0.92)' : 'rgba(125, 129, 141, 0.72)',
-        boxShadow: moveKnob.active ? 'inset 0 0 14px rgba(229, 223, 210, 0.16)' : 'none',
+        borderColor: moveKnob.active ? 'rgba(236, 227, 207, 0.92)' : 'rgba(163, 158, 147, 0.65)',
+        boxShadow: moveKnob.active ? 'inset 0 0 14px rgba(236, 227, 207, 0.16)' : 'none',
         opacity: moveKnob.active ? metrics.activeOpacity : metrics.idleOpacity,
         touchAction: 'none',
       }}
     >
-      <span className="y2k-label text-[8px] font-bold text-[#9b968a]/85 pointer-events-none">
-        MOV
+      <span className="text-[13px] font-medium text-[#a39e93]/85 pointer-events-none">
+        Mover
       </span>
       <div
-        className="absolute rounded-full border-2 border-[#e5dfd2]/92 bg-[#e5dfd2]/22 pointer-events-none"
+        className="absolute rounded-full border-2 border-[#ece3cf]/92 bg-[#ece3cf]/22 pointer-events-none"
         style={{
           width: metrics.knobSizePx,
           height: metrics.knobSizePx,
@@ -215,18 +215,18 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
       onPointerUp={handleAimUp}
       onPointerCancel={handleAimUp}
       onLostPointerCapture={handleAimUp}
-      className="pointer-events-auto relative rounded-full border-2 bg-[#0a0b0e]/46 flex items-center justify-center transition-opacity duration-100"
+      className="pointer-events-auto relative rounded-full border-2 bg-[#0e0f11]/54 flex items-center justify-center transition-opacity duration-100"
       style={{
         width: metrics.stickSizePx,
         height: metrics.stickSizePx,
-        borderColor: aimKnob.active ? '#f43f5e' : 'rgba(217, 38, 56, 0.8)',
+        borderColor: aimKnob.active ? '#d92638' : 'rgba(217, 38, 56, 0.78)',
         boxShadow: aimKnob.active ? 'inset 0 0 16px rgba(217, 38, 56, 0.28)' : 'none',
         opacity: aimKnob.active ? metrics.activeOpacity : metrics.idleOpacity,
         touchAction: 'none',
       }}
     >
-      <span className="y2k-label text-[8px] font-bold text-[#d92638]/92 pointer-events-none">
-        FUEGO
+      <span className="text-[13px] font-medium text-[#d9776c]/92 pointer-events-none">
+        Fuego
       </span>
       <div
         className="absolute rounded-full border-2 border-[#d92638] bg-[#d92638]/30 pointer-events-none"
@@ -296,7 +296,7 @@ export const TouchControls: React.FC<TouchControlsProps> = ({
               type="button"
               data-testid="touch-hub-interact"
               onClick={onHubInteract}
-              className="pointer-events-auto y2k-cut-sm min-h-[44px] px-3 py-1 bg-[#1b150a]/92 border-2 border-[#c9973e] text-[#fbbf24] font-mono text-[11px] font-bold uppercase"
+              className="pointer-events-auto y2k-cut-sm min-h-[44px] px-3 py-1.5 bg-[#131416]/94 border border-[#a47c43] text-[#c9973e] text-[13px] font-semibold"
             >
               [E] {hubInteractLabel}
             </button>

@@ -49,8 +49,8 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
             data-testid={`locker-tab-${entry.id}`}
             aria-pressed={tab === entry.id}
             onClick={() => setTab(entry.id)}
-            className={`y2k-cut-sm min-h-[44px] px-4 text-sm font-bold border cursor-pointer ${
-              tab === entry.id ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]' : 'bg-[#0b0c10] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+            className={`y2k-cut-sm min-h-[44px] px-4 text-sm font-semibold border cursor-pointer ${
+              tab === entry.id ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]' : 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'
             }`}
           >
             {entry.label}
@@ -60,7 +60,7 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
 
       {tab === 'hero' && (
         <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-3">
-          <div className="bg-[#0b0c10] border border-[#2c303a] p-3 flex md:flex-col items-center gap-3">
+          <div className="bg-[#131416] border border-[#2f2d29] p-3 flex md:flex-col items-center gap-3">
             <HeroPreviewCanvas
               appearance={hud.appearance}
               width={194}
@@ -70,16 +70,16 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
               className="shrink-0"
             />
             <div className="flex-1 flex flex-col gap-2 md:text-center">
-              <span className="text-sm text-[#e5dfd2]">{summarizeAppearance(hud.appearance)}</span>
+              <span className="text-sm text-[#ece3cf]">{summarizeAppearance(hud.appearance)}</span>
               {weaponMemoryLines.length > 0 && (
-                <div data-testid="locker-weapon-memory" className="text-xs italic text-[#b7b0a2] leading-snug space-y-0.5">
+                <div data-testid="locker-weapon-memory" className="text-[13px] italic text-[#c7bfae] leading-snug space-y-0.5">
                   {weaponMemoryLines.map((line) => (
                     <p key={line} className="m-0">{line}</p>
                   ))}
                 </div>
               )}
               {solo && (
-                <button type="button" data-testid="open-customizer-button" onClick={onOpenAppearance} className="y2k-btn-ghost min-h-[44px] px-3 border-[#c9973e]/75 text-sm font-bold cursor-pointer">
+                <button type="button" data-testid="open-customizer-button" onClick={onOpenAppearance} className="y2k-btn-ghost min-h-[44px] px-3 border-[#a47c43] text-sm font-semibold cursor-pointer">
                   Vestir a Tres
                 </button>
               )}

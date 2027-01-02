@@ -8,9 +8,9 @@ export interface LobbyCrucibleSeedHeaderProps {
 }
 
 export const LobbyCrucibleSeedStrip: React.FC<LobbyCrucibleSeedHeaderProps> = ({ seed }) => (
-  <div className="font-mono text-[10px] text-[#f0abfc] mt-0.5 flex items-center gap-2">
+  <div className="text-[13px] text-[#a39e93] mt-1 flex flex-wrap items-center gap-2">
     <span>
-      SEMILLA CRISOL: <strong className="text-[#fde047]">{seed}</strong>
+      Semilla: <strong className="font-mono-tabular text-[#c9973e] font-semibold">{seed}</strong>
     </span>
     <button
       type="button"
@@ -21,9 +21,9 @@ export const LobbyCrucibleSeedStrip: React.FC<LobbyCrucibleSeedHeaderProps> = ({
           /* ignore */
         }
       }}
-      className="px-1.5 py-0.5 border border-[#e879f9]/70 text-[#f5d0fe] hover:border-[#fde047] cursor-pointer"
+      className="y2k-btn-ghost min-h-[44px] px-2.5 text-[13px] text-[#c7bfae] hover:text-[#ece3cf] cursor-pointer"
     >
-      ⎘ Copiar
+      Copiar
     </button>
   </div>
 );
@@ -86,9 +86,9 @@ export const LobbyCrucibleControls: React.FC<LobbyCrucibleControlsProps> = ({
   onRefreshRooms,
 }) => (
   <>
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
       <label className="flex flex-col gap-1">
-        <span className="y2k-label text-[9px] text-[#9b968a]">TU NOMBRE //</span>
+        <span className="text-[13px] text-[#a39e93]">Tu nombre</span>
         <input
           className={inputClass}
           value={name}
@@ -99,20 +99,20 @@ export const LobbyCrucibleControls: React.FC<LobbyCrucibleControlsProps> = ({
         />
       </label>
       <div className="flex flex-col gap-1">
-        <span className="y2k-label text-[9px] text-[#9b968a]">TIPO DE PARTIDA //</span>
-        <div className="grid grid-cols-2 gap-1">
+        <span className="text-[13px] text-[#a39e93]">Tipo de partida</span>
+        <div className="grid grid-cols-2 gap-1.5">
           {(['lan', 'online'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => onModeChange(m)}
-              className={`y2k-cut-sm min-h-[42px] text-xs font-mono font-bold uppercase tracking-wider border cursor-pointer transition-colors ${
+              className={`y2k-cut-sm min-h-[44px] text-sm font-semibold border cursor-pointer transition-colors ${
                 mode === m
-                  ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-                  : 'bg-[#101218] border-[#3a3e47] text-[#9b968a] hover:bg-[#191b21]'
+                  ? 'bg-[#1a1a1b] border-[#a47c43] text-[#ece3cf]'
+                  : 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'
               }`}
             >
-              {m === 'lan' ? 'Red local (LAN)' : 'Online'}
+              {m === 'lan' ? 'Red local (LAN)' : 'En línea'}
             </button>
           ))}
         </div>
@@ -149,10 +149,10 @@ export const LobbyCrucibleControls: React.FC<LobbyCrucibleControlsProps> = ({
 
     <div className="flex gap-2 mb-3">
       <input
-        className={`${inputClass} flex-1 uppercase tracking-[0.3em] text-center`}
+        className={`${inputClass} flex-1 font-mono-tabular text-center`}
         value={joinCode}
         maxLength={6}
-        placeholder="CÓDIGO"
+        placeholder="Código"
         onChange={(e) => onJoinCodeChange(e.target.value.toUpperCase())}
         aria-label="Código de sala"
         data-testid="join-code-input"
@@ -168,25 +168,25 @@ export const LobbyCrucibleControls: React.FC<LobbyCrucibleControlsProps> = ({
       </button>
     </div>
 
-    <div className="y2k-label text-[9px] text-[#9b968a] mb-1 flex items-center justify-between">
-      <span>SALAS ABIERTAS ({mode === 'lan' ? 'RED LOCAL' : 'ONLINE'})</span>
-      <button type="button" className="text-[#c9973e] underline cursor-pointer" onClick={onRefreshRooms}>
-        actualizar
+    <div className="text-[13px] text-[#a39e93] mb-1.5 flex items-center justify-between gap-2">
+      <span>Salas abiertas ({mode === 'lan' ? 'red local' : 'en línea'})</span>
+      <button type="button" className="min-h-[44px] px-1 text-[13px] text-[#c9973e] underline cursor-pointer" onClick={onRefreshRooms}>
+        Actualizar
       </button>
     </div>
-    <div className="flex flex-col gap-1 max-h-40 overflow-y-auto">
+    <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
       {rooms.length === 0 && (
-        <div className="text-xs font-mono text-[#7e7a72] border border-dashed border-[#3a3e47] p-3 text-center">
+        <div className="text-[13px] text-[#a39e93] border border-[#2f2d29] bg-[#131416] p-3 text-center">
           No hay salas abiertas. Crea una y comparte el código.
         </div>
       )}
       {rooms.map((r) => (
-        <div key={r.roomCode} className="flex items-center justify-between gap-2 bg-[#08090c] border border-[#3a3e47] px-3 py-2">
-          <div className="min-w-0 text-xs font-mono">
-            <div className="text-[#e5dfd2] truncate">
-              {r.hostName} // <span className="text-[#c9973e]">{r.roomCode}</span>
+        <div key={r.roomCode} className="flex items-center justify-between gap-2 bg-[#131416] border border-[#2f2d29] px-3 py-2">
+          <div className="min-w-0 text-[13px]">
+            <div className="text-[#ece3cf] truncate">
+              {r.hostName} — <span className="font-mono-tabular text-[#c9973e] font-semibold">{r.roomCode}</span>
             </div>
-            <div className="text-[#9b968a]">
+            <div className="text-[#a39e93] font-mono-tabular">
               {r.playerCount}/{r.maxPlayers} jugadores
             </div>
           </div>

@@ -283,15 +283,6 @@ export function triggerAntiStaticSpatialPunishment(
   player.antiStaticStrikeCd = ANTI_STATIC_CONFIG.level2StrikeCooldownSec;
 }
 
-/** Returns predictive lead time cap (0.15s base -> up to 0.48s at Level 1+). */
-export function getAntiStaticLeadSec(player: PlayerEntity): number {
-  const p = player.pressureLevel ?? 0;
-  if (p >= ANTI_STATIC_CONFIG.level1Threshold) {
-    return ANTI_STATIC_CONFIG.level1MaxLeadSec;
-  }
-  return +(0.14 + (p / ANTI_STATIC_CONFIG.level1Threshold) * 0.24).toFixed(3);
-}
-
 /** Returns enemy attack cooldown tightening factor (1.0 -> 0.72 at Level 1+). */
 export function getAntiStaticCadenceMult(player: PlayerEntity): number {
   const p = player.pressureLevel ?? 0;

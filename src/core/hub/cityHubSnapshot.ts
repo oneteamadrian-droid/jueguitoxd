@@ -89,7 +89,7 @@ export function buildHudCityHubSnapshot(world: World): HudCityHubSnapshot | unde
           name: nearDef.name,
           actionHint:
             nearDef.id === 'expedition_portal'
-              ? `Cruzar hacia Acto ${act.roman}: ${act.name}`
+              ? `Salir hacia el Acto ${act.roman}: ${act.name}`
               : nearDef.id === 'infirmary' && hub.bed7Active
                 ? 'Examinar la cama siete'
                 : nearDef.actionHint,

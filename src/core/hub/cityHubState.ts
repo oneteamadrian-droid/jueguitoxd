@@ -212,9 +212,9 @@ export const CITY_HUB_DIMS = {
 export const CITY_HUB_STATIONS: readonly HubStationDef[] = [
   {
     id: 'expedition_portal',
-    name: 'Portal de Expedición',
-    shortLabel: 'PORTAL',
-    actionHint: 'Iniciar Expedición del Acto',
+    name: 'La esclusa',
+    shortLabel: 'ESCLUSA',
+    actionHint: 'Salir a la guerra',
     glyph: '❖',
     accentColor: '#38bdf8',
     x: 660,
@@ -323,7 +323,7 @@ const CITY_HUB_OBSTACLES: readonly ObstacleRect[] = [
 ];
 
 const CITY_HUB_LIGHTS: readonly HubLightAnchor[] = [
-  { x: 660, y: 165, radius: 220, color: '#38bdf8', intensity: 0.45 },
+  { x: 660, y: 165, radius: 165, color: ACT1_LAMP_AMBER_HEX, intensity: 0.34 },
   { x: 265, y: 365, radius: 210, color: PROP_GLOW_HEX.flame, intensity: 0.52 },
   { x: 1045, y: 365, radius: 195, color: ACT1_LAMP_AMBER_HEX, intensity: 0.3 },
   { x: 325, y: 620, radius: 185, color: ACT1_LAMP_AMBER_HEX, intensity: 0.42 },

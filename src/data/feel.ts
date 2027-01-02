@@ -4,7 +4,7 @@ export type HitstopScale = 1 | 0.5 | 0;
 export const SHAKE_SCALE_OPTIONS: ReadonlyArray<{ value: 1 | 0.5 | 0; label: string }> = [
   { value: 1, label: '100%' },
   { value: 0.5, label: '50%' },
-  { value: 0, label: 'OFF' },
+  { value: 0, label: 'No' },
 ];
 
 export const HITSTOP_SCALE_OPTIONS: ReadonlyArray<{ value: HitstopScale; label: string }> = [

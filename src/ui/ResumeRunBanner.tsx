@@ -33,27 +33,27 @@ export const ResumeRunBanner: React.FC<ResumeRunBannerProps> = ({
   return (
     <div
       data-testid="resume-run-banner"
-      className="y2k-cut-sm w-full border border-[#2ea893] bg-[#0b1917]/95 text-left px-2.5 py-2"
+      className="y2k-cut-sm w-full border border-[#a47c43] bg-[#0e0f11]/95 text-left px-3 py-2.5"
     >
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="y2k-label text-[9px] font-bold text-[#34d399]">
-          EXPEDICIÓN GUARDADA // NVL {preview.level}
-          {preview.roomHostile ? ' · INICIO DE SALA' : ''}
+        <span className="text-[13px] font-medium text-[#c9973e]">
+          Salida guardada · Nivel {preview.level}
+          {preview.roomHostile ? ' · Inicio de sala' : ''}
         </span>
         {onDiscard && (
           <button
             type="button"
             data-testid="discard-save-button"
             onClick={onDiscard}
-            title="Descartar guardado y comenzar nueva expedición"
-            className="px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase text-[#9b968a] hover:text-[#d92638] border border-transparent hover:border-[#d92638]/60 transition-colors cursor-pointer shrink-0"
+            title="Descartar guardado y comenzar una salida nueva"
+            className="min-h-[44px] px-2 text-[13px] font-medium text-[#a39e93] hover:text-[#d9776c] transition-colors cursor-pointer shrink-0"
           >
             Descartar
           </button>
         )}
       </div>
 
-      <div className="font-mono text-[11px] font-bold text-[#e5dfd2] truncate mb-2">
+      <div className="text-[13px] font-medium text-[#ece3cf] leading-snug mb-2">
         {summary}
       </div>
 
@@ -61,9 +61,9 @@ export const ResumeRunBanner: React.FC<ResumeRunBannerProps> = ({
         type="button"
         data-testid="resume-run-button"
         onClick={onResume}
-        className="y2k-btn-primary w-full font-display font-bold uppercase tracking-[0.14em] cursor-pointer min-h-[44px] text-xs px-2.5"
+        className="y2k-btn-primary w-full font-display font-semibold cursor-pointer min-h-[44px] text-sm px-3"
       >
-        ▶ Reanudar Expedición
+        Reanudar salida
       </button>
     </div>
   );

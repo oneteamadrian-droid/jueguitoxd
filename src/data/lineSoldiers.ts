@@ -38,8 +38,6 @@ export const LINE_KIND_MAP: Readonly<Record<LineKind, LineKindDef>> = {
   brun: { side: 'pacto', radius: 14, callsign: 'BRUN', speaker: 'brun' },
 };
 
-export const isLineKind = (v: unknown): v is LineKind => typeof v === 'string' && v in LINE_KIND_MAP;
-
 export const LINE_RULES = {
   walkPx: 96,
   runPx: 190,

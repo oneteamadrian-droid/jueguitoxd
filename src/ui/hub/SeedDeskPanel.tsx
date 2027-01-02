@@ -16,8 +16,8 @@ export const SeedDeskPanel: React.FC<SeedDeskPanelProps> = ({ hud, controller, d
   useEffect(() => setSeedInput(hud.seed), [hud.seed]);
 
   return (
-    <div data-testid="seed-desk" className="mt-3 pt-3 border-t border-[#2c303a] flex flex-wrap items-center gap-2 text-left">
-      <label className="flex items-center gap-2 bg-[#0c0d11] border border-[#4a4e59] px-3 min-h-[44px] text-xs text-[#9b968a]">
+    <div data-testid="seed-desk" className="mt-3 pt-3 border-t border-[#2f2d29] flex flex-wrap items-center gap-2 text-left">
+      <label className="flex items-center gap-2 bg-[#131416] border border-[#3a352c] px-3 min-h-[44px] text-[13px] text-[#a39e93]">
         Semilla
         <input
           type="text"
@@ -26,19 +26,23 @@ export const SeedDeskPanel: React.FC<SeedDeskPanelProps> = ({ hud, controller, d
           onChange={(e) => setSeedInput(e.target.value.toUpperCase())}
           onBlur={() => { if (seedInput.trim()) controller.setSeed(seedInput); else setSeedInput(hud.seed); }}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-          className="w-[13ch] bg-transparent font-mono text-sm font-bold text-[#e5dfd2] tracking-[0.12em] focus:outline-none"
+          className="w-[13ch] bg-transparent font-mono-tabular text-sm font-semibold text-[#ece3cf] focus:outline-none"
         />
       </label>
-      <button type="button" data-testid="reroll-seed-button" onClick={() => controller.rerollSeed()} className="y2k-btn-ghost min-h-[44px] px-3 text-xs font-bold cursor-pointer">
+      <button type="button" data-testid="reroll-seed-button" onClick={() => controller.rerollSeed()} className="y2k-btn-ghost min-h-[44px] px-3 text-sm font-medium cursor-pointer">
         Otra
       </button>
       <ShareSeedButton seed={hud.seed} label="Compartir" />
       {hud.multiplayerMode === 'solo' && (
-        <button type="button" data-testid="daily-button" onClick={() => controller.startDailyChallenge()} className="y2k-btn-ghost min-h-[44px] px-3 border-[#c9973e]/80 text-xs font-bold cursor-pointer">
+        <button type="button" data-testid="daily-button" onClick={() => controller.startDailyChallenge()} className="y2k-btn-ghost min-h-[44px] px-3 border-[#a47c43] text-sm font-medium cursor-pointer">
           Reto de hoy{dailyBest > 0 ? ` · tu marca: ${dailyBest.toLocaleString('es')}` : ''}
         </button>
       )}
-      {hud.bestScore > 0 && <span className="ml-auto text-xs text-[#c9973e]">Récord: {hud.bestScore.toLocaleString('es')}</span>}
+      {hud.bestScore > 0 && (
+        <span className="ml-auto text-[13px] text-[#c9973e]">
+          Mejor marca: <span className="font-mono-tabular">{hud.bestScore.toLocaleString('es')}</span>
+        </span>
+      )}
     </div>
   );
 };

@@ -45,7 +45,7 @@ const sameLook = (a: CharacterAppearance, b: CharacterAppearance): boolean =>
   heroKitKey(a) === heroKitKey(b) && a.armorColor === b.armorColor && a.visorColor === b.visorColor;
 
 const tileClass = (active: boolean): string =>
-  `y2k-cut-sm p-1.5 border text-left cursor-pointer transition-colors ${active ? 'bg-[#211b10] border-[#c9973e]' : 'bg-[#101218] border-[#3a3e47] hover:border-[#7d818d]'}`;
+  `y2k-cut-sm p-1.5 border text-left cursor-pointer transition-colors ${active ? 'bg-[#211b10] border-[#a47c43]' : 'bg-[#131416] border-[#2f2d29] hover:border-[#3a352c]'}`;
 
 interface PieceGridProps {
   part: KitPartKey;
@@ -63,8 +63,8 @@ const PieceGrid: React.FC<PieceGridProps> = ({ part, appearance, classId, onWear
       return (
         <button key={option.id} type="button" data-testid={`${TEST_PREFIX[part] ?? part}-${option.id}`} aria-pressed={active} onClick={() => onWear(patch)} className={tileClass(active)}>
           <HeroTile appearance={wearKit(appearance, patch)} classId={classId} view={FRAMES[part] ?? WHOLE} width={168} height={118} />
-          <span className="block mt-1 text-sm font-bold text-[#e5dfd2] leading-tight">{option.label}</span>
-          <span className="block text-xs text-[#b7b0a2] leading-snug landscape-short-hide">{option.note}</span>
+          <span className="block mt-1 text-sm font-semibold text-[#ece3cf] leading-tight">{option.label}</span>
+          <span className="block text-[13px] text-[#c7bfae] leading-snug landscape-short-hide">{option.note}</span>
         </button>
       );
     })}
@@ -80,8 +80,8 @@ interface SwatchRowProps {
 
 const SwatchRow: React.FC<SwatchRowProps> = ({ title, swatches, value, onPick }) => (
   <div>
-    <h3 className="m-0 mb-1.5 text-sm font-bold text-[#c9973e]">
-      {title}: <span className="font-normal text-[#e5dfd2]">{swatches.find((s) => s.hex === value)?.label ?? 'Como la chapa'}</span>
+    <h3 className="m-0 mb-1.5 text-sm font-semibold text-[#c9973e]">
+      {title}: <span className="font-normal text-[#ece3cf]">{swatches.find((s) => s.hex === value)?.label ?? 'Como la chapa'}</span>
     </h3>
     <div className="flex flex-wrap gap-1.5">
       {swatches.map((swatch) => (
@@ -92,7 +92,7 @@ const SwatchRow: React.FC<SwatchRowProps> = ({ title, swatches, value, onPick })
           aria-label={`${title} ${swatch.label}`}
           aria-pressed={value === swatch.hex}
           onClick={() => onPick(swatch.hex)}
-          className={`h-11 w-11 border-2 cursor-pointer ${value === swatch.hex ? 'border-[#e5dfd2]' : 'border-[#3a3e47] hover:border-[#9b968a]'}`}
+          className={`h-11 w-11 border-2 cursor-pointer ${value === swatch.hex ? 'border-[#ece3cf]' : 'border-[#3a352c] hover:border-[#a39e93]'}`}
           style={{ backgroundColor: swatch.hex }}
         />
       ))}
@@ -125,23 +125,23 @@ const OutfitWall: React.FC<OutfitWallProps> = ({ appearance, classId, weapon, on
           return (
             <button key={preset.id} type="button" data-testid={`preset-${preset.id}`} aria-pressed={sameLook(look, appearance)} onClick={() => onChange(look)} className={tileClass(sameLook(look, appearance))}>
               <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={200} height={136} />
-              <span className="block mt-1 text-sm font-bold text-[#e5dfd2]">{preset.label}</span>
+              <span className="block mt-1 text-sm font-semibold text-[#ece3cf]">{preset.label}</span>
             </button>
           );
         })}
       </div>
-      <h3 className="m-0 text-sm font-bold text-[#c9973e]">Tus ganchos</h3>
+      <h3 className="m-0 text-sm font-semibold text-[#c9973e]">Tus ganchos</h3>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         {rack.map((look, i) => (
-          <div key={i} data-testid={`outfit-hook-${i + 1}`} className="bg-[#0b0c10] border border-[#2c303a] p-1.5 flex flex-col gap-1.5">
+          <div key={i} data-testid={`outfit-hook-${i + 1}`} className="bg-[#131416] border border-[#2f2d29] p-1.5 flex flex-col gap-1.5">
             {look ? (
               <button type="button" aria-label={`Ponerse el conjunto ${i + 1}`} onClick={() => onChange(look)} className={tileClass(sameLook(look, appearance))}>
                 <HeroTile appearance={look} classId={classId} weapon={weapon} view={WHOLE} width={150} height={108} />
               </button>
             ) : (
-              <div className="h-[122px] flex items-center justify-center text-xs text-[#9b968a]">Vacío</div>
+              <div className="h-[122px] flex items-center justify-center text-[13px] text-[#a39e93]">Vacío</div>
             )}
-            <button type="button" onClick={() => hang(i, look ? null : appearance)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
+            <button type="button" onClick={() => hang(i, look ? null : appearance)} className="y2k-btn-ghost min-h-[44px] text-sm font-semibold cursor-pointer">
               {look ? 'Quitar' : 'Colgar este'}
             </button>
           </div>
@@ -175,18 +175,18 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
   const pieces = (part: KitPartKey): React.ReactNode => <PieceGrid part={part} appearance={appearance} classId={classId} onWear={wear} />;
 
   return (
-    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#060609]/95 flex items-center justify-center p-2 sm:p-4 [@media(max-height:500px)]:!p-0" role="dialog" aria-modal="true" aria-label="Vestir a Tres">
-      <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#5a5f6b] p-3 sm:p-5 [@media(max-height:500px)]:!p-2 flex flex-col gap-3 [@media(max-height:500px)]:!gap-1.5 min-h-0">
-        <div className="flex items-center justify-between gap-3 shrink-0">
+    <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#05060b]/92 flex items-center justify-center p-2 sm:p-4 [@media(max-height:500px)]:!p-0" role="dialog" aria-modal="true" aria-label="Vestir a Tres">
+      <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#3a352c] p-3 sm:p-5 [@media(max-height:500px)]:!p-2 flex flex-col gap-3 [@media(max-height:500px)]:!gap-1.5 min-h-0">
+        <div className="flex items-center justify-between gap-3 shrink-0 pb-2 border-b border-[#2f2d29]">
           <div className="min-w-0">
-            <h2 className="m-0 font-display font-bold text-xl sm:text-2xl text-[#e5dfd2]">Vestir a Tres</h2>
-            <p className="m-0 text-sm text-[#b7b0a2] truncate landscape-short-hide">{summarizeAppearance(appearance)}</p>
+            <h2 className="m-0 font-display font-semibold text-xl sm:text-[22px] text-[#ece3cf]">Vestir a Tres</h2>
+            <p className="m-0 text-sm text-[#c7bfae] truncate landscape-short-hide">{summarizeAppearance(appearance)}</p>
           </div>
           <div className="flex gap-2 shrink-0">
-            <button type="button" data-testid="randomize-character-button" onClick={() => onChange(randomizeCharacterAppearance(appearance))} className="y2k-btn-ghost min-h-[44px] px-3 text-sm font-bold cursor-pointer">
+            <button type="button" data-testid="randomize-character-button" onClick={() => onChange(randomizeCharacterAppearance(appearance))} className="y2k-btn-ghost min-h-[44px] px-3 text-sm font-semibold cursor-pointer">
               A ciegas
             </button>
-            <button type="button" data-testid="close-customizer-button" onClick={onClose} className="y2k-btn-primary min-h-[44px] px-5 text-sm font-bold cursor-pointer">
+            <button type="button" data-testid="close-customizer-button" onClick={onClose} className="y2k-btn-primary min-h-[44px] px-5 text-sm font-semibold cursor-pointer">
               Listo
             </button>
           </div>
@@ -201,13 +201,13 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
               <HeroPreviewCanvas appearance={appearance} classId={classId} weapon={weapon} bare={!armed} facing={turned ? BACK : FRONT} width={132} height={168} />
             </div>
             <div className="flex-1 md:flex-none w-full grid grid-cols-1 md:grid-cols-2 [@media(max-height:500px)]:!grid-cols-1 gap-1.5">
-              <button type="button" data-testid="turn-preview-button" onClick={() => setTurned(!turned)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
+              <button type="button" data-testid="turn-preview-button" onClick={() => setTurned(!turned)} className="y2k-btn-ghost min-h-[44px] text-sm font-semibold cursor-pointer">
                 {turned ? 'De frente' : 'De espaldas'}
               </button>
-              <button type="button" data-testid="arm-preview-button" onClick={() => setArmed(!armed)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
+              <button type="button" data-testid="arm-preview-button" onClick={() => setArmed(!armed)} className="y2k-btn-ghost min-h-[44px] text-sm font-semibold cursor-pointer">
                 {armed ? 'Sin arma' : 'Con arma'}
               </button>
-              <label className="md:col-span-2 [@media(max-height:500px)]:!col-span-1 flex flex-col gap-1 text-sm font-bold text-[#c9973e]">
+              <label className="md:col-span-2 [@media(max-height:500px)]:!col-span-1 flex flex-col gap-1 text-sm font-semibold text-[#c9973e]">
                 Nombre en la placa
                 <input
                   type="text"
@@ -221,15 +221,15 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
                     setPlate(event.target.value);
                     savePlayerName(event.target.value);
                   }}
-                  className="select-text w-full min-w-0 min-h-[44px] bg-[#0b0c10] border border-[#3a3e47] focus:border-[#c9973e] outline-none px-3 text-base font-normal text-[#e5dfd2]"
+                  className="select-text w-full min-w-0 min-h-[44px] bg-[#131416] border border-[#3a352c] focus:border-[#a47c43] outline-none px-3 text-base font-normal text-[#ece3cf]"
                 />
               </label>
             </div>
             <dl className="m-0 hidden md:grid grid-cols-[84px_1fr] gap-x-2 gap-y-1 text-sm landscape-short-hide">
               {WORN.map(([part, title]) => (
                 <React.Fragment key={part}>
-                  <dt className="text-[#9b968a]">{title}</dt>
-                  <dd className="m-0 text-[#e5dfd2] truncate">{KIT_OPTIONS[part].find((o) => o.id === kit[part])?.label}</dd>
+                  <dt className="text-[#a39e93]">{title}</dt>
+                  <dd className="m-0 text-[#ece3cf] truncate">{KIT_OPTIONS[part].find((o) => o.id === kit[part])?.label}</dd>
                 </React.Fragment>
               ))}
             </dl>
@@ -245,7 +245,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
                   data-testid={`wardrobe-tab-${entry.id}`}
                   aria-selected={tab === entry.id}
                   onClick={() => open(entry.id)}
-                  className={`y2k-cut-sm min-h-[44px] px-3 text-sm font-bold border whitespace-nowrap cursor-pointer ${tab === entry.id ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]' : 'bg-[#0b0c10] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'}`}
+                  className={`y2k-cut-sm min-h-[44px] px-3 text-sm font-semibold border whitespace-nowrap cursor-pointer ${tab === entry.id ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]' : 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'}`}
                 >
                   {entry.label}
                 </button>
@@ -261,7 +261,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
                   <SwatchRow title="Visor" swatches={VISOR_SWATCHES} value={appearance.visorColor} onPick={(visorColor) => onChange({ ...appearance, visorColor })} />
                   {([['camo', 'Camuflaje'], ['mark', 'Marca'], ['wear', 'Desgaste']] as const).map(([part, title]) => (
                     <div key={part}>
-                      <h3 className="m-0 mb-1.5 text-sm font-bold text-[#c9973e]">{title}</h3>
+                      <h3 className="m-0 mb-1.5 text-sm font-semibold text-[#c9973e]">{title}</h3>
                       {pieces(part)}
                     </div>
                   ))}

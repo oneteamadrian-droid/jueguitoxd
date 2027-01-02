@@ -7,7 +7,6 @@ import type { HudRunSynergySnapshot } from '../../systems/synergyEvaluator';
 
 export interface BuildChip {
   readonly id: string;
-  readonly glyph: string;
   readonly label: string;
   /** Number or timer after the label. */
   readonly value?: string;
@@ -23,46 +22,45 @@ export function collectBuildChips(synergies: HudRunSynergySnapshot | undefined, 
   const add = (chip: BuildChip): void => void chips.push(chip);
 
   if (decisions?.rivalAlertText) {
-    add({ id: 'rival', glyph: '⚠', label: decisions.rivalAlertText, detail: decisions.rivalAlertText, accent: PLAYER_THREAT_HEX, live: true });
+    add({ id: 'rival', label: decisions.rivalAlertText, detail: decisions.rivalAlertText, accent: PLAYER_THREAT_HEX, live: true });
   }
   const peak = synergies?.activePeak;
   if (peak) {
-    const value = `${peak.remainingSec.toFixed(1)}s`;
-    add({ id: 'peak', glyph: `★ ${peak.glyph}`, label: peak.name, value, detail: `${peak.name}: ${value}`, accent: peak.accentColor, live: true });
+    const value = `${peak.remainingSec.toFixed(1)} s`;
+    add({ id: 'peak', label: peak.name, value, detail: `${peak.name}: ${value}`, accent: peak.accentColor, live: true });
   }
   const wager = decisions?.activeWager;
   if (wager) {
-    const value = `${Math.max(0, WAGER_ALTAR_CONFIG.timeLimitSec - wager.elapsedSec).toFixed(1)}s · T2:${wager.t2HitsTaken}`;
-    add({ id: 'wager', glyph: '⚔', label: 'Apuesta', value, detail: `Apuesta: ${value}`, accent: UI_ROLE_HEX, live: true });
+    const value = `${Math.max(0, WAGER_ALTAR_CONFIG.timeLimitSec - wager.elapsedSec).toFixed(1)} s · Golpes: ${wager.t2HitsTaken}`;
+    add({ id: 'wager', label: 'Apuesta', value, detail: `Apuesta: ${value}`, accent: UI_ROLE_HEX, live: true });
   }
   for (const f of synergies?.topFantasies ?? []) {
     add({
       id: `fantasy-${f.id}`,
-      glyph: f.glyph,
       label: f.shortLabel,
-      value: f.nextThreshold ? `${f.count}/${f.nextThreshold}` : `${f.count}★`,
+      value: f.nextThreshold ? `${f.count}/${f.nextThreshold}` : `${f.count} máx.`,
       detail: `${f.name} (${f.count} etiquetas · Nivel ${f.tier})`,
       accent: f.accentColor,
       live: f.tier >= SYNERGY_TIER_THRESHOLDS[0],
     });
   }
   for (const c of synergies?.activeCatalysts ?? []) {
-    add({ id: `catalyst-${c.id}`, glyph: '✦', label: c.shortLabel, detail: `${c.name}: ${c.ruleSummary}`, accent: c.accentColor, live: true });
+    add({ id: `catalyst-${c.id}`, label: c.shortLabel, detail: `${c.name}: ${c.ruleSummary}`, accent: c.accentColor, live: true });
   }
   for (const p of decisions?.activePacts ?? []) {
-    add({ id: `pact-${p.pactId}`, glyph: p.glyph, label: p.name, value: `${p.remainingStages}E`, detail: `${p.name} · ${p.remainingStages}E`, accent: p.accentColor, live: true });
+    const stages = p.remainingStages === 1 ? '1 etapa' : `${p.remainingStages} etapas`;
+    add({ id: `pact-${p.pactId}`, label: p.name, value: stages, detail: `${p.name} · ${stages}`, accent: p.accentColor, live: true });
   }
   const risk = decisions?.activeRiskPact;
-  if (risk) add({ id: 'risk', glyph: risk.glyph, label: risk.name, value: '×2 Rep', detail: `${risk.name} (×2 Rep)`, accent: risk.accentColor, live: true });
+  if (risk) add({ id: 'risk', label: risk.name, value: '×2 reputación', detail: `${risk.name} (×2 reputación)`, accent: risk.accentColor, live: true });
 
   const ally = decisions?.squadAlly;
   if (ally) {
     const lost = ally.decision === 'sacrificed';
-    const value = lost ? `+${ally.sacrificeBonusPct}% DAÑO` : ally.decision === 'preserved' ? '-30% CD' : undefined;
-    const label = lost ? 'COMPUERTA' : ally.callsign;
+    const value = lost ? `+${ally.sacrificeBonusPct}% daño` : ally.decision === 'preserved' ? '-30% recarga' : undefined;
+    const label = lost ? 'Compuerta' : ally.callsign;
     add({
       id: 'ally',
-      glyph: lost ? '▲' : '◆',
       label,
       value,
       detail: [lost ? label : `${label} (${ally.role})`, value].filter(Boolean).join(' · '),
@@ -72,9 +70,9 @@ export function collectBuildChips(synergies: HudRunSynergySnapshot | undefined, 
   }
   const crucible = decisions?.worldBackbone?.crucibleEndgame;
   if (crucible && (crucible.crucibleLevel > 0 || crucible.riftPressure > 0 || crucible.isDaily)) {
-    const label = crucible.isDaily ? 'DIARIA' : `CRISOL ${crucible.crucibleLevel}`;
-    const value = `P${crucible.riftPressure} · ${crucible.style.styleScore}`;
-    add({ id: 'crucible', glyph: crucible.isDaily ? '♛' : '◈', label, value, detail: `${label} · ${value}`, accent: UI_ROLE_HEX, live: true });
+    const label = crucible.isDaily ? 'Diaria' : `Crisol ${crucible.crucibleLevel}`;
+    const value = `Presión ${crucible.riftPressure} · ${crucible.style.styleScore}`;
+    add({ id: 'crucible', label, value, detail: `${label} · ${value}`, accent: UI_ROLE_HEX, live: true });
   }
   return chips;
 }

@@ -180,10 +180,10 @@ test('HubCampDrawer exposes every camp service, full catalogs, Name Wall, Map, T
   assert.ok(html.includes('data-testid="hub-open-brun-desk-button"'));
   assert.ok(html.includes('data-testid="hub-return-title-button"'));
   assert.ok(html.includes('data-testid="hub-departure-blessing-button"'));
-  assert.ok(html.includes('ESTANDARTE DE VICTORIA'));
+  assert.ok(html.includes('Estandarte de victoria'));
   assert.ok(html.includes('La cama siete sigue tibia'));
-  assert.ok(html.includes('Armería y Equipo'));
-  assert.ok(html.includes('Mesa de Mara (Título)'));
+  assert.ok(html.includes('Armería y equipo'));
+  assert.ok(html.includes('Mesa de Mara'));
 
   // Zero design jargon, zero arcade emojis, zero gendered/vosotros slips
   const visibleText = stripHtmlTags(html);

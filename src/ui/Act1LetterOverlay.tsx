@@ -1,5 +1,4 @@
 import React from 'react';
-import { PICKUP_ROLE_HEX, UI_ROLE_HEX } from '../data/visualPalette';
 import type { Act1LetterOverlayState } from '../systems/act1RoomsSystem';
 import { useScreenText } from './hud/useScreenClarity';
 import type { MobileLayoutState } from './mobile/viewportLayout';
@@ -49,25 +48,22 @@ export const Act1LetterOverlay: React.FC<Act1LetterOverlayProps> = ({ letter, mo
       className="pointer-events-none fixed z-15 select-none"
       style={resolveAct1LetterPlacement(mobileLayout)}
     >
-      <div
-        className="y2k-cut-sm border px-3.5 py-2.5 bg-[#090b10]/94 shadow-xl"
-        style={{ borderColor: PICKUP_ROLE_HEX }}
-      >
-        <div className="flex items-center justify-between gap-2 mb-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em]">
-          <span style={{ color: PICKUP_ROLE_HEX }}>ILSA // CARTA</span>
-          <span className="tabular-nums opacity-75" style={{ color: UI_ROLE_HEX }}>
+      <div className="y2k-cut-sm border border-[#a47c43] px-3.5 py-2.5 bg-[#0e0f11]/95 shadow-xl">
+        <div className="flex items-center justify-between gap-2 mb-1.5 text-[13px] font-semibold">
+          <span className="text-[#c9973e]">Carta de Ilsa</span>
+          <span className="font-mono-tabular text-[#a39e93]">
             {Math.ceil(letter.remainingSec)}s
           </span>
         </div>
-        <div className="space-y-1 font-mono text-xs sm:text-[13px] leading-snug" style={{ color: UI_ROLE_HEX }}>
+        <div className="space-y-1 text-[13px] sm:text-sm text-[#ece3cf] leading-snug">
           {letter.lines.map((line, idx) => (
-            <p key={idx} data-testid={`act1-letter-line-${idx}`}>
+            <p key={idx} data-testid={`act1-letter-line-${idx}`} className="m-0">
               {line}
             </p>
           ))}
         </div>
-        <div className="mt-2 h-[2px] w-full bg-[#e5dfd2]/15 overflow-hidden" aria-hidden="true">
-          <div className="h-full" style={{ width: `${pct}%`, backgroundColor: PICKUP_ROLE_HEX }} />
+        <div className="mt-2 h-[2px] w-full bg-[#2f2d29] overflow-hidden" aria-hidden="true">
+          <div className="h-full bg-[#c9973e]" style={{ width: `${pct}%` }} />
         </div>
       </div>
     </aside>

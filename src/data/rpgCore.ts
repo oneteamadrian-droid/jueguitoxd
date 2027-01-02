@@ -260,7 +260,7 @@ export const RPG_FACTION_META: Readonly<Record<RpgFactionId, RpgFactionMeta>> = 
   iron_forge: {
     id: 'iron_forge',
     name: 'La Forja Férrea',
-    shortName: 'FORJA',
+    shortName: 'Forja',
     motto: 'Herreros brutalistas: acero templado y descuentos de forja.',
     glyph: '⚒',
     accentColor: '#c26c38',
@@ -285,7 +285,7 @@ export const RPG_FACTION_META: Readonly<Record<RpgFactionId, RpgFactionMeta>> = 
   sigil_conclave: {
     id: 'sigil_conclave',
     name: 'El Cónclave Sigilista',
-    shortName: 'CÓNCLAVE',
+    shortName: 'Cónclave',
     motto: 'Arcanistas ocultos: afinidad elemental, reliquias y purga.',
     glyph: '❖',
     accentColor: '#a855f7',
@@ -310,7 +310,7 @@ export const RPG_FACTION_META: Readonly<Record<RpgFactionId, RpgFactionMeta>> = 
   abyss_scavengers: {
     id: 'abyss_scavengers',
     name: 'Carroñeros del Abismo',
-    shortName: 'ABISMO',
+    shortName: 'Abismo',
     motto: 'Contrabandistas: salas secretas, rerolls y pactos malditos.',
     glyph: '☠',
     accentColor: '#c9973e',

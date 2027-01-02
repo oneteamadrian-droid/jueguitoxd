@@ -14,6 +14,7 @@ import { isSceneSilent } from '../../systems/reyesState';
 import { isDescentSilent } from '../../systems/descentState';
 import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
+import { getCityHubState } from '../hub/cityHubState';
 import { applySceneLampCueToWorld } from '../narrative/sceneStageCues';
 import { getRiftPreWarningState } from '../world/riftRoom';
 import { isTruceScored } from '../narrative/truceCues';
@@ -55,6 +56,10 @@ export function syncSoundtrack(ctrl: GameController): void {
   const biome = ctrl.world.room.biomeId;
   if (ctrl.fsm.is('title')) {
     ctrl.audio.setMusicState('title', biome, false);
+    return;
+  }
+  if (ctrl.fsm.is('hub')) {
+    ctrl.audio.playHomeMusic(getCityHubState(ctrl.world)?.evolutionTier ?? 0, biome);
     return;
   }
   if (ctrl.fsm.is('paused') || ctrl.fsm.is('boss_intro')) {

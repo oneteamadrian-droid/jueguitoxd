@@ -24,22 +24,6 @@ export const MAX_SAHRI_BREATH_BPM = 180;
 export type TerrorWithdrawalStage = 0 | 1 | 2 | 3;
 export const TERROR_STAGE_THRESHOLDS_SEC: readonly [number, number, number] = [2.0, 4.0, 6.5];
 
-export interface RefugeActMotif {
-  readonly actId: AudioActId;
-  readonly label: string;
-  readonly chordHz: readonly [number, number, number, number];
-  readonly tempoBpm: number;
-  readonly filterHz: number;
-}
-
-export const REFUGE_ACT_MOTIFS: Readonly<Record<AudioActId, RefugeActMotif>> = {
-  act_1_bastion: { actId: 'act_1_bastion', label: 'bastion_lamp', chordHz: [146.83, 220.0, 261.63, 329.63], tempoBpm: 66, filterHz: 780 },
-  act_2_crucible: { actId: 'act_2_crucible', label: 'crucible_hearth', chordHz: [130.81, 196.0, 246.94, 293.66], tempoBpm: 62, filterHz: 720 },
-  act_3_veil: { actId: 'act_3_veil', label: 'veil_glass', chordHz: [164.81, 246.94, 311.13, 369.99], tempoBpm: 60, filterHz: 940 },
-  act_4_ashes: { actId: 'act_4_ashes', label: 'ashes_ember', chordHz: [116.54, 174.61, 220.0, 261.63], tempoBpm: 58, filterHz: 680 },
-  act_5_throne: { actId: 'act_5_throne', label: 'throne_hearth', chordHz: [174.61, 220.0, 261.63, 329.63], tempoBpm: 64, filterHz: 1020 },
-};
-
 export interface MusicLayerGains {
   readonly exploration: number;
   readonly combat: number;
@@ -57,7 +41,6 @@ export interface AudioDirectorSnapshot {
   readonly sahriBpm: number;
   readonly squadBeatMs: number;
   readonly terrorStage: TerrorWithdrawalStage;
-  readonly refugeMotif: RefugeActMotif;
   readonly leaveFootstepsAndBreath: boolean;
   readonly silenceActive: boolean;
 }
@@ -95,7 +78,7 @@ const STATE_BASE_MIX: Readonly<
   exploration: { layers: { exploration: 0.42, combat: 0, climax: 0, refuge: 0, ambienceBed: 0.9 }, fadeSec: 0.9 },
   squad: { layers: { exploration: 0.25, combat: 0.85, climax: 0, refuge: 0, ambienceBed: 0.55 }, fadeSec: 0.5 },
   horde: { layers: { exploration: 0.45, combat: 1, climax: 1, refuge: 0, ambienceBed: 0.5 }, fadeSec: 0.6 },
-  refuge: { layers: { exploration: 0.18, combat: 0, climax: 0, refuge: 0.85, ambienceBed: 0.45 }, fadeSec: 1.1 },
+  refuge: { layers: { exploration: 0, combat: 0, climax: 0, refuge: 0.85, ambienceBed: 0.45 }, fadeSec: 1.1 },
 };
 
 export function isAudioMusicState(value: string): value is AudioMusicState {
@@ -109,10 +92,6 @@ export function normalizeAudioActId(actId?: string): AudioActId {
   return (AUDIO_ACT_IDS as readonly string[]).includes(actId ?? '')
     ? (actId as AudioActId)
     : DEFAULT_AUDIO_ACT_ID;
-}
-
-export function resolveRefugeActMotif(actId?: string): RefugeActMotif {
-  return REFUGE_ACT_MOTIFS[normalizeAudioActId(actId)];
 }
 
 export function clampSahriBpm(bpm: number): number {
@@ -141,7 +120,6 @@ export function resolveDirectorSnapshot(params: {
     sahriBpm: bpm,
     squadBeatMs: Math.round(60000 / bpm),
     terrorStage: params.state === 'terror' ? params.terrorStage : (0 as TerrorWithdrawalStage),
-    refugeMotif: REFUGE_ACT_MOTIFS[params.actId],
   };
 
   if (params.state === 'loss') {

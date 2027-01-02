@@ -11,8 +11,8 @@ import { hashUnitFloat, SORT_SUBLAYER, type YSortableItem } from '../depth/depth
 import { resolveRoomLook } from '../regionArt/roomLook';
 import { seedOf } from '../regionArt/yardPainter';
 
-type AnimalKind = 'rat' | 'crow';
-interface Animal {
+export type AnimalKind = 'rat' | 'crow';
+export interface Animal {
   readonly kind: AnimalKind;
   x: number;
   y: number;
@@ -20,7 +20,7 @@ interface Animal {
   fled: number;
   dir: 1 | -1;
 }
-interface RoomLife {
+export interface RoomLife {
   readonly key: string;
   readonly animals: Animal[];
   readonly drips: readonly Vec2[];
@@ -34,10 +34,46 @@ const WET: ReadonlySet<TileKind> = new Set<TileKind>(['hull', 'ashlar', 'ironwal
 const DEAD: ReadonlySet<TileKind> = new Set<TileKind>(['bone', 'shard']);
 const FRIGHT_PX: Readonly<Record<AnimalKind, number>> = { rat: 130, crow: 200 };
 const GONE_SEC: Readonly<Record<AnimalKind, number>> = { rat: 1.3, crow: 1.8 };
+const DRIP_LAND_SEC = 0.22;
 const SHELL_EVERY_SEC = 38;
 const DUST_SEC = 2.4;
+const DUST_TRIGGER_SEC = 0.15;
 /** A little bigger than life, or nobody sees them. */
 const SIZE = 1.45;
+
+/** Period in seconds of drip `index` in a wet room. */
+export function dripPeriodSec(index: number): number {
+  return 3.1 + index * 0.6;
+}
+
+/** Cycle phase in seconds of drip `index` at `clock`. */
+export function dripPhaseSec(clock: number, index: number): number {
+  const period = dripPeriodSec(index);
+  return ((clock + index * 1.7) % period + period) % period;
+}
+
+/** True on the frame a drop finishes falling and lands on the floor. */
+export function didDripLand(prevClock: number, nextClock: number, index: number): boolean {
+  if (nextClock <= prevClock) return false;
+  const period = dripPeriodSec(index);
+  if (nextClock - prevClock >= period) return true;
+  const prev = dripPhaseSec(prevClock, index);
+  const next = dripPhaseSec(nextClock, index);
+  return prev <= next
+    ? prev < DRIP_LAND_SEC && next >= DRIP_LAND_SEC
+    : prev < DRIP_LAND_SEC || next >= DRIP_LAND_SEC;
+}
+
+/** True on the frame a distant shell shakes dust loose from the ceiling. */
+export function didDustFall(prevClock: number, nextClock: number): boolean {
+  if (nextClock <= prevClock) return false;
+  if (nextClock - prevClock >= SHELL_EVERY_SEC) return true;
+  const prev = ((prevClock % SHELL_EVERY_SEC) + SHELL_EVERY_SEC) % SHELL_EVERY_SEC;
+  const next = ((nextClock % SHELL_EVERY_SEC) + SHELL_EVERY_SEC) % SHELL_EVERY_SEC;
+  return prev <= next
+    ? prev < DUST_TRIGGER_SEC && next >= DUST_TRIGGER_SEC
+    : prev < DUST_TRIGGER_SEC || next >= DUST_TRIGGER_SEC;
+}
 
 let life: RoomLife | null = null;
 
@@ -69,11 +105,21 @@ export function planRoomLife(sector: WorldSectorIR): RoomLife {
 /** They run from whoever comes near, and crows from any shot. */
 export function stepRoomLife(state: RoomLife, world: World, sector: WorldSectorIR, dt: number): void {
   let shots = false;
-  world.projectiles.forEachActive(() => { shots = true; });
+  const projs = world.projectiles.raw;
+  for (let i = 0; i < projs.length; i++) {
+    if (projs[i].active) { shots = true; break; }
+  }
   const { cols, tileSize: ts, collisionGrid: grid } = sector;
-  for (const a of state.animals) {
+  const players = world.players;
+  for (let i = 0; i < state.animals.length; i++) {
+    const a = state.animals[i];
     if (a.fled < 0) {
-      const near = world.players.find((p) => Math.hypot(p.x - a.x, p.y - a.y) < FRIGHT_PX[a.kind]);
+      const fright = FRIGHT_PX[a.kind];
+      let near = null;
+      for (let j = 0; j < players.length; j++) {
+        const p = players[j];
+        if (Math.hypot(p.x - a.x, p.y - a.y) < fright) { near = p; break; }
+      }
       if (!near && !(shots && a.kind === 'crow')) continue;
       a.fled = 0;
       a.dir = (near ?? world.getLocalPlayer()).x < a.x ? 1 : -1;
@@ -142,20 +188,20 @@ function drawCrow(ctx: CanvasRenderingContext2D, a: Animal, clock: number): void
 
 function drawDrips(ctx: CanvasRenderingContext2D, drips: readonly Vec2[], clock: number): void {
   drips.forEach(({ x, y }, i) => {
-    const t = (clock + i * 1.7) % (3.1 + i * 0.6);
+    const t = dripPhaseSec(clock, i);
     if (t > 1.1) return;
     ctx.strokeStyle = PROP_HEX.glass;
     ctx.lineWidth = 1.6;
-    if (t < 0.22) {
+    if (t < DRIP_LAND_SEC) {
       ctx.globalAlpha = 0.8;
-      const drop = y - 92 * (1 - t / 0.22);
+      const drop = y - 92 * (1 - t / DRIP_LAND_SEC);
       ctx.beginPath();
       ctx.moveTo(x, drop - 9);
       ctx.lineTo(x, drop);
       ctx.stroke();
       return;
     }
-    const k = (t - 0.22) / 0.88;
+    const k = (t - DRIP_LAND_SEC) / 0.88;
     ctx.globalAlpha = 0.6 * (1 - k);
     ctx.beginPath();
     ctx.ellipse(x, y, 3 + k * 17, 1.4 + k * 7.5, 0, 0, Math.PI * 2);

@@ -20,8 +20,8 @@ export const CodexSynergyTab: React.FC<CodexSynergyTabProps> = ({
   return (
     <>
       {/* 10 Run Fantasies */}
-      <div className="col-span-full font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#c9973e] pt-1">
-        FANTASÍAS DE RUN ({discoveredFantasies.size}/{RUN_FANTASY_CATALOG.length}) · MOMENTOS CUMBRE ({discoveredPeaks.size}/{RUN_FANTASY_CATALOG.length})
+      <div className="col-span-full text-sm font-semibold text-[#c9973e] pt-1">
+        Fantasías (<span className="font-mono-tabular">{discoveredFantasies.size}/{RUN_FANTASY_CATALOG.length}</span>) · Momentos cumbre (<span className="font-mono-tabular">{discoveredPeaks.size}/{RUN_FANTASY_CATALOG.length}</span>)
       </div>
       {RUN_FANTASY_CATALOG.map((f) => {
         const seen = discoveredFantasies.has(f.id);
@@ -30,43 +30,45 @@ export const CodexSynergyTab: React.FC<CodexSynergyTabProps> = ({
           <div
             key={f.id}
             data-testid={`codex-fantasy-${f.id}`}
-            className="bg-[#0c0d11] border p-3 text-left flex flex-col justify-between"
-            style={{ borderColor: seen ? f.accentColor : '#262933', opacity: seen ? 1 : 0.62 }}
+            className={`bg-[#131416] border p-3 text-left flex flex-col justify-between ${
+              peakSeen ? 'border-[#a47c43]' : 'border-[#2f2d29]'
+            }`}
+            style={{ opacity: seen ? 1 : 0.65 }}
           >
             <div>
-              <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
-                <span style={{ color: f.accentColor }}>
-                  {f.glyph} {f.shortLabel} // {SYNERGY_TIER_THRESHOLDS.join('·')}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] mb-0.5">
+                <span className="text-[#a58a5c]">
+                  {f.shortLabel} · {SYNERGY_TIER_THRESHOLDS.join(' / ')}
                 </span>
                 {peakSeen && (
-                  <span className="px-1.5 py-0.5 bg-[#21190c] border border-[#fde047] text-[#fde047] text-[9px] font-bold">
-                    ★ CUMBRE
+                  <span className="text-[#c9973e] font-medium">
+                    Cumbre
                   </span>
                 )}
               </div>
-              <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-                {seen ? f.name : 'FANTASÍA OCULTA'}
+              <div className="font-display font-semibold text-base text-[#ece3cf]">
+                {seen ? f.name : 'Fantasía oculta'}
               </div>
               {seen ? (
-                <div className="mt-1.5 space-y-1 text-[10px] leading-snug text-[#c7c2b6]">
+                <div className="mt-1.5 space-y-1 text-[13px] leading-snug text-[#c7bfae]">
                   {f.tiers.map((t) => (
                     <div key={t.tier}>
-                      <span className="font-mono font-bold" style={{ color: f.accentColor }}>
-                        [{t.tier}] {t.title}:
+                      <span className="font-semibold text-[#ece3cf]">
+                        Nivel {t.tier} · {t.title}:
                       </span>{' '}
                       {t.summary}
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-[11px] text-[#9b968a] mt-1">
-                  Alcanza Nivel {SYNERGY_TIER_THRESHOLDS[0]} de esta fantasía combinando armas, reliquias, clases o runas.
+                <p className="m-0 text-[13px] text-[#a39e93] mt-1 leading-snug">
+                  Alcanza nivel {SYNERGY_TIER_THRESHOLDS[0]} combinando armas, reliquias, oficios o runas.
                 </p>
               )}
             </div>
-            <div className="mt-2 pt-1.5 border-t border-[#232630] font-mono text-[10px]">
-              <span className={peakSeen ? 'text-[#fde047] font-bold' : 'text-[#6d6a63]'}>
-                ★ CUMBRE: {peakSeen ? f.peakName : `??? (Alcanza Nivel ${SYNERGY_TIER_THRESHOLDS[2]} y detónalo en combate)`}
+            <div className="mt-2 pt-2 border-t border-[#2f2d29] text-[13px]">
+              <span className={peakSeen ? 'text-[#c9973e] font-medium' : 'text-[#a39e93]'}>
+                Cumbre: {peakSeen ? f.peakName : `Sin descubrir (alcanza nivel ${SYNERGY_TIER_THRESHOLDS[2]} y actívalo en combate)`}
               </span>
             </div>
           </div>
@@ -74,8 +76,8 @@ export const CodexSynergyTab: React.FC<CodexSynergyTabProps> = ({
       })}
 
       {/* 8 Cross-Fantasy Catalysts */}
-      <div className="col-span-full font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#c084fc] pt-2">
-        CATALIZADORES CRUZADOS ({discoveredCatalysts.size}/{CATALYST_CATALOG.length})
+      <div className="col-span-full text-sm font-semibold text-[#a58a5c] pt-2">
+        Catalizadores cruzados (<span className="font-mono-tabular">{discoveredCatalysts.size}/{CATALYST_CATALOG.length}</span>)
       </div>
       {CATALYST_CATALOG.map((cat) => {
         const seen = discoveredCatalysts.has(cat.id);
@@ -85,22 +87,22 @@ export const CodexSynergyTab: React.FC<CodexSynergyTabProps> = ({
           <div
             key={cat.id}
             data-testid={`codex-catalyst-${cat.id}`}
-            className="bg-[#120d16] border p-3 text-left"
-            style={{ borderColor: seen ? cat.accentColor : '#2c2235', opacity: seen ? 1 : 0.62 }}
+            className="bg-[#131416] border border-[#2f2d29] p-3 text-left"
+            style={{ opacity: seen ? 1 : 0.65 }}
           >
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase mb-1">
-              <span style={{ color: cat.accentColor }}>
-                ✦ {fA.shortLabel} + {fB.shortLabel}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] mb-0.5">
+              <span className="text-[#c9973e]">
+                {fA.shortLabel} + {fB.shortLabel}
               </span>
-              <span className="text-[#9b968a]">2+2</span>
+              <span className="text-[#a39e93] font-mono-tabular">2 + 2</span>
             </div>
-            <div className="font-display font-bold text-sm uppercase text-[#e5dfd2]">
-              {seen ? cat.name : 'CATALIZADOR OCULTO'}
+            <div className="font-display font-semibold text-base text-[#ece3cf]">
+              {seen ? cat.name : 'Catalizador oculto'}
             </div>
-            <p className="text-[11px] text-[#9b968a] mt-1 leading-snug">
+            <p className="m-0 text-[13px] text-[#c7bfae] mt-1 leading-snug">
               {seen
                 ? cat.ruleSummary
-                : `Alcanza Nivel 2 en ${fA.name} y ${fB.name} simultáneamente.`}
+                : `Alcanza nivel 2 en ${fA.name} y ${fB.name} a la vez.`}
             </p>
           </div>
         );

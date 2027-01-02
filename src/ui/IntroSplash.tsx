@@ -33,7 +33,7 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ onFinish }) => {
     <div
       data-testid="intro-splash"
       onClick={onFinish}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#060609] y2k-scanlines cursor-pointer select-none transition-opacity duration-500 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#060609] cursor-pointer select-none transition-opacity duration-500 ${
         fading ? 'opacity-0' : 'opacity-100'
       }`}
     >
@@ -49,25 +49,16 @@ export const IntroSplash: React.FC<IntroSplashProps> = ({ onFinish }) => {
           <rect x="44" y="34" width="5" height="3" fill="#e5dfd2" />
         </svg>
 
-        <span className="y2k-label text-[10px] font-bold text-[#c9973e] mb-2">
-          UN JUEGO CREADO POR //
+        <span className="text-[13px] font-medium text-[#a58a5c] mb-2">
+          Un juego creado por
         </span>
 
-        <h1
-          className="font-display font-extrabold text-4xl sm:text-6xl uppercase tracking-[0.1em] text-[#e5dfd2]"
-          style={{ textShadow: '3px 3px 0 #060609' }}
-        >
+        <h1 className="font-display font-semibold text-4xl sm:text-6xl text-[#ece3cf]">
           oneteamadrian
         </h1>
 
-        <div className="mt-5 flex items-center gap-2 w-44">
-          <span className="h-[2px] w-8 bg-[#d92638]" />
-          <span className="h-px flex-1 bg-[#4a4e59]" />
-          <span className="h-[2px] w-8 bg-[#d92638]" />
-        </div>
-
-        <p className="mt-6 text-[11px] font-mono uppercase tracking-[0.2em] text-[#9b968a]">
-          CLIC O [ESPACIO] PARA CONTINUAR
+        <p className="mt-6 text-[13px] text-[#a39e93]">
+          Clic o [Espacio] para continuar
         </p>
       </div>
     </div>

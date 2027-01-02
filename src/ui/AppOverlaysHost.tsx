@@ -353,7 +353,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           aria-live="assertive"
           className="pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-50 flex justify-center px-4 select-none"
         >
-          <div className="y2k-cut-sm border border-[#c9973e] bg-[#090b10]/95 px-5 py-2.5 font-mono text-sm font-bold tracking-wider text-[#e5dfd2] shadow-2xl">
+          <div className="y2k-cut-sm border border-[#a47c43] bg-[#0e0f11]/95 px-5 py-2.5 text-sm font-semibold text-[#ece3cf] shadow-2xl">
             {CONTEXT_LOSS_NOTICE_TEXT}
           </div>
         </div>

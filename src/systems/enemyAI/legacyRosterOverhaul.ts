@@ -268,23 +268,3 @@ export function enforceLegacyEnemyTickOverhaul(world: World, enemy: EnemyEntity)
     }
   }
 }
-
-/** Deterministic audit report across all 12 legacy archetypes for tests and balance checks. */
-export function inspectLegacyRosterOverhaul(stageNumber = 1): Array<{
-  archetype: LegacyEnemyArchetype;
-  leanHpCap: number;
-  tier: TelegraphTier;
-  minWindupMs: number;
-  verbs: readonly LegacyCounterplayVerb[];
-}> {
-  return LEGACY_ENEMY_ARCHETYPES.map((arch) => {
-    const spec = LEGACY_ROSTER_OVERHAUL_MAP[arch];
-    return {
-      archetype: arch,
-      leanHpCap: computeLeanLegacyHpCap(arch, stageNumber, 1),
-      tier: spec.defaultTier,
-      minWindupMs: spec.minWindupMs,
-      verbs: spec.counterplayVerbs,
-    };
-  });
-}

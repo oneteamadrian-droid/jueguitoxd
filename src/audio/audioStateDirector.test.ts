@@ -9,9 +9,7 @@ import {
   MAX_SILENCES_PER_ACT,
   MAX_SAHRI_BREATH_BPM,
   MIN_SAHRI_BREATH_BPM,
-  REFUGE_ACT_MOTIFS,
   isAudioMusicState,
-  resolveRefugeActMotif,
   type AudioMusicState,
 } from './audioStateDirector';
 import { AdaptiveMusicLayers } from './adaptiveMusicLayers';
@@ -191,22 +189,14 @@ test('all 6 canonical music states produce distinct layer gain curves and contra
   assert.equal(t3.layers.climax, 0);
   assert.equal(t3.leaveFootstepsAndBreath, true);
 
-  // 5. Refuge: warm, safe, distinct motif per actId (act_1_bastion..act_5_throne)
-  const seenLabels = new Set<string>();
-  const seenChords = new Set<string>();
+  // 5. Refuge: warm, safe and alone: the song of Amarra (`homeTheme.ts`) shares it with no other layer
   for (const actId of AUDIO_ACT_IDS) {
     const ref = director.setState('refuge', actId);
     assert.equal(ref.actId, actId);
     assert.ok(ref.layers.refuge >= 0.8);
     assert.equal(ref.layers.combat, 0);
     assert.equal(ref.layers.climax, 0);
-    assert.deepEqual(ref.refugeMotif, REFUGE_ACT_MOTIFS[actId]);
-    seenLabels.add(ref.refugeMotif.label);
-    seenChords.add(ref.refugeMotif.chordHz.join(','));
   }
-  assert.equal(seenLabels.size, 5);
-  assert.equal(seenChords.size, 5);
-  assert.equal(resolveRefugeActMotif('unknown_act').actId, 'act_1_bastion');
 
   // 6. Loss: hard-cut immediate silence with NO sad chord
   const loss = director.setState('loss');

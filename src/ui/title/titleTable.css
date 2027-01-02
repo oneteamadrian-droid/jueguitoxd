@@ -1,21 +1,2 @@
-/* Mara's table. Only transforms and opacity move here, so the title costs nothing to the GPU. */
-.title-weather { animation: title-fall linear infinite; }
-.title-weather-rain { animation-duration: 0.75s; }
-.title-weather-ash { animation-duration: 14s; }
-.title-weather-embers { animation-duration: 9s; animation-direction: reverse; }
-.title-mist { animation: title-drift 16s ease-in-out infinite alternate; }
-.title-lamp { animation: title-lamp 7s ease-in-out infinite; }
-.title-steam { animation: title-steam 5s ease-in-out infinite; }
-.title-needle { animation: title-needle 6s ease-in-out infinite; }
-
-@keyframes title-fall { to { transform: translateY(262px); } }
-@keyframes title-drift { from { transform: translateX(-16px); } to { transform: translateX(20px); } }
-@keyframes title-lamp { 0%, 100% { opacity: 1; } 46% { opacity: 0.93; } 50% { opacity: 0.8; } 53% { opacity: 0.96; } }
-@keyframes title-steam { 0%, 100% { opacity: 0.12; transform: translateY(4px); } 50% { opacity: 0.34; transform: translateY(-4px); } }
-@keyframes title-needle { 0%, 100% { transform: translateX(0); } 40% { transform: translateX(3px); } 55% { transform: translateX(-2px); } }
-
+/* Mara's table menu legibility over the dark left side of the canvas. */
 .title-option { text-shadow: 0 1px 10px #000; }
-
-@media (prefers-reduced-motion: reduce) {
-  .title-weather, .title-mist, .title-lamp, .title-steam, .title-needle { animation: none; }
-}

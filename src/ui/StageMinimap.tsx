@@ -92,16 +92,15 @@ export const StageMinimap: React.FC<StageMinimapProps> = React.memo(({ stage, co
       data-testid="stage-minimap"
       aria-label={`Minimapa de etapa ${stage.stageLabel}`}
       className={`y2k-frame flex flex-col pointer-events-none select-none ${
-        compact ? 'gap-0.5 p-1 bg-[#08090d]/75' : 'gap-1 p-2'
+        compact ? 'gap-0.5 p-1.5 bg-[#0e0f11]/82' : 'gap-1 p-2'
       }`}
     >
-      <div className="flex items-center justify-between gap-1.5 font-mono font-bold leading-none tracking-wider">
-        <span className={`${compact ? 'text-[8px]' : 'text-[10px]'} uppercase text-[#fde047] truncate`}>
+      <div className="flex items-center justify-between gap-2 text-[13px] font-semibold leading-tight">
+        <span className="text-[#c9973e] truncate">
           {compact ? stage.shortStageLabel : stage.stageLabel}
         </span>
-        <span className={`${compact ? 'text-[8px]' : 'text-[9px]'} tabular-nums text-[#9b968a] shrink-0`}>
+        <span className="tabular-nums text-[#a39e93] shrink-0">
           {stage.clearedCount}/{stage.totalNodes}
-          {stage.stageExitUnlocked ? ' ❖' : ''}
         </span>
       </div>
 
@@ -109,7 +108,7 @@ export const StageMinimap: React.FC<StageMinimapProps> = React.memo(({ stage, co
         width={svgW}
         height={svgH}
         viewBox={`0 0 ${svgW} ${svgH}`}
-        className="bg-[#060609] border border-[#3a3e47] block"
+        className="bg-[#060609] border border-[#2f2d29] block"
       >
         {/* Discovered corridor edges */}
         {stage.edges.map((e, idx) => (
@@ -135,9 +134,9 @@ export const StageMinimap: React.FC<StageMinimapProps> = React.memo(({ stage, co
             : n.cleared
               ? `${meta.color}28`
               : n.visited
-                ? '#181b24'
-                : '#0b0d12';
-          const stroke = n.current ? '#fde047' : n.visited ? meta.color : '#6b7280';
+                ? '#1a1a1b'
+                : '#0e0f11';
+          const stroke = n.current ? '#c9973e' : n.visited ? meta.color : '#6b7280';
           const sw = n.current ? (compact ? 1.8 : 2.2) : compact ? 1.1 : 1.4;
 
           return (
@@ -148,35 +147,29 @@ export const StageMinimap: React.FC<StageMinimapProps> = React.memo(({ stage, co
                   cy={cy}
                   r={nodeR + (compact ? 2.2 : 3.2)}
                   fill="none"
-                  stroke="#fde047"
-                  strokeOpacity={0.55}
+                  stroke="#c9973e"
+                  strokeOpacity={0.65}
                   strokeWidth={1.1}
                 />
               )}
               {renderNodeShape(n, cx, cy, nodeR, fill, stroke, sw, !n.visited)}
-              {!compact && (
-                <text
-                  x={cx}
-                  y={cy + 0.6}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fontSize={n.kind === 'miniboss' || n.kind === 'boss' ? 8.5 : 8}
-                  fontWeight="bold"
-                  fontFamily="monospace"
-                  fill={n.current ? '#fef08a' : n.visited ? meta.color : '#9ca3af'}
-                >
-                  {meta.glyph}
-                </text>
-              )}
             </g>
           );
         })}
       </svg>
 
       {!compact && (
-        <div className="flex items-center justify-between text-[8px] font-mono text-[#9b968a] leading-none">
-          <span>◎ INI · ☠ ÉLT · ⚒/✦ UTIL</span>
-          <span className="text-[#f59e0b]">{stage.stageIndex === 3 ? '♛ M-JEFE' : stage.stageIndex === 5 ? '★ JEFE' : '❖ SALIDA'}</span>
+        <div className="flex items-center justify-between gap-2 text-[13px] text-[#a39e93] leading-tight">
+          <span>Etapa</span>
+          <span className="text-[#c9973e]">
+            {stage.stageIndex === 3
+              ? 'Minijefe'
+              : stage.stageIndex === 5
+                ? 'Jefe'
+                : stage.stageExitUnlocked
+                  ? 'Salida abierta'
+                  : 'Salida'}
+          </span>
         </div>
       )}
     </div>

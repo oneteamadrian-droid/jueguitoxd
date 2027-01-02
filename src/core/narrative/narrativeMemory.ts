@@ -40,14 +40,6 @@ export type CopiedPlayerHabit =
   | 'long_kite'
   | 'melee_rush';
 
-export const COPIED_PLAYER_HABITS: readonly CopiedPlayerHabit[] = [
-  'flank_left',
-  'flank_right',
-  'dash_close',
-  'long_kite',
-  'melee_rush',
-];
-
 export function isCopiedPlayerHabit(raw: unknown): raw is CopiedPlayerHabit {
   return (
     raw === 'flank_left' ||

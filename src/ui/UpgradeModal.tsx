@@ -66,90 +66,93 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
     return (
       <div
         data-testid="weapon-swap-modal"
-        className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
+        className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/88"
       >
         <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-        <div className="y2k-frame y2k-frame-reticle w-full max-w-2xl flex flex-col items-center my-auto shrink-0 p-5 sm:p-6 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll border-[#c9973e]">
-          <div className="y2k-label text-[11px] font-bold text-[#c9973e] mb-1">
-            LÍMITE DE ARSENAL // 2 RANURAS
-          </div>
-          <h2 className="font-display font-bold text-2xl sm:text-3xl uppercase text-[#e5dfd2] tracking-[0.06em] text-center mb-2">
-            Elige Qué Arma Conservar
-          </h2>
-          <p className="text-xs sm:text-sm text-[#9b968a] text-center max-w-lg mb-4">
-            Solo puedes llevar 2 armas a la vez. Reemplaza una ranura para equipar la nueva arma o descártala por +20 Oro.
-          </p>
+          <div className="crucible-modal-shell w-full max-w-2xl flex flex-col items-center my-auto shrink-0 p-5 sm:p-6 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
+            <div className="text-[13px] text-[#c9973e] mb-1">
+              Límite de armas (2 ranuras)
+            </div>
+            <h2 className="m-0 font-display font-semibold text-2xl sm:text-3xl text-[#ece3cf] text-center mb-2">
+              Elige qué arma conservar
+            </h2>
+            <p className="m-0 text-sm text-[#a39e93] text-center max-w-lg mb-4">
+              Solo puedes llevar 2 armas a la vez. Sustituye una ranura para equipar la nueva o descártala por 20 de oro.
+            </p>
 
-          <div className="w-full y2k-cut-sm bg-[#16181f] border border-[#d92638] p-4 mb-4 flex items-center justify-between gap-3">
-            <div className="text-left">
-              <div className="y2k-label text-[10px] font-bold text-[#d92638]">ARMA ENCONTRADA //</div>
-              <div className="font-display font-bold text-lg sm:text-xl uppercase text-[#e5dfd2]">
-                {incomingMeta.label}
+            <div className="w-full y2k-cut-sm bg-[#131416] border border-[#a47c43] p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-left min-w-0 flex-1">
+                <div className="text-[13px] font-semibold text-[#c9973e]">Arma encontrada</div>
+                <div className="font-display font-semibold text-lg sm:text-xl text-[#ece3cf]">
+                  {incomingMeta.label}
+                </div>
+                <div className="text-[13px] text-[#c7bfae] mt-0.5">{incomingMeta.tagline}</div>
+                {runSynergies && (
+                  <RewardSynergyCallout
+                    compact
+                    callout={previewWeaponSynergyCallout(runSynergies.tagCounts, pendingWeaponOffer)}
+                  />
+                )}
               </div>
-              <div className="text-xs font-mono text-[#c7c2b6] mt-0.5">{incomingMeta.tagline}</div>
-              {runSynergies && (
-                <RewardSynergyCallout
-                  compact
-                  callout={previewWeaponSynergyCallout(runSynergies.tagCounts, pendingWeaponOffer)}
-                />
-              )}
+              <div className="text-right shrink-0">
+                <div className="text-sm font-semibold font-mono-tabular text-[#ece3cf]">
+                  {describeShotCost(incomingMeta.id)}
+                </div>
+                <div className="text-[13px] text-[#a39e93]">Coste por tiro</div>
+              </div>
             </div>
-            <div className="text-right shrink-0 font-mono-tabular">
-              <div className="text-xs font-bold text-[#e5dfd2]">{describeShotCost(incomingMeta.id)}</div>
-              <div className="text-[10px] text-[#9b968a] uppercase tracking-wider">COSTE TIRO</div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mb-4">
+              {[
+                { idx: 0 as const, meta: slot0Meta, id: slot0Id },
+                { idx: 1 as const, meta: slot1Meta, id: slot1Id },
+              ].map(({ idx, meta, id }) => {
+                if (!meta || !id) return null;
+                const lvl = weaponLevels[id] ?? 0;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`replace-slot-${idx + 1}`}
+                    onClick={() => onReplaceWeaponSlot(idx)}
+                    className="y2k-card group flex flex-col justify-between text-left p-4 min-h-[44px] cursor-pointer"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 text-[13px] mb-1.5">
+                        <span className="text-[#c9973e] font-semibold">Sustituir ranura {idx + 1}</span>
+                        <span className="text-[#a39e93] group-hover:text-[#ece3cf] font-mono-tabular font-semibold">
+                          [{idx + 1}]
+                        </span>
+                      </div>
+                      <div className="font-display font-semibold text-base text-[#ece3cf]">
+                        {meta.label}{' '}
+                        {lvl > 0 && <span className="font-mono-tabular text-[13px] text-[#c9973e]">+{lvl}</span>}
+                      </div>
+                      <div className="text-[13px] text-[#a39e93] mt-1">{meta.tagline}</div>
+                      {runSynergies && (
+                        <RewardSynergyCallout
+                          compact
+                          callout={previewWeaponSynergyCallout(runSynergies.tagCounts, pendingWeaponOffer, id)}
+                        />
+                      )}
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-[#2f2d29] text-[13px] font-semibold text-[#ece3cf] group-hover:text-[#c9973e]">
+                      Equipar {incomingMeta.label}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full mb-4">
-            {[
-              { idx: 0 as const, meta: slot0Meta, id: slot0Id },
-              { idx: 1 as const, meta: slot1Meta, id: slot1Id },
-            ].map(({ idx, meta, id }) => {
-              if (!meta || !id) return null;
-              const lvl = weaponLevels[id] ?? 0;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  data-testid={`replace-slot-${idx + 1}`}
-                  onClick={() => onReplaceWeaponSlot(idx)}
-                  className="y2k-card group flex flex-col justify-between text-left p-4 cursor-pointer"
-                >
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider mb-1.5">
-                      <span className="text-[#c9973e] font-bold">REEMPLAZAR RANURA {idx + 1}</span>
-                      <span className="text-[#9b968a] group-hover:text-[#e5dfd2] font-bold">[{idx + 1}]</span>
-                    </div>
-                    <div className="font-display font-bold text-base uppercase text-[#e5dfd2]">
-                      {meta.label}{' '}
-                      {lvl > 0 && <span className="font-mono text-xs text-[#c9973e]">+{lvl}</span>}
-                    </div>
-                    <div className="text-xs font-mono text-[#9b968a] mt-1">{meta.tagline}</div>
-                    {runSynergies && (
-                      <RewardSynergyCallout
-                        compact
-                        callout={previewWeaponSynergyCallout(runSynergies.tagCounts, pendingWeaponOffer, id)}
-                      />
-                    )}
-                  </div>
-                  <div className="mt-3 pt-2 border-t border-[#32353f] text-[11px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] flex items-center justify-between">
-                    <span>EQUIPAR {incomingMeta.shortLabel}</span>
-                    <span className="text-[#d92638]">→</span>
-                  </div>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              data-testid="decline-weapon-button"
+              onClick={onDeclineWeaponOffer}
+              className="y2k-btn-ghost w-full min-h-[44px] px-5 py-2 text-sm font-semibold cursor-pointer"
+            >
+              Conservar mis armas actuales (+20 de oro) [Esc]
+            </button>
           </div>
-
-          <button
-            type="button"
-            data-testid="decline-weapon-button"
-            onClick={onDeclineWeaponOffer}
-            className="y2k-btn-ghost w-full min-h-[44px] px-5 py-2 font-mono font-bold uppercase text-xs tracking-[0.14em] cursor-pointer"
-          >
-            Conservar mis 2 Armas Actuales (+20 Oro por chatarra) [Esc]
-          </button>
-        </div>
         </div>
       </div>
     );
@@ -168,150 +171,143 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   const canReroll = !isNpcMode && !isNarrative && !isBiomeFork && gold >= rerollCost;
 
   const eyebrow = isRelicDraft
-    ? `BOTÍN DE RELIQUIA // ETAPA ${stageNumber}`
+    ? `Reliquia, etapa ${stageNumber}`
     : isBoss
-      ? `JEFE DE ETAPA ${stageNumber} ELIMINADO`
+      ? `Jefe de la etapa ${stageNumber} derrotado`
       : isPact
-        ? 'SANTUARIO BONUS // ALTAR DE SACRIFICIO'
+        ? 'Altar de sacrificio'
         : isBlacksmith
-          ? 'HERRERO DE CAMPO // FORJA DE ARMAS'
+          ? 'Herrero de campo'
           : isHealer
-            ? 'CURANDERO ERRANTE // ALQUIMIA'
+            ? 'Curandero errante'
             : isNarrative
-              ? 'ENCUENTRO NARRATIVO // DECISIÓN IRREVERSIBLE'
+              ? 'Encuentro'
               : isBiomeFork
-                ? 'BIFURCACIÓN DE RUTA // ELIGE PRÓXIMO BIOMA'
-                : `ETAPA ${stageNumber} SUPERADA // DRAFT DE RELIQUIAS`;
+                ? 'Cruce de caminos'
+                : `Etapa ${stageNumber} superada`;
 
   const heading = isRelicDraft
-    ? 'Elige tu Reliquia Mayor'
+    ? 'Elige una reliquia'
     : isBoss
-      ? 'Elige tu Reliquia de Victoria'
+      ? 'Elige tu reliquia de victoria'
       : isPact
-        ? 'Sella un Pacto de Sangre'
+        ? 'Sella un pacto de sangre'
         : isBlacksmith
-          ? 'Forja Profunda y Reliquia Sellada'
+          ? 'Forja y reliquia sellada'
           : isHealer
-            ? 'Servicios de Alquimia y Purga'
+            ? 'Curación y purga'
             : isNarrative
-              ? 'Elige tu Destino'
+              ? 'Elige tu camino'
               : isBiomeFork
-                ? 'Selecciona el Siguiente Sector'
-                : 'Altera tus Mecánicas de Combate';
+                ? 'Elige el siguiente sector'
+                : 'Elige una mejora';
 
   const subtitle = isRelicDraft
-    ? 'Combina 2, 4 o 6 reliquias con la misma etiqueta ([FUEGO], [CADENA], [REBOTE], etc.) para escalar sinergias emergentes.'
+    ? 'Combina 2, 4 o 6 reliquias de la misma clase para activar sinergias.'
     : isBoss
-      ? 'Elige 1 de 3 reliquias de alto rango para potenciar tu build y recibe además la oferta de arma del arsenal del jefe.'
+      ? 'Elige 1 de estas 3 reliquias y recibe además el arma del jefe.'
       : isPact
-        ? 'Cada pacto otorga poder inmediato aplicable a cualquier arma a cambio de Vida Máxima o Maldición.'
+        ? 'Cada pacto otorga poder inmediato a cambio de vida máxima o una maldición.'
         : isBlacksmith
-          ? 'Forja tus armas en múltiples niveles (+55% por nivel) o invierte oro acumulado en una Reliquia Sellada Rara/Épica.'
+          ? 'Mejora tus armas (+55% por nivel) o cambia oro por una reliquia sellada.'
           : isHealer
-            ? 'Restaura salud, amplía tu vida máxima o paga por purgar maldiciones activas y recuperar vitalidad comprometida.'
+            ? 'Recupera salud, amplía tu vida máxima o purga maldiciones activas.'
             : isNarrative
-              ? 'Cada decisión conlleva un precio real en vida, oro o riesgo táctico.'
+              ? 'Cada decisión tiene un precio en vida, oro o riesgo.'
               : isBiomeFork
-                ? 'Cada bioma ofrece un entorno distinto, nivel de riesgo propio y un jefe final diferente.'
-                : 'Todas las reliquias cambian reglas de combate y se combinan por etiquetas para activar sinergias.';
+                ? 'Cada sector ofrece un entorno distinto, su propio peligro y un jefe diferente.'
+                : 'Cada reliquia cambia cómo combates y se combina con otras del mismo tipo.';
 
-  const eyebrowColor =
-    isPact ? 'text-[#d92638]' : isHealer ? 'text-[#2ea893]' : isNarrative ? 'text-[#a855f7]' : isBiomeFork ? 'text-[#38bdf8]' : 'text-[#c9973e]';
+  const eyebrowColor = isPact ? 'text-[#d9776c]' : 'text-[#c9973e]';
 
   return (
     <div
       data-testid="upgrade-modal"
-      className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/92 y2k-scanlines"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/88"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-      <div className="w-full max-w-4xl flex flex-col items-center my-auto shrink-0 pb-2">
-        <div className={`y2k-label text-[11px] font-bold mb-1 ${eyebrowColor}`}>{eyebrow}</div>
+        <div className="w-full max-w-4xl flex flex-col items-center my-auto shrink-0 pb-2 text-[#ece3cf]">
+          <div className={`text-[13px] mb-1 ${eyebrowColor}`}>{eyebrow}</div>
 
-        <h2 className="font-display font-bold text-2xl sm:text-4xl uppercase text-[#e5dfd2] tracking-[0.06em] text-center mb-1.5">
-          {heading}
-        </h2>
+          <h2 className="m-0 font-display font-semibold text-2xl sm:text-4xl text-[#ece3cf] text-center mb-1.5">
+            {heading}
+          </h2>
 
-        <p className="text-xs sm:text-sm text-[#9b968a] text-center max-w-xl mb-4 landscape-short-hide">{subtitle}</p>
+          <p className="m-0 text-sm text-[#a39e93] text-center max-w-xl mb-4 landscape-short-hide">
+            {subtitle}
+          </p>
 
-        {/* Barra de Economía + Reroll + Saltar (+Oro) */}
-        <div className="y2k-frame w-full flex flex-wrap items-center justify-between gap-2 mb-4 px-3.5 py-2.5">
-          <div className="flex items-center gap-3 text-xs font-mono">
-            <span className="y2k-label text-[#9b968a]">AU // ORO:</span>
-            <span data-testid="modal-gold" className="text-[#c9973e] font-bold text-sm font-mono-tabular">
-              {gold}
-            </span>
+          <div className="y2k-frame w-full flex flex-wrap items-center justify-between gap-2 mb-4 px-4 py-2.5">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-[#a39e93]">Oro:</span>
+              <span data-testid="modal-gold" className="text-[#c9973e] font-semibold font-mono-tabular">
+                {gold}
+              </span>
+            </div>
+
+            {isNpcMode ? (
+              <div className="flex flex-wrap items-center gap-3">
+                {isBlacksmith && onOpenBlacksmith && (
+                  <button
+                    type="button"
+                    data-testid="npc-open-persistent-forge"
+                    onClick={onOpenBlacksmith}
+                    className="y2k-btn-primary min-h-[44px] px-3.5 text-sm font-semibold cursor-pointer"
+                  >
+                    La forja de Korvus (runas y mejoras)
+                  </button>
+                )}
+                <div className="text-sm text-[#c7bfae] font-mono-tabular">
+                  Usos restantes: <span className="text-[#c9973e] font-semibold">{npcUsesLeft}</span>
+                </div>
+              </div>
+            ) : !isNarrative && !isBiomeFork ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="reroll-button"
+                  disabled={!canReroll}
+                  onClick={onReroll}
+                  className={`min-h-[44px] px-4 text-sm font-semibold ${
+                    canReroll ? 'y2k-btn-ghost cursor-pointer' : 'y2k-btn-ghost opacity-40 cursor-not-allowed'
+                  }`}
+                >
+                  Cambiar ofertas ({rerollCost} de oro) [R]
+                </button>
+
+                {isSkippableRelicDraft && (
+                  <button
+                    type="button"
+                    data-testid="skip-for-gold-button"
+                    onClick={onSkipForGold}
+                    className="y2k-btn-primary min-h-[44px] px-4 text-sm font-semibold cursor-pointer"
+                  >
+                    Saltar (+{skipRewardGold} de oro) [Esc]
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="text-[13px] text-[#a39e93]">
+                {isBiomeFork ? 'Elige 1 de 2 caminos' : 'Decisión única'}
+              </div>
+            )}
           </div>
 
-          {isNpcMode ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {isBlacksmith && onOpenBlacksmith && (
-                <button
-                  type="button"
-                  data-testid="npc-open-persistent-forge"
-                  onClick={onOpenBlacksmith}
-                  className="y2k-cut-sm min-h-[44px] px-3.5 py-1.5 border border-[#fb923c] bg-[#24140a] hover:bg-[#fb923c] hover:text-[#060609] text-[#fb923c] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
-                >
-                  ⚒ FORJA PERSISTENTE (RUNAS / +5)
-                </button>
-              )}
-              <div className="text-xs font-mono font-bold uppercase tracking-wider text-[#dad5c7] tabular-nums">
-                USOS RESTANTES:{' '}
-                <span className={isBlacksmith ? 'text-[#c26c38]' : 'text-[#2ea893]'}>{npcUsesLeft}</span>
-              </div>
-            </div>
-          ) : !isNarrative && !isBiomeFork ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="reroll-button"
-                disabled={!canReroll}
-                onClick={onReroll}
-                className={`y2k-cut-sm min-h-[38px] px-4 py-1.5 border font-mono text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
-                  canReroll
-                    ? 'bg-[#171920] hover:bg-[#e5dfd2] hover:text-[#060609] border-[#e5dfd2] text-[#e5dfd2] cursor-pointer'
-                    : 'bg-[#0e1015] border-[#32353f] text-[#5e5c56] cursor-not-allowed'
-                }`}
-              >
-                Re-lanzar ({rerollCost} Oro) [R]
-              </button>
-
-              {isSkippableRelicDraft && (
-                <button
-                  type="button"
-                  data-testid="skip-for-gold-button"
-                  onClick={onSkipForGold}
-                  className="y2k-cut-sm min-h-[38px] px-4 py-1.5 bg-[#1c170d] hover:bg-[#c9973e] hover:text-[#060609] border border-[#c9973e] text-[#c9973e] font-mono text-xs font-bold uppercase tracking-[0.12em] transition-colors cursor-pointer"
-                >
-                  Saltar (+{skipRewardGold} Oro) [Esc]
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="text-xs font-mono uppercase tracking-wider text-[#9b968a]">
-              {isBiomeFork ? 'ELIGE 1 DE 2 RUTAS' : 'DECISIÓN ÚNICA'}
-            </div>
-          )}
-        </div>
-
-        {/* Banner de Arma del Jefe */}
-        {isBoss && (
-          <div
-            data-testid="boss-weapon-reward"
-            className="y2k-frame w-full mb-4 border-[#d92638] px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-2"
-          >
-            <div className="flex items-center gap-3">
-              <span className="y2k-cut-sm px-2.5 py-1 bg-[#9e1b29] text-[#e5dfd2] font-mono font-bold text-[10px] uppercase tracking-[0.16em] shrink-0">
-                ARSENAL JEFE
-              </span>
+          {isBoss && (
+            <div
+              data-testid="boss-weapon-reward"
+              className="y2k-frame w-full mb-4 border-[#a47c43] px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2"
+            >
               <div className="text-left">
-                <div className="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-[#e5dfd2]">
+                <div className="text-[13px] font-semibold text-[#c9973e]">Arma del jefe</div>
+                <div className="font-display font-semibold text-base text-[#ece3cf]">
                   {offeredWeaponMeta
-                    ? `Oferta de Arma: ${offeredWeaponMeta.label}`
-                    : 'Maestría Total (+15% daño en todo tu arsenal)'}
+                    ? `Oferta de arma: ${offeredWeaponMeta.label}`
+                    : 'Maestría total (+15% de daño en todas tus armas)'}
                 </div>
                 {offeredWeaponMeta && (
                   <>
-                    <div className="text-xs font-mono text-[#9b968a]">{offeredWeaponMeta.tagline}</div>
+                    <div className="text-[13px] text-[#a39e93]">{offeredWeaponMeta.tagline}</div>
                     {runSynergies && bossWeaponOffer && (
                       <RewardSynergyCallout
                         compact
@@ -321,47 +317,44 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                   </>
                 )}
               </div>
+              <span className="text-[13px] text-[#a58a5c] font-semibold shrink-0">
+                {unlockedWeapons.length >= 2 && offeredWeaponMeta ? 'Podrás elegir ranura' : 'Incluida al elegir'}
+              </span>
             </div>
-            <span className="text-[11px] font-mono text-[#c9973e] font-bold shrink-0 uppercase tracking-wider">
-              {unlockedWeapons.length >= 2 && offeredWeaponMeta ? 'Podrás elegir ranura' : 'Incluida al elegir'}
-            </span>
-          </div>
-        )}
+          )}
 
-        {/* Tarjetas de opciones (2 columnas para bifurcación de bioma, 3 columnas para el resto) */}
-        <div
-          className={`grid grid-cols-1 ${isBiomeFork ? 'md:grid-cols-2 max-w-2xl' : 'md:grid-cols-3'} gap-3.5 w-full`}
-        >
-          {choices.map((opt, idx) => (
-            <UpgradeCard
-              key={opt.id}
-              option={opt}
-              index={idx}
-              gold={gold}
-              isBlacksmith={isBlacksmith}
-              onSelect={onSelect}
-            />
-          ))}
-        </div>
-
-        {/* Botón de salida para Pactos, Herrero, Curandero, Eventos Narrativos o estados sin opciones */}
-        {(isPact || isNpcMode || isNarrative || choices.length === 0) && (
-          <button
-            type="button"
-            data-testid="skip-pact-button"
-            onClick={mode === 'weapon_swap' ? onDeclineWeaponOffer : onSkipCursedPact}
-            className="y2k-btn-ghost mt-4 min-h-[44px] px-6 py-2 font-mono font-bold uppercase text-xs tracking-[0.14em] cursor-pointer"
+          <div
+            className={`grid grid-cols-1 ${isBiomeFork ? 'md:grid-cols-2 max-w-2xl' : 'md:grid-cols-3'} gap-3.5 w-full`}
           >
-            {mode === 'weapon_swap' || choices.length === 0
-              ? 'Continuar y Volver a la Sala [Esc]'
-              : isPact
-                ? 'Rechazar Pacto y Volver al Santuario [Esc]'
-                : isNarrative
-                  ? 'Marcharse sin Intervenir [Esc]'
-                  : 'Salir y Volver a la Sala [Esc]'}
-          </button>
-        )}
-      </div>
+            {choices.map((opt, idx) => (
+              <UpgradeCard
+                key={opt.id}
+                option={opt}
+                index={idx}
+                gold={gold}
+                isBlacksmith={isBlacksmith}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
+
+          {(isPact || isNpcMode || isNarrative || choices.length === 0) && (
+            <button
+              type="button"
+              data-testid="skip-pact-button"
+              onClick={mode === 'weapon_swap' ? onDeclineWeaponOffer : onSkipCursedPact}
+              className="y2k-btn-ghost mt-4 min-h-[44px] px-6 py-2 text-sm font-semibold cursor-pointer"
+            >
+              {mode === 'weapon_swap' || choices.length === 0
+                ? 'Continuar y volver a la sala [Esc]'
+                : isPact
+                  ? 'Rechazar pacto y volver [Esc]'
+                  : isNarrative
+                    ? 'Marcharse sin intervenir [Esc]'
+                    : 'Salir y volver a la sala [Esc]'}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

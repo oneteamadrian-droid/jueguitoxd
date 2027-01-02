@@ -29,7 +29,7 @@ export function hubLightsFor(hub: CityHubState, fate: FurnaceFate | null): reado
   if (!lights) {
     const out = new Set<number>(darkStreets(fate).map((s) => s.light));
     lights = hub.lights.map((l, i) => {
-      if (fate === 'rekindled') return i === 0 ? l : { ...l, color: PROP_GLOW_HEX.brine, intensity: l.intensity * 0.86 };
+      if (fate === 'rekindled') return { ...l, color: PROP_GLOW_HEX.brine, intensity: l.intensity * 0.86 };
       return out.has(i) || i === FORGE_LIGHT ? { ...l, intensity: 0 } : l;
     });
     known.set(fate, lights);

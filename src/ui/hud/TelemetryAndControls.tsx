@@ -34,15 +34,15 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
   <div className="flex items-center gap-1.5">
     <div
       data-testid="economy-telemetry-panel"
-      className={`y2k-frame crucible-frame flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3 py-1.5 ${
-        recoveryEchoActive ? 'crucible-echo-active border-[#f5c469]' : 'border-[#c89b54]/65'
+      className={`crucible-frame flex items-center gap-2.5 sm:gap-3 px-2.5 sm:px-3 py-1.5 ${
+        recoveryEchoActive ? 'crucible-echo-active border-[#a47c43]' : 'border-[#3a352c]'
       }`}
     >
       <div className="text-right">
-        <div className="y2k-label text-[9px] text-[#f5c469]">◆ AU</div>
+        <div className="text-[13px] text-[#a58a5c] leading-tight">Oro</div>
         <div
           data-testid="hud-gold"
-          className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e5dfd2]"
+          className="tabular-nums font-semibold text-[13px] sm:text-sm text-[#ece3cf]"
         >
           {gold}
         </div>
@@ -53,45 +53,45 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           data-testid="hud-shards-counter"
           title={
             recoveryEchoActive
-              ? 'Eco de Recuperación activo: recupera tus fragmentos caídos'
-              : 'Fragmentos portados / asegurados en WorldSaveV2'
+              ? 'Eco de recuperación activo: recupera tus fragmentos caídos'
+              : 'Fragmentos que llevas y fragmentos asegurados'
           }
-          className="text-right border-l border-[#4e5d73]/60 pl-2"
+          className="text-right border-l border-[#2f2d29] pl-2.5"
         >
-          <div className={`y2k-label text-[9px] ${recoveryEchoActive ? 'text-[#fde047]' : 'text-[#7dd3fc]'}`}>
-            {recoveryEchoActive ? '✦ ECO' : '◈ FRG'}
+          <div className={`text-[13px] leading-tight ${recoveryEchoActive ? 'text-[#c9973e]' : 'text-[#a39e93]'}`}>
+            {recoveryEchoActive ? 'Eco' : 'Fragmentos'}
           </div>
-          <div className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e0f2fe]">
+          <div className="tabular-nums font-semibold text-[13px] sm:text-sm text-[#ece3cf]">
             {shards}
-            <span className="text-[#64748b] text-[10px]">/{securedShards}</span>
+            <span className="text-[#a39e93] text-[13px]">/{securedShards}</span>
           </div>
         </div>
       )}
 
       {curses > 0 && (
-        <div className="text-right border-l border-[#3a3e47] pl-2">
-          <div className="y2k-label text-[9px] text-[#d92638]">MLD //</div>
+        <div className="text-right border-l border-[#2f2d29] pl-2.5">
+          <div className="text-[13px] text-[#d9776c] leading-tight">Maldiciones</div>
           <div
             data-testid="hud-curses"
-            className="font-mono-tabular font-bold text-xs sm:text-sm text-[#d92638]"
+            className="tabular-nums font-semibold text-[13px] sm:text-sm text-[#d9776c]"
           >
             {curses}
           </div>
         </div>
       )}
 
-      <div className="text-right border-l border-[#3a3e47] pl-2">
-        <div className="y2k-label text-[9px] text-[#9b968a]">PTS //</div>
-        <div className="font-mono-tabular font-bold text-xs sm:text-sm text-[#e5dfd2]">
+      <div className="text-right border-l border-[#2f2d29] pl-2.5">
+        <div className="text-[13px] text-[#a39e93] leading-tight">Puntos</div>
+        <div className="tabular-nums font-semibold text-[13px] sm:text-sm text-[#ece3cf]">
           {score.toLocaleString()}
         </div>
       </div>
 
-      <div className="text-right border-l border-[#3a3e47] pl-2 hidden sm:block">
-        <div className="y2k-label text-[9px] text-[#9b968a]">CMB //</div>
+      <div className="text-right border-l border-[#2f2d29] pl-2.5 hidden sm:block">
+        <div className="text-[13px] text-[#a39e93] leading-tight">Racha</div>
         <div
-          className={`font-mono-tabular font-bold text-sm ${
-            combo >= 2.5 ? 'text-[#d92638]' : 'text-[#c9973e]'
+          className={`tabular-nums font-semibold text-sm ${
+            combo >= 2.5 ? 'text-[#d9776c]' : 'text-[#c9973e]'
           }`}
         >
           {combo.toFixed(1)}x
@@ -110,8 +110,8 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
         }}
         className={`y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center border transition-colors cursor-pointer ${
           musicMuted
-            ? 'bg-[#0e1015]/95 border-[#3a3e47] text-[#6d6a63] hover:bg-[#1a1c22]'
-            : 'bg-[#0e1015]/95 border-[#c9973e]/80 text-[#c9973e] hover:bg-[#1a1c22]'
+            ? 'bg-[#0e0f11]/95 border-[#2f2d29] text-[#a39e93] hover:bg-[#1a1a1b]'
+            : 'bg-[#0e0f11]/95 border-[#a47c43] text-[#c9973e] hover:bg-[#1a1a1b]'
         }`}
         title={musicMuted ? 'Activar música de fondo' : 'Silenciar música de fondo'}
       >
@@ -130,8 +130,8 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           e.currentTarget.blur();
           onToggleMute();
         }}
-        className="y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0e1015]/95 hover:bg-[#1a1c22] border border-[#4a4e59] hover:border-[#e5dfd2] text-[#e5dfd2] transition-colors cursor-pointer"
-        title={muted ? 'Activar sonido (M)' : 'Silenciar (M)'}
+        className="y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0e0f11]/95 hover:bg-[#1a1a1b] border border-[#3a352c] hover:border-[#a47c43] text-[#ece3cf] transition-colors cursor-pointer"
+        title={muted ? 'Activar sonido [M]' : 'Silenciar [M]'}
       >
         {muted ? (
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2">
@@ -155,8 +155,8 @@ export const TelemetryAndControls: React.FC<TelemetryAndControlsProps> = React.m
           e.currentTarget.blur();
           onPause();
         }}
-        className="y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0e1015]/95 hover:bg-[#1a1c22] border border-[#4a4e59] hover:border-[#e5dfd2] text-[#e5dfd2] transition-colors cursor-pointer"
-        title="Pausar (Esc)"
+        className="y2k-cut-sm min-w-[44px] min-h-[44px] flex items-center justify-center bg-[#0e0f11]/95 hover:bg-[#1a1a1b] border border-[#3a352c] hover:border-[#a47c43] text-[#ece3cf] transition-colors cursor-pointer"
+        title="Pausar [Esc]"
       >
         <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor">
           <rect x="6" y="4" width="4" height="16" />

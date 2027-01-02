@@ -14,26 +14,26 @@ export interface DiegeticCueOverlayProps {
   plainStyle?: React.CSSProperties;
 }
 
-const ACCENT_CLASSES: Record<HudOnboardingCueSnapshot['accent'], { border: string; badge: string; text: string }> = {
+const ACCENT_CLASSES: Record<HudOnboardingCueSnapshot['accent'], { border: string; keyText: string; text: string }> = {
   gold: {
-    border: 'border-[#c89b54]',
-    badge: 'bg-[#2a1f0b] border-[#f5c469] text-[#fde68a]',
-    text: 'text-[#f3ead8]',
+    border: 'border-[#a47c43]',
+    keyText: 'text-[#c9973e]',
+    text: 'text-[#ece3cf]',
   },
   crimson: {
-    border: 'border-[#d92638]',
-    badge: 'bg-[#2b0c12] border-[#f43f5e] text-[#fda4af]',
-    text: 'text-[#fde8ea]',
+    border: 'border-[#d9776c]',
+    keyText: 'text-[#d9776c]',
+    text: 'text-[#ece3cf]',
   },
   cyan: {
-    border: 'border-[#22d3ee]',
-    badge: 'bg-[#09212a] border-[#38bdf8] text-[#bae6fd]',
-    text: 'text-[#e0f2fe]',
+    border: 'border-[#a47c43]',
+    keyText: 'text-[#c9973e]',
+    text: 'text-[#ece3cf]',
   },
   violet: {
-    border: 'border-[#a855f7]',
-    badge: 'bg-[#210d30] border-[#c084fc] text-[#f3e8ff]',
-    text: 'text-[#f5f3ff]',
+    border: 'border-[#a58a5c]',
+    keyText: 'text-[#a58a5c]',
+    text: 'text-[#ece3cf]',
   },
 };
 
@@ -62,19 +62,17 @@ export const DiegeticCueOverlay: React.FC<DiegeticCueOverlayProps> = React.memo(
       data-cue-id={cue.id}
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-[58px] sm:bottom-[64px] z-20 select-none"
+      className="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-[58px] sm:bottom-[64px] z-20 select-none max-w-[min(480px,calc(100vw-24px))]"
     >
       <div
-        className={`crucible-cue-pill y2k-cut-sm flex items-center gap-2 px-3 py-1.5 bg-[#090b10]/94 border ${palette.border} shadow-lg`}
+        className={`crucible-cue-pill y2k-cut-sm flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 bg-[#0e0f11]/94 border ${palette.border} shadow-lg`}
       >
-        <span
-          aria-hidden="true"
-          className={`inline-flex items-center justify-center px-1.5 py-0.5 border font-mono text-[10px] font-extrabold leading-none ${palette.badge}`}
-        >
-          {cue.icon}
-          {showLeadingGlyph ? ` ${resolveInputGlyph(cue.glyphToken, inputMode)}` : ''}
-        </span>
-        <span className={`font-mono text-[11px] font-bold tracking-wide whitespace-nowrap ${palette.text}`}>
+        {showLeadingGlyph && (
+          <span className={`text-[13px] font-semibold leading-none ${palette.keyText}`}>
+            [{resolveInputGlyph(cue.glyphToken, inputMode)}]
+          </span>
+        )}
+        <span className={`text-[13px] font-medium text-center ${palette.text}`}>
           {liveText}
         </span>
       </div>

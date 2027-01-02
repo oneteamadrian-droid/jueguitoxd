@@ -45,11 +45,6 @@ export function clearActorQueue(): void {
   recording = true;
 }
 
-/** What was drawn so far this frame, in order. Only for reading. */
-export function readActorQueue(): readonly (BakedEntry | LiveEntry | CoverEntry)[] {
-  return queue;
-}
-
 export function queueBakedActor(actor: object, sheet: ActorSheet, place: BodyPlacement, turn: number, opacity: number): void {
   if (!recording) return;
   if (sheet.glows) glowing.add(actor);

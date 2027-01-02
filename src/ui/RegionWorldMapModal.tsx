@@ -13,7 +13,6 @@ import { getRegionWaypoints } from '../core/worldRegion/regionRegistry';
 import {
   HUB_WAYPOINT_ID,
   REGION_2_CODEX_UNLOCK_THRESHOLD,
-  VOLTAIC_SANCTUM_2_ID,
 } from '../core/save/worldSaveTypes';
 import type { HudSnapshot } from '../core/types';
 import { INCURSION_PROFILE_MAP } from '../data/incursionProfiles';
@@ -28,13 +27,13 @@ interface RegionWorldMapModalProps {
 }
 
 /** Wide for the regions of four columns, narrow for the longest acts: the whole map is seen without scrolling. */
-const WIDE = { nodeW: 176, gap: 44 } as const;
-const NARROW = { nodeW: 130, gap: 20 } as const;
+const WIDE = { nodeW: 204, gap: 40 } as const;
+const NARROW = { nodeW: 158, gap: 18 } as const;
 const WIDE_COLUMNS = 4;
-const NODE_H = 88;
-const ROW_GAP = 42;
-const PAD_X = 28;
-const PAD_Y = 24;
+const NODE_H = 118;
+const ROW_GAP = 36;
+const PAD_X = 24;
+const PAD_Y = 20;
 
 function nodeCenter(mx: number, my: number, { nodeW, gap }: { nodeW: number; gap: number }): { cx: number; cy: number; x: number; y: number } {
   const x = PAD_X + mx * (nodeW + gap);
@@ -128,21 +127,21 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
   return (
     <CruciblePanelShell
       testId="region-world-map-modal"
-      accent={regionId === VOLTAIC_SANCTUM_2_ID ? 'cyan' : crucible && crucible.riftPressure > 0 ? 'violet' : 'gold'}
+      accent="gold"
       maxWidthClass="max-w-6xl"
       onTabSwitch={tabs.length > 1 ? handleTabSwitch : undefined}
-      eyebrow={`${describeRegionMapAct(info)} · MAPA [M] · ${discoveredInRegionCount}/${region.sectors.length} DESCUBIERTOS`}
+      eyebrow={`${describeRegionMapAct(info).replace(/^ACTO\b/, 'Acto')} · Mapa [M] · ${discoveredInRegionCount} de ${region.sectors.length} descubiertos`}
       title={
         <>
           <span>{region.title}</span>
           {conquered && (
-            <span className="y2k-cut-sm px-2 py-0.5 bg-[#291f07] border border-[#f5c469] font-mono text-[10px] text-[#fde68a]">
-              ♛ REGIÓN CONQUISTADA
+            <span className="text-[13px] font-normal text-[#c9973e]">
+              Región conquistada
             </span>
           )}
           {crucible && (
-            <span data-testid="world-map-rift-pressure" className="y2k-cut-sm px-2 py-0.5 bg-[#2a0a2e] border border-[#a855f7] font-mono text-[10px] text-[#f0abfc]">
-              ◈ PRESIÓN GRIETA {crucible.riftPressure}/5 · CRISOL {crucible.crucibleLevel}
+            <span data-testid="world-map-rift-pressure" className="text-[13px] font-normal text-[#a58a5c] font-mono-tabular">
+              Presión de la Grieta {crucible.riftPressure}/5 · Crisol {crucible.crucibleLevel}
             </span>
           )}
         </>
@@ -152,16 +151,16 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
           <button
             type="button"
             onClick={() => onFastTravel(HUB_WAYPOINT_ID)}
-            className="y2k-cut-sm px-2.5 py-1.5 bg-[#0e202c] hover:bg-[#173042] border border-[#22d3ee] font-mono text-[11px] font-bold text-[#7dd3fc] cursor-pointer"
+            className="y2k-btn-ghost min-h-[44px] px-3 border-[#a47c43] text-[#c9973e] text-sm font-medium cursor-pointer"
           >
-            {isAsking ? '◈ Proponer Amarra' : '◈ Viajar a Amarra'}
+            {isAsking ? 'Proponer Amarra' : 'Viajar a Amarra'}
           </button>
         ) : undefined
       }
       onClose={onClose}
     >
       {(tabs.length > 1 || globalEcho) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#2f2d29]">
           <div className="flex flex-wrap items-center gap-1.5">
             {tabs.length > 1 && tabs.map((tab) => (
               <button
@@ -170,15 +169,15 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
                 data-testid={`world-map-tab-${tab.regionId}`}
                 disabled={Boolean(tab.lockedBy)}
                 onClick={() => setPicked(tab.regionId)}
-                className={`y2k-cut-sm px-3 py-1 font-mono text-[11px] font-bold border transition-all ${
+                className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 text-sm font-medium border transition-colors ${
                   regionId === tab.regionId
-                    ? 'bg-[#132238] border-[#38bdf8] text-[#e0f2fe]'
+                    ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]'
                     : !tab.lockedBy
-                      ? 'bg-[#0b0e17] border-white/20 text-[#94a3b8] hover:text-white cursor-pointer'
-                      : 'bg-[#090b10] border-white/10 text-[#475569] cursor-not-allowed'
+                      ? 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf] cursor-pointer'
+                      : 'bg-[#0e0f11] border-[#2f2d29] text-[#a39e93]/55 cursor-not-allowed'
                 }`}
               >
-                {tab.lockedBy ? `🔒 ${tab.label} (${tab.lockedBy})` : tab.label}
+                {tab.lockedBy ? `${tab.label} (bloqueado: ${tab.lockedBy})` : tab.label}
               </button>
             ))}
           </div>
@@ -187,36 +186,36 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
               type="button"
               disabled={!tabs.some((t) => t.regionId === globalEcho.regionId && !t.lockedBy)}
               onClick={() => setPicked(globalEcho.regionId)}
-              className="y2k-cut-sm px-2.5 py-1 bg-[#2a2107] border border-[#fde047] font-mono text-[10px] font-bold text-[#fde047] cursor-pointer disabled:cursor-default"
+              className="y2k-btn-ghost min-h-[44px] px-3 border-[#a47c43] text-[13px] font-medium text-[#c9973e] cursor-pointer disabled:cursor-default"
             >
-              ✦ ECO GLOBAL: {globalEcho.shards} AU · {getWorldRegionById(globalEcho.regionId)?.title ?? 'Región perdida'}
+              Eco pendiente: <span className="font-mono-tabular">{globalEcho.shards}</span> esquirlas · {getWorldRegionById(globalEcho.regionId)?.title ?? 'Región perdida'}
             </button>
           )}
         </div>
       )}
 
       {/* Sub-biome legend + Fast-travel status */}
-      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
         <div className="flex flex-wrap items-center gap-3">
           {info.subBiomes.map((sb) => (
-            <span key={sb.id} className="flex items-center gap-1 text-[#cbd5e1]">
-              <i className="inline-block w-2.5 h-2.5" style={{ backgroundColor: sb.color }} /> {sb.label}
+            <span key={sb.id} className="flex items-center gap-1.5 text-[#c7bfae]">
+              <i className="inline-block w-2.5 h-2.5 shrink-0" style={{ backgroundColor: sb.color }} /> {sb.label}
             </span>
           ))}
-          <span className="text-[#34d399]">━ Atajo abierto</span>
-          <span className="text-[#f43f5e]">┄ Atajo cerrado</span>
+          <span className="text-[#c9973e]">Línea continua: atajo abierto</span>
+          <span className="text-[#d9776c]">Línea discontinua: atajo cerrado</span>
         </div>
         {regionWaypoints.length > 0 && (
-          <div className={canFastTravel ? 'text-[#38bdf8] font-bold' : 'text-[#94a3b8]'}>
+          <div className={canFastTravel ? 'text-[#c9973e] font-medium' : 'text-[#a39e93]'}>
             {canFastTravel
-              ? isAsking ? '✦ Haz clic en un Punto descubierto para proponérselo a Tres' : '✦ Viaje rápido inter-regional activo: haz clic en cualquier Punto descubierto'
-              : '◇ Viaje rápido disponible desde Amarra o junto a un Punto de Viaje'}
+              ? isAsking ? 'Pulsa un punto descubierto para proponérselo a Tres.' : 'Viaje rápido disponible: pulsa cualquier punto descubierto.'
+              : 'Viaje rápido disponible desde Amarra o junto a un punto de viaje.'}
           </div>
         )}
       </div>
 
       {/* Topological SVG + Node Grid */}
-      <div className="relative overflow-x-auto bg-[#06070c] border border-white/10 p-2">
+      <div className="relative overflow-x-auto bg-[#0e0f11] border border-[#2f2d29] p-2">
         <div className="relative mx-auto" style={{ width: canvasW, height: canvasH }}>
           <svg className="absolute inset-0 pointer-events-none" width={canvasW} height={canvasH}>
             {edges.map((edge) => {
@@ -228,15 +227,15 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
               if (!visA || !visB) return null;
               const a = nodeCenter(sA.mapPos?.x ?? 0, sA.mapPos?.y ?? 0, size);
               const b = nodeCenter(sB.mapPos?.x ?? 0, sB.mapPos?.y ?? 0, size);
-              const stroke = edge.lockKey ? (edge.unlocked ? '#34d399' : '#f43f5e') : '#475569';
+              const stroke = edge.lockKey ? (edge.unlocked ? '#a47c43' : '#d9776c') : '#3a352c';
               return (
                 <line
                   key={`${edge.from}_${edge.to}`}
                   x1={a.cx} y1={a.cy} x2={b.cx} y2={b.cy}
                   stroke={stroke}
-                  strokeWidth={edge.lockKey ? 2.8 : 2}
+                  strokeWidth={edge.lockKey ? 2.5 : 2}
                   strokeDasharray={edge.lockKey && !edge.unlocked ? '6 5' : undefined}
-                  opacity={discoveredSet.has(sA.id) && discoveredSet.has(sB.id) ? 0.92 : 0.4}
+                  opacity={discoveredSet.has(sA.id) && discoveredSet.has(sB.id) ? 0.92 : 0.45}
                 />
               );
             })}
@@ -247,7 +246,6 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
             const discovered = discoveredSet.has(sec.id);
             const adjacent = adjacentSet.has(sec.id);
             const isCurrent = activeSectorId === sec.id;
-            const accent = sec.ambientColor ?? info.accentColor;
             const wp = regionWaypoints.find((w) => w.sectorId === sec.id);
             const wpUnlocked = Boolean(wp && discoveredWaypoints.has(wp.id));
             const canClickTravel = Boolean(wp && wpUnlocked && canFastTravel);
@@ -261,64 +259,49 @@ export const RegionWorldMapModal: React.FC<RegionWorldMapModalProps> = ({ hud, o
             const isCorruptedActive = Boolean(corrupted && !corrupted.purified);
             const corMutDef = corrupted ? CRUCIBLE_MUTATOR_MAP[corrupted.rotatingMutatorId] : null;
 
+            const markers: Array<{ key: string; text: string; tone: string }> = [];
+            if (discovered) {
+              if (wp) markers.push({ key: 'wp', text: wpUnlocked && canClickTravel ? 'Viajar' : 'Punto', tone: wpUnlocked ? 'text-[#c9973e]' : 'text-[#a39e93]' });
+              if (hasEcho) markers.push({ key: 'echo', text: `Eco ${globalEcho!.shards}`, tone: 'text-[#c9973e] font-medium' });
+              if (portalDef) markers.push({ key: 'portal', text: portalDef.name, tone: 'text-[#c7bfae]' });
+              if (miniBoss) markers.push({ key: 'mini', text: clearedZones.has(miniBoss.zoneId) ? `${info.miniBossShortLabel} abatido` : info.miniBossShortLabel, tone: clearedZones.has(miniBoss.zoneId) ? 'text-[#a58a5c]' : 'text-[#d9776c]' });
+              if (worldBoss) markers.push({ key: 'boss', text: conquered ? 'Conquistado' : info.bossShortLabel, tone: conquered ? 'text-[#c9973e]' : 'text-[#d9776c] font-medium' });
+              if (secretFound) markers.push({ key: 'sec', text: 'Secreto', tone: 'text-[#a58a5c]' });
+              if (corrupted && corMutDef) markers.push({ key: 'cor', text: corrupted.purified ? 'Purificado' : corMutDef.shortName, tone: corrupted.purified ? 'text-[#c9973e]' : 'text-[#d9776c] font-medium' });
+            }
+
             return (
               <button
                 key={sec.id}
                 type="button"
                 disabled={!canClickTravel}
                 onClick={() => canClickTravel && wp && onFastTravel(wp.id)}
-                className={`absolute text-left p-2 font-mono transition-all border ${canClickTravel ? 'cursor-pointer hover:brightness-125' : 'cursor-default'}`}
+                className={`absolute text-left p-2 transition-colors border overflow-y-auto ${canClickTravel ? 'cursor-pointer hover:bg-[#1a1a1b]' : 'cursor-default'}`}
                 style={{
                   left: pos.x, top: pos.y, width: size.nodeW, height: NODE_H,
-                  borderColor: isCurrent ? '#38bdf8' : isCorruptedActive ? '#c026d3' : discovered ? accent : '#334155',
+                  borderColor: isCurrent ? '#a47c43' : isCorruptedActive ? '#d9776c' : discovered ? '#3a352c' : '#2f2d29',
                   borderWidth: isCurrent || isCorruptedActive ? 2 : 1,
-                  backgroundColor: isCorruptedActive ? 'rgba(42, 10, 46, 0.94)' : discovered ? 'rgba(13, 16, 26, 0.94)' : 'rgba(9, 11, 17, 0.72)',
-                  opacity: discovered ? 1 : adjacent ? 0.55 : 0.22,
+                  backgroundColor: isCorruptedActive ? '#241414' : discovered ? '#131416' : '#0e0f11',
+                  opacity: discovered ? 1 : adjacent ? 0.6 : 0.28,
                 }}
               >
-                <div className="flex items-center justify-between gap-1 text-[9px] uppercase">
-                  <span className="truncate font-bold" style={{ color: discovered ? accent : '#64748b' }}>
+                <div className="flex items-center justify-between gap-1 text-[13px] leading-tight">
+                  <span className="truncate text-[#a58a5c]">
                     {discovered ? (sec.subBiomeName ?? info.tabLabel) : 'Sin explorar'}
                   </span>
-                  {isCurrent && <span className="text-[#38bdf8] font-extrabold">● AQUÍ</span>}
+                  {isCurrent && <span className="text-[#c9973e] font-semibold shrink-0">Aquí</span>}
                 </div>
-                <div className="text-[11px] font-bold text-[#f8fafc] leading-tight line-clamp-2 mt-0.5">
-                  {discovered ? sec.name : '???'}
+                <div className="text-[13px] font-semibold text-[#ece3cf] leading-snug mt-0.5">
+                  {discovered ? sec.name : 'Zona cerrada'}
                 </div>
 
-                {discovered && (
-                  <div className="flex flex-wrap gap-1 mt-1.5 text-[9px] leading-tight">
-                    {wp && (
-                      <span className={`px-1 border ${wpUnlocked ? 'border-[#38bdf8] text-[#7dd3fc]' : 'border-white/20 text-[#94a3b8]'}`}>
-                        ✦ {wpUnlocked && canClickTravel ? 'VIAJAR' : 'PUNTO'}
+                {markers.length > 0 && (
+                  <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[13px] leading-tight">
+                    {markers.map((m) => (
+                      <span key={m.key} className={m.tone}>
+                        {m.text}
                       </span>
-                    )}
-                    {hasEcho && (
-                      <span className="px-1 border border-[#fde047] bg-[#2a2107] text-[#fde047] font-bold">
-                        ✦ ECO {globalEcho!.shards}
-                      </span>
-                    )}
-                    {portalDef && (
-                      <span className="px-1 border" style={{ borderColor: portalDef.accentColor, color: portalDef.accentColor }}>
-                        ◎ {portalDef.name}
-                      </span>
-                    )}
-                    {miniBoss && (
-                      <span className="px-1 border border-[#f97316] text-[#fdba74]">
-                        {clearedZones.has(miniBoss.zoneId) ? `✓ ${info.miniBossShortLabel}` : `★ ${info.miniBossShortLabel}`}
-                      </span>
-                    )}
-                    {worldBoss && (
-                      <span className="px-1 border border-[#e11d48] text-[#fda4af] font-bold">
-                        {conquered ? '♛ Conquistado' : `♛ ${info.bossShortLabel}`}
-                      </span>
-                    )}
-                    {secretFound && <span className="px-1 border border-[#fde047]/70 text-[#fde047]">✦ Secreto</span>}
-                    {corrupted && corMutDef && (
-                      <span className={`px-1 border font-bold ${corrupted.purified ? 'border-[#34d399] text-[#34d399]' : 'border-[#e879f9] bg-[#3b0764] text-[#f5d0fe]'}`}>
-                        {corrupted.purified ? '✓ Purificado' : `◈ ${corMutDef.glyph} ${corMutDef.shortName}`}
-                      </span>
-                    )}
+                    ))}
                   </div>
                 )}
               </button>

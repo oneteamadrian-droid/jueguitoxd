@@ -145,34 +145,6 @@ export const TACTICAL_MODULATOR_MAP: Readonly<Record<TacticalModulatorId, Tactic
   ricochet_heavy: TACTICAL_MODULATORS[1],
 };
 
-export interface CampForgeOpDef {
-  readonly id: CampForgeOpId;
-  readonly name: string;
-  readonly glyph: string;
-  readonly summary: string;
-}
-
-export const CAMP_FORGE_OPS: readonly CampForgeOpDef[] = [
-  {
-    id: 'templar_identidad',
-    name: 'Templar Identidad',
-    glyph: '⚒',
-    summary: 'Cambia la 2.ª etiqueta de Fantasía de tu arma activa para completar Catalizadores.',
-  },
-  {
-    id: 'modulador_tactico',
-    name: 'Modulador Táctico',
-    glyph: '⚙',
-    summary: 'Instala 1 compensación táctica (-15% calor/-10% alcance o +1 rebote/-15% cadencia).',
-  },
-  {
-    id: 'fundir_reliquia',
-    name: 'Fundir Reliquia',
-    glyph: '🔥',
-    summary: 'Destruye 1 reliquia sobrante para elegir entre 3 reliquias de tu Fantasía activa.',
-  },
-] as const;
-
 export interface RiskPactDef {
   readonly id: RiskPactId;
   readonly name: string;

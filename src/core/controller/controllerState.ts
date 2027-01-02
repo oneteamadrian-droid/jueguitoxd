@@ -265,6 +265,6 @@ export function recordFinishedRun(ctrl: GameController, state: ControllerState):
   saveProfile(profile);
   w.rpgProfile = updateCachedRpgProfile(mergeLegacyRunCounters(w.rpgProfile, profile));
   for (const l of state.profileListeners) l(profile);
-  if (records.length > 0) notify(state, `🏆 ${records.join(' · ')}`);
+  if (records.length > 0) notify(state, `${records.join(' · ')}`);
   resetRunSessionCounters(state.session);
 }
