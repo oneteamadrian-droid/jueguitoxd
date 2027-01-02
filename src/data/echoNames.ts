@@ -1,9 +1,9 @@
 /**
- * Echo Names: the echoes that are still someone. Six Resonante names live on lost plates; Ilsa and Teo are
- * always known because the squad left them behind. Each recognition line is the true memory that lets one rest.
+ * Echo Names: the echoes that are still someone. Six Resonante names live on lost plates; the ones of
+ * your own people are always known because you left them behind. Each recognition line is the true memory that lets one rest.
  * Pure static data (zero DOM, zero simulation imports).
  */
-import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
+import { SQUAD_ALLY_MAP, type FallenAllyId } from './squadAllies';
 
 export const RESONANTE_NAME_IDS = [
   'rosa_uran',
@@ -17,7 +17,7 @@ export type ResonanteNameId = (typeof RESONANTE_NAME_IDS)[number];
 /** Act 1 room names: they live behind a door or a decision, never on a Resonante. */
 export const ACT1_ROOM_NAME_IDS = ['lia_estevez'] as const;
 export type Act1RoomNameId = (typeof ACT1_ROOM_NAME_IDS)[number];
-export type EchoNameId = ResonanteNameId | SquadAllyId | Act1RoomNameId;
+export type EchoNameId = ResonanteNameId | FallenAllyId | Act1RoomNameId;
 
 export interface EchoNameDef {
   readonly id: EchoNameId;
@@ -34,6 +34,8 @@ export const ECHO_NAMES: Readonly<Record<EchoNameId, EchoNameDef>> = {
   vera_lund: { id: 'vera_lund', name: 'Vera Lund', recognition: 'Le hablabas a la radio apagada.' },
   ilsa: { id: 'ilsa', name: SQUAD_ALLY_MAP.ilsa.name, recognition: 'Leí tu carta entera. La silla sigue en la ventana.' },
   teo: { id: 'teo', name: SQUAD_ALLY_MAP.teo.name, recognition: 'Ibas el dos y nunca esperaste tu turno.' },
+  nadir: { id: 'nadir', name: 'Nadir', recognition: 'Esta vez no bajaste de la torre.' },
+  anhel: { id: 'anhel', name: 'Hermano Anhel', recognition: 'El doscientos doce puede quedarse vacío.' },
   lia_estevez: { id: 'lia_estevez', name: 'Lía Estévez', recognition: 'Esa noche te tocaba la puerta, y la abriste.' },
 };
 

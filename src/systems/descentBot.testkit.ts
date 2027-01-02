@@ -183,21 +183,21 @@ function step(rig: Rig, careless = false, hold?: Vec2): void {
   if ((hit || (nearest < 62 && awake.length > 0)) && p.dashCooldownTimer <= 0 && !working) input.triggerVirtualDash();
 }
 
-/** The same hands in any other room that shuts its doors, to know what this shaft is being compared with. `hold`: a place they keep coming back to. */
-export function playRoomFight(rig: Rig, limitSec = 180, hold?: Vec2): { readonly won: boolean; readonly hits: number; readonly seconds: number } {
+/** The same hands in any other room that shuts its doors, to know what this shaft is being compared with. `hold`: a place they keep coming back to. `until`: what they are there for, when it is not the room. */
+export function playRoomFight(rig: Rig, limitSec = 180, hold?: Vec2 | (() => Vec2 | undefined), until?: () => boolean): { readonly won: boolean; readonly hits: number; readonly seconds: number } {
   const { world } = rig;
   const room = region(rig).sector.id;
   let frame = 0;
   let last = world.player.hp;
   let hits = 0;
   for (let t = 0; t < limitSec; t += DT) {
-    if (frame++ % REACTION_TICKS === 0) step(rig, false, hold);
+    if (frame++ % REACTION_TICKS === 0) step(rig, false, typeof hold === 'function' ? hold() : hold);
     tickRaw(rig);
     const active = world.runtime.worldRegion;
     if (active?.activeSectorId !== room) return { won: false, hits: hits + last, seconds: t };
     if (world.player.hp < last) hits += last - world.player.hp;
     last = world.player.hp;
-    if (active.clearedZoneIds.length > 0) return { won: true, hits, seconds: t };
+    if (until ? until() : active.clearedZoneIds.length > 0) return { won: true, hits, seconds: t };
   }
   return { won: false, hits, seconds: limitSec };
 }

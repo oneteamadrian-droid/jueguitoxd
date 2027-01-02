@@ -17,6 +17,7 @@ import {
   type HubFactionId,
 } from '../../data/campaignWorldLore';
 import { HUB_NPCS, type HubNpcDef } from '../../data/hubNpcs';
+import type { FallenAllyId } from '../../data/squadAllies';
 import type { NarrativeMemory } from '../narrative/narrativeMemory';
 import { matchesStoryFacts } from '../narrative/storyFacts';
 import {
@@ -252,7 +253,7 @@ export function resolveHubNpcDialogue(
     let bestText: string | null = null;
     for (const line of npc.dialogues.reactiveLines) {
       if (!matchesStoryFacts(memory, line.requiresFacts, line.forbidsFacts)) continue;
-      const isLost = (allyId: 'ilsa' | 'teo'): boolean =>
+      const isLost = (allyId: FallenAllyId): boolean =>
         memory.fallenAllies.includes(allyId) || memory.act1GateSacrificedAllyId === allyId;
       if (line.requiresAllyAlive && isLost(line.requiresAllyAlive)) continue;
       if (line.requiresAllyLost && !isLost(line.requiresAllyLost)) continue;

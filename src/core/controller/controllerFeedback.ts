@@ -318,13 +318,16 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (fx.type === 'corpse_cut' || fx.type === 'levantado_fall') ctrl.audio.playCorpseCut();
       else if (fx.type === 'body_wound') ctrl.audio.playBodyWound(fx.value);
       else if (fx.type === 'boss_piece') ctrl.audio.playBossPiece(fx.value ?? 0);
+      else if (fx.type === 'tower_hit') ctrl.audio.playBossPiece(1);
+      else if (fx.type === 'tower_falls') ctrl.audio.playExplosion('explosive');
+      else if (fx.type === 'lantern_out') ctrl.audio.playLampsDie();
       else if (fx.type === 'odd_cue') {
         if (fx.value === ODD_CUE.statue) ctrl.audio.playStatueSet();
         else if (fx.value === ODD_CUE.lifted) ctrl.audio.playStretcherLift();
         else if (fx.value === ODD_CUE.dinnerOver) ctrl.audio.playDinnerOver();
       }
     });
-    if (fx.type === 'boss_piece') {
+    if (fx.type === 'boss_piece' || fx.type === 'tower_hit' || fx.type === 'tower_falls') {
       ctrl.audio.triggerImpactDuck('heavy');
       hitstop(ctrl, FEEL.hitstop.explosionLight);
       trauma(ctrl, FEEL.shake.trauma.explosionHeavy);

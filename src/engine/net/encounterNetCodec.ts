@@ -62,7 +62,7 @@ export interface CompactWireSquadAlly {
 /** [allyId, cooldown, shieldTimer, shieldAngle] */
 export type CompactWireFallenEcho = [SquadAllyId, number, number, number];
 
-/** [index in COMPANION_IDS, x, y, facing, flags (1 = lantern lit, 2 = knows names, 4 = on the tower), wound or 0, shotX?, shotY?] */
+/** [index in COMPANION_IDS, x, y, facing, flags (1 = lantern lit, 2 = knows names, 4 = on the tower, 8 = in the minute that is theirs), wound or 0, shotX?, shotY?] */
 export type CompactWireCompanion = [number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
 
 /** [id, index in LINE_KINDS, x, y, facing, flags (1 = armed, 2 = fights, gesture << 2), fade, wound or 0, shotX?, shotY?] */
@@ -170,7 +170,7 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
   if (snap.companions && snap.companions.length > 0) {
     wire.co = snap.companions.map((c) => {
       const out: CompactWireCompanion = [
-        COMPANION_IDS.indexOf(c.id), q1(c.x), q1(c.y), q2(c.facing), (c.lit ? 1 : 0) | (c.names ? 2 : 0) | (c.up ? 4 : 0), encodeWound(c.wound) ?? 0,
+        COMPANION_IDS.indexOf(c.id), q1(c.x), q1(c.y), q2(c.facing), (c.lit ? 1 : 0) | (c.names ? 2 : 0) | (c.up ? 4 : 0) | (c.stands ? 8 : 0), encodeWound(c.wound) ?? 0,
       ];
       if (c.shot) out.push(q1(c.shot.x), q1(c.shot.y));
       return out;
@@ -261,7 +261,7 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
     ...(wire.co
       ? {
           companions: wire.co.filter((c) => COMPANION_IDS[c[0]]).map((c) => ({
-            id: COMPANION_IDS[c[0]], x: c[1], y: c[2], facing: c[3], lit: (c[4] & 1) !== 0, names: (c[4] & 2) !== 0, up: (c[4] & 4) !== 0,
+            id: COMPANION_IDS[c[0]], x: c[1], y: c[2], facing: c[3], lit: (c[4] & 1) !== 0, names: (c[4] & 2) !== 0, up: (c[4] & 4) !== 0, stands: (c[4] & 8) !== 0,
             wound: decodeWound(c[5] || undefined),
             ...(c[6] !== undefined && c[7] !== undefined ? { shot: { x: c[6], y: c[7] } } : {}),
           })),

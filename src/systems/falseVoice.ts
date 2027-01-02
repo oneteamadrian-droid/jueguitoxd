@@ -37,6 +37,10 @@ function isTrapTime(world: World, sector: WorldSectorIR, state: WorldRegionRunti
   return ctx.inCampaignExpedition && ctx.actId === ACT4_CENIZAS_ACT_ID && ensureAct4StoryState(world).warningDecisions.fake_kael_voice !== 'believe';
 }
 
+/** About to call, or calling: nobody starts anything else in that room. */
+export const isFalseVoicePending = (world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState): boolean =>
+  isFalseVoiceOn(world) || isTrapTime(world, sector, state);
+
 function call(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState): void {
   addRegionMark(state, FALSE_VOICE_MARK);
   // Gone from here on, whatever happens next: that place in the line stays empty.

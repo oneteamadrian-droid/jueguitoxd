@@ -54,6 +54,8 @@ export interface LineRunState {
   handedOver?: { readonly slot: number; readonly weapon: WeaponId } | null;
   /** The foot of the tower, once Nadir has a reason to go up. */
   tower?: Vec2 | null;
+  /** That tower coming down with her on it (`towerBreak.ts`). */
+  towerBreak?: { left: number; asked: boolean; relieved: boolean } | null;
 }
 
 /** What a guest needs to draw them. */

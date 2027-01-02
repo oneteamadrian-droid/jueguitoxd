@@ -107,7 +107,7 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
     QUEUE_BEAT,
     {
       id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, stage: 'nadir_joins',
-      done: ({ has }) => has('act2.nadir.joined'),
+      done: ({ has, memory }) => has('act2.nadir.joined') || memory.fallenAllies.includes('nadir'),
       ready: ({ cleared }) => cleared('cr1_s2_west_plaza'),
       collect: { label: 'Nadir', run: (world) => void triggerNadirRecruitment(world) },
     },

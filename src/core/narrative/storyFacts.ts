@@ -69,6 +69,8 @@ export const STORY_FACT_IDS = [
   'act4.watch.relieved',
   'act4.watch.enlisted',
   'act4.watch.deceived',
+  'act4.nadir.relieved',
+  'act4.anhel.heard',
   'act4.ada.rested',
   'act4.ada.finished',
   'act5.ishune.freed',

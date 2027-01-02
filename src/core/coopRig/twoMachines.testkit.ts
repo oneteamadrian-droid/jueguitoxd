@@ -93,7 +93,8 @@ export class TwoMachines {
     const flag = new Int32Array(this.flag);
     Atomics.store(flag, 0, 0);
     this.line.port1.postMessage({ ...order, clockMs: clock.ms, inbox: this.guestInbox.splice(0) } satisfies GuestOrder);
-    assert.notEqual(Atomics.wait(flag, 0, 0, 30_000), 'timed-out', 'the guest answers');
+    // The bell of the answer before can still be ringing: only the flag says that this one is here.
+    while (Atomics.load(flag, 0) === 0) assert.notEqual(Atomics.wait(flag, 0, 0, 30_000), 'timed-out', 'the guest answers');
     const answer = receiveMessageOnPort(this.line.port1)!.message as GuestAnswer;
     if (answer.opened) this.guestEnd = this.plug((frame) => this.guestInbox.push(frame), 'guest');
     for (const frame of answer.outbox) this.guestEnd?.emit('message', frame);

@@ -10,8 +10,12 @@ import {
   triggerEchoRadioExplanation, triggerKaelThirdPostEntry, triggerKm9Confession,
 } from '../act4StorySystem';
 import { COMPANION_IDS, COMPANION_MARKS, COMPANIONS, type CompanionId } from '../../data/companions';
-import { DEPOSITO_LINES, DEPOSITO_POSTS, DEPOSITO_ROOM, DEPOSITO_TOWER } from '../../data/deposito';
+import { DEPOSITO_LINES, DEPOSITO_POSTS, DEPOSITO_ROOM, DEPOSITO_TOWER, FALSE_VOICE_ROOM } from '../../data/deposito';
 import { answerYhara, askForTheTower, canAskForTheTower, isYharaAsking } from '../depositoBattle';
+import { ANHEL_LINES, ASK_FOR_A_LIFE_SEC, TOWER_BREAK, TOWER_LINES } from '../../data/breakingPoints';
+import { askAnhelToDim, isAnhelStanding, leaveAnhelWithThem, missingForHisTrust, whereAnhelStands } from '../anhelStand';
+import { askNadirToHold, isTowerAnswerable, isWatchRelieved, relieveNadir, towerTrust, type TowerTrust } from '../towerBreak';
+import { getLine } from '../lineSoldierTypes';
 import { callCompanion, canPayCompanion, getCompanion, isCompanionWaiting, isFieldFull } from '../companions';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryChoice } from './storyBeatTypes';
 import { isStoryTalking, type StoryLine } from './storyLinePlayer';
@@ -100,6 +104,16 @@ const watch = (id: Act4WatchChoiceId): StoryChoice => ({
   ...(id === 'relieved' ? { told: nameThem } : {}),
   run: (world) => void resolveLosNueveDecision(world, id),
 });
+
+const TOWER_TRUSTS: readonly TowerTrust[] = ['rested', 'unknown', 'finished'];
+const RELIEVE_LABEL: Readonly<Record<TowerTrust, string>> = { rested: TOWER_LINES.knows, unknown: TOWER_LINES.relieve, finished: TOWER_LINES.doubts };
+/** The same answer takes her longer to believe from one than from another. Only the one that is yours is on the floor. */
+const relieveChoices: readonly StoryChoice[] = TOWER_TRUSTS.flatMap((trust) => [false, true].map((hasRelieved): StoryChoice => ({
+  id: `relieve_${trust}${hasRelieved ? '_watch' : ''}`, label: RELIEVE_LABEL[trust],
+  holdSec: TOWER_BREAK.reliefSec[trust] + (hasRelieved ? TOWER_BREAK.watchReliefSec : 0),
+  hidden: () => towerTrust() !== trust || isWatchRelieved() !== hasRelieved,
+  run: relieveNadir,
+})));
 
 export const ACT4_STORY_SCRIPT: ActStoryScript = {
   actId: ACT4_CENIZAS_ACT_ID,
@@ -201,6 +215,19 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
       id: 'deposito_tower', sectorId: DEPOSITO_ROOM, at: { exact: (s) => ({ x: DEPOSITO_TOWER[0] * s.tileSize, y: DEPOSITO_TOWER[1] * s.tileSize }), flat: true },
       done: ({ world }) => !canAskForTheTower(world),
       choices: [{ id: 'ask', label: DEPOSITO_LINES.towerAsk, run: askForTheTower }],
+    },
+    {
+      id: 'deposito_tower_break', sectorId: DEPOSITO_ROOM, at: { exact: (_, world) => getLine(world)?.props.find((p) => p.kind === 'tower') ?? null, flat: true },
+      done: ({ world }) => !isTowerAnswerable(world),
+      choices: [...relieveChoices, { id: 'hold', label: TOWER_LINES.ask, holdSec: ASK_FOR_A_LIFE_SEC, run: askNadirToHold }],
+    },
+    {
+      id: 'anhel_stand', sectorId: FALSE_VOICE_ROOM, at: { exact: (_, world) => whereAnhelStands(world), flat: true },
+      done: ({ world }) => !isAnhelStanding(world),
+      choices: [
+        { id: 'dim', label: ANHEL_LINES.dim, locked: ({ memory }) => { const left = missingForHisTrust(memory); return left > 0 ? ANHEL_LINES.dimLocked(left) : null; }, run: askAnhelToDim },
+        { id: 'leave', label: ANHEL_LINES.leave, holdSec: ASK_FOR_A_LIFE_SEC, run: leaveAnhelWithThem },
+      ],
     },
     returnHomeBeat('cenizas_l6_deposito', 'cz_l6_ada_rivas'),
   ],

@@ -2,6 +2,7 @@
  * Nadir, Anhel and Goran Leal on the floor, the line of a shot already given, and what the lantern lets you read on the
  * bodies. `GpuPen` runs the same calls: keep to fills, strokes, gradients and text.
  */
+import type { Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
 import { ANHEL_RULES, COMPANIONS, type CompanionId } from '../../data/companions';
 import { RAIN_RULES } from '../../data/corrosiveRain';
@@ -10,11 +11,12 @@ import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, ELEMENTAL_LIGHT_HEX, getPalette
 import { anhelNameOf, getCompanion } from '../../systems/companions';
 import type { CompanionEntity } from '../../systems/companionTypes';
 import { isRainyRoom } from '../../systems/corrosiveRain';
+import { getLine } from '../../systems/lineSoldierTypes';
 import { figureTopPx } from '../atlas/figureBodies';
 import { drawNadirFigure, NADIR_FIGURE } from '../figures/act2CastBodies';
 import { ANHEL_FIGURE, drawAnhelFigure } from '../figures/act3CastBodies';
 import { drawGoranLealFigure, GORAN_LEAL_FIGURE } from '../figures/act4CastBodies';
-import { TOWER_FLOOR_PX } from '../figures/props/lineProps';
+import { TOWER_FLOOR_PX, towerLean } from '../figures/props/lineProps';
 import { inkText, lerp } from './drawUtils';
 import { allyWalkPose, drawAllyCallsign, drawAllyGround, drawAllyWound, resolveWoundPose } from './squadAllyLayer';
 import { drawShotLine } from './truceLayer';
@@ -37,13 +39,21 @@ function drawFilterReach(ctx: CanvasRenderingContext2D, clock: number): void {
   ctx.globalAlpha = 1;
 }
 
+/** From the floor to where she stands: on top of the tower, which may be leaning. */
+function liftOf(world: World, c: CompanionEntity): Vec2 {
+  if (!c.up) return { x: 0, y: 0 };
+  const lean = towerLean(getLine(world)?.props.find((p) => p.kind === 'tower')?.amount ?? 0);
+  return { x: Math.sin(lean) * TOWER_FLOOR_PX, y: -Math.cos(lean) * TOWER_FLOOR_PX };
+}
+
 export function drawCompanion(ctx: CanvasRenderingContext2D, world: World, c: CompanionEntity, alpha: number, clock: number): void {
   const x = lerp(c.prevX, c.x, alpha);
   const y = lerp(c.prevY, c.y, alpha);
   const rim = RIM_HEX[c.id];
   const { pose, clock: poseClock } = resolveWoundPose(c.wound) ?? (c.tracer ? { pose: 'strike' as const, clock: 0 } : allyWalkPose(c, c.wound, clock));
   ctx.save();
-  ctx.translate(x, y - (c.up ? TOWER_FLOOR_PX : 0));
+  const lift = liftOf(world, c);
+  ctx.translate(x + lift.x, y + lift.y);
   if (c.id === 'goran_leal' && isRainyRoom(world)) drawFilterReach(ctx, clock);
   drawAllyGround(ctx, c.radius, rim);
   const opts = { pose, facing: c.facing };
@@ -62,7 +72,7 @@ export function drawCompanion(ctx: CanvasRenderingContext2D, world: World, c: Co
   drawAllyWound(ctx, c.wound, topPx, c.radius, c.facing, getPalette(world.room.biomeId).ui);
   drawAllyCallsign(ctx, COMPANIONS[c.id].callsign, topPx, rim);
   ctx.restore();
-  if (c.tracer) drawShotLine(ctx, { x, y: y - (c.up ? TOWER_FLOOR_PX : 0) }, { x: c.tracer.toX, y: c.tracer.toY }, MUZZLE_WARM_WHITE_HEX);
+  if (c.tracer) drawShotLine(ctx, { x: x + lift.x, y: y + lift.y }, { x: c.tracer.toX, y: c.tracer.toY }, MUZZLE_WARM_WHITE_HEX);
 }
 
 /** Bodies that beat near a lit lantern: how long they have left, seen from afar, and whose they were for who has learnt to ask. */

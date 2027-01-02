@@ -5,14 +5,14 @@
  */
 import type { StoryFactId } from '../core/types';
 import type { HubFactionId } from './campaignWorldLore';
-import type { SquadAllyId } from './squadAllies';
+import type { FallenAllyId, SquadAllyId } from './squadAllies';
 
 export interface HubReactiveLine {
   readonly id: string;
   readonly requiresFacts?: readonly StoryFactId[];
   readonly forbidsFacts?: readonly StoryFactId[];
   readonly requiresAllyAlive?: SquadAllyId;
-  readonly requiresAllyLost?: SquadAllyId;
+  readonly requiresAllyLost?: FallenAllyId;
   readonly priority: number;
   readonly text: string;
 }
@@ -175,6 +175,9 @@ export const HUB_NPCS: readonly HubNpcDef[] = [
       afterAct3: 'Esto ya es la guerra. Cuente. Si no sabe qué hacer, cuente a los suyos.',
       afterAct5: 'Repítame el chiste del zapador. Esta vez tengo tiempo.',
       reactiveLines: [
+        { id: 'kael_nadir_lost', requiresAllyLost: 'nadir', priority: 99, text: 'La torre del Depósito no tenía relevo previsto. Lo he puesto en el parte, y he puesto de quién era la obligación. Mía.' },
+        { id: 'kael_anhel_lost', requiresAllyLost: 'anhel', priority: 98, text: 'El hueco del sargento lo ocupó un hombre sin uniforme. Nadie le dio esa orden. Yo tampoco supe darle otra.' },
+        { id: 'kael_nadir_relieved', requiresFacts: ['act4.nadir.relieved'], priority: 97, text: 'Nadir bajó de la torre por su propio pie. Es la única línea de ese parte que no he tenido que corregir.' },
         { id: 'kael_shared_call', requiresFacts: ['act4.kael.shared'], priority: 96, text: 'He corregido el parte del kilómetro nueve. Donde ponía «nadie contestó» ahora pone la verdad. Su nombre no sale. El mío sí.' },
         { id: 'kael_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 90, text: 'Cinco y doce de la mañana, siete años tarde. Pero la capitana entregó la puerta. Eso queda en el parte.' },
         { id: 'kael_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 86, text: 'Objetivo abatido a las cinco y doce. El muro está en silencio. No es lo mismo que descansar, pero nos deja bajar al Crisol.' },
@@ -214,6 +217,9 @@ export const HUB_RESIDENTS: readonly HubResidentDef[] = [
     accentColor: '#f9a8d4',
     defaultLine: 'Ocho horas de sueño. Es una receta, no una sugerencia.',
     reactiveLines: [
+      { id: 'mara_anhel_lost', requiresAllyLost: 'anhel', priority: 97, text: 'Anhel me pidió aceite de cocina para el farol. Se lo guardé. La botella sigue ahí y no dejo que nadie fría con ella.' },
+      { id: 'mara_nadir_lost', requiresAllyLost: 'nadir', priority: 96, text: 'Nadir se dejó aquí las vendas de repuesto. «A ras de suelo no hacen falta», me dijo. Las he vuelto a doblar.' },
+      { id: 'mara_anhel_heard', requiresFacts: ['act4.anhel.heard'], priority: 94, text: 'Anhel me enseñó la lista. Ha dejado una línea en blanco, muy recta, y dice que es para que se note que falta alguien.' },
       { id: 'mara_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 90, text: 'Alguien escribió «relevo» a lápiz bajo el nombre de Montes. No hace falta preguntar quién fue.' },
       { id: 'mara_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 86, text: 'Tienes el pulso de quien ha aguantado un derrumbe entero. Siéntate antes de volver a bajar.' },
       { id: 'mara_gate_sacrificed', requiresFacts: ['act1.gate.sacrificed'], priority: 82, text: 'No te preguntaré si pudiste hacer otra cosa. Solo dime si te duele el costado al respirar.' },

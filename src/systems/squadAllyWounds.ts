@@ -3,7 +3,8 @@
  * aguante, kneel, and either somebody covers them until they stand up or they leave for the rest of the run. In the next
  * one they come back with a bandage.
  *
- * Nobody dies here. The only definitive loss is the Breach decision (`squadAllySystem.ts`).
+ * Nobody dies of a bad outing. Somebody can be lost for good in the Breach (`squadAllySystem.ts`), in the tower and among
+ * the nine (`data/breakingPoints.ts`), and nowhere else.
  * The solo/co-op host is the only one who runs it; guests draw what the snapshot brings.
  */
 import { emitCombatPresentationFx } from '../core/net/combatPresentationFx';
@@ -14,7 +15,9 @@ import type { World } from '../core/World';
 import { SQUAD_ALLY_WOUND_RULES as RULES } from '../data/squadAllies';
 import { LINE_KIND_MAP } from '../data/lineSoldiers';
 import { ANHEL_RULES, COMPANION_LINES, COMPANIONS, isCompanionId, type CompanionId } from '../data/companions';
+import { ANHEL_STAND } from '../data/breakingPoints';
 import { createPlayer } from '../entities/Player';
+import { loseCompanion } from './companionFate';
 import { areCompanionsHere, type CompanionEntity } from './companionTypes';
 import { getLine, isLineSoldier, type LineSoldier } from './lineSoldierTypes';
 import { queueStoryLines } from './story/storyLinePlayer';
@@ -91,9 +94,13 @@ function decoyOf({ body, wound }: AllyInReach): PlayerEntity {
 
 /** Whoever is on a tower is closer to everybody than they are. */
 const TOWER_PULL = 2;
+/** They were told to go to him. */
+const FAREWELL_PULL = 60;
 
 /** How much farther than the nearest player an ally may be and still be who this enemy goes for. */
-function pullOf({ body }: AllyInReach, enemy: EnemyEntity, toAlly: number): number {
+function pullOf(world: World, { body }: AllyInReach, enemy: EnemyEntity, toAlly: number): number {
+  const stands = !isLineSoldier(body) && body.id === 'anhel' && body.stands;
+  if (stands && enemy.faction === 'levantado') return world.runtime.companions?.stand?.phase === 'farewell' ? FAREWELL_PULL : ANHEL_STAND.lureRatio;
   if (!isLineSoldier(body) && 'up' in body && body.up) return TOWER_PULL;
   const isLight = !isLineSoldier(body) && body.id === 'anhel' && body.lit && enemy.faction === 'levantado' && toAlly <= ANHEL_RULES.lurePx;
   return isLight ? ANHEL_RULES.lureRatio : RULES.targetDistanceRatio;
@@ -110,7 +117,7 @@ export function squadAllyTargetFor(world: World, enemy: EnemyEntity): PlayerEnti
   let bestAt = toPlayer;
   for (const a of allies) {
     const toAlly = Math.hypot(a.body.x - enemy.x, a.body.y - enemy.y);
-    const at = toAlly / pullOf(a, enemy, toAlly);
+    const at = toAlly / pullOf(world, a, enemy, toAlly);
     if (at >= bestAt) continue;
     best = a;
     bestAt = at;
@@ -162,6 +169,8 @@ export function hitAlly(world: World, ally: AllyInReach, hit: SquadAllyHit): boo
   const cost = squadAllyHitCost(hit);
   const { body, wound } = ally;
   if (cost === 0 || wound.state !== 'active' || wound.invulnTimer > 0) return false;
+  // What falls is the tower.
+  if ('up' in body && body.up && body.stands) return false;
   wound.aguante = Math.max(0, wound.aguante - cost);
   wound.invulnTimer = RULES.hitInvulnSec;
   if (wound.aguante <= 0) kneel(world, ally);
@@ -217,6 +226,11 @@ function retire(world: World, ally: AllyInReach): void {
   // Their scene sends them out (`lineSoldiers.ts`).
   if (isLineSoldier(body)) {
     present(world, 'ally_retired', body);
+    return;
+  }
+  if (companions && body.id === 'anhel' && body.stands) {
+    // Not this time: his own scene says the rest (`anhelStand.ts`).
+    loseCompanion(world, 'anhel');
     return;
   }
   if (companions && isCompanionId(body.id)) {
@@ -289,6 +303,7 @@ export function reviveSquadAllyOnRoomClear(world: World): void {
 export function refillSquadAllyForRoom(world: World): void {
   if (world.netRole === 'client') return;
   for (const ally of everybody(world)) {
+    if ('stands' in ally.body && ally.body.stands) continue;
     if (ally.wound.state === 'wounded') standUp(world, ally);
     else Object.assign(ally.wound, { aguante: RULES.maxAguante, invulnTimer: 0 });
   }

@@ -102,7 +102,7 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
     },
     {
       id: 'anhel', sectorId: 'relay_overlook', at: { fx: 0.3, fy: 0.6 }, stage: 'anhel_joins',
-      done: ({ has }) => has('act3.anhel.joined'),
+      done: ({ has, memory }) => has('act3.anhel.joined') || memory.fallenAllies.includes('anhel'),
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Un farol encendido', run: (world) => void triggerAnhelRecruitment(world) },
     },

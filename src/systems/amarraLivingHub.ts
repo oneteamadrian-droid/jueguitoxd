@@ -28,7 +28,7 @@ import {
   type HubReactiveLine,
   type HubResidentId,
 } from '../data/hubNpcs';
-import type { SquadAllyId } from '../data/squadAllies';
+import type { FallenAllyId, SquadAllyId } from '../data/squadAllies';
 import { triggerSomaticFearBeat, type SomaticFearBeatKind } from './somaticFearSystem';
 
 export type AmarraQuarterState = 'default' | 'lit_laundry' | 'untouched_laundry';
@@ -88,7 +88,7 @@ export type AmarraDialogueMemorySlice = Pick<
 
 export function isSquadAllyLostInMemory(
   memory: Pick<NarrativeMemory, 'fallenAllies' | 'act1GateSacrificedAllyId'>,
-  allyId: SquadAllyId,
+  allyId: FallenAllyId,
 ): boolean {
   return memory.fallenAllies.includes(allyId) || memory.act1GateSacrificedAllyId === allyId;
 }

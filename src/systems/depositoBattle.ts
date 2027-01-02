@@ -17,11 +17,12 @@ import {
   DEPOSITO_RULES as RULES, DEPOSITO_TOWER, DEPOSITO_WHO, DEPOSITO_ZONE, type DepositoCell, type DepositoFlank, type DepositoPost,
 } from '../data/deposito';
 import { LINE_KIND_MAP } from '../data/lineSoldiers';
+import { DEAD_AT_REST_MARK, TOWER_LINES } from '../data/breakingPoints';
 import { createEnemy } from '../entities/Enemy';
 import { resolveDepositoAllies, type DepositoAlliesResolution } from './act4DepositoSystem';
 import type { Floor } from './allyWalk';
-import { doesNadirCoverYou, getCompanion, isFairTarget } from './companions';
-import { layBodyOnTheFloor } from './corpseRising';
+import { bringBack, doesNadirCoverYou, getCompanion, isFairTarget } from './companions';
+import { isRoomPacified, layBodyOnTheFloor } from './corpseRising';
 import { filterAt, isUnderRoof, soak } from './corrosiveRain';
 import { addToLine, openLine, sendAway, setLineProp, shootFromLine } from './lineSoldiers';
 import { getLine, type LineRunState, type LineSoldier } from './lineSoldierTypes';
@@ -29,6 +30,7 @@ import { assignReinforcementMareaRank, assignRoomMareaRanks } from './mareaMoral
 import { createSquadAllyWound } from './squadAllyTypes';
 import { SQUAD_ALLY_WOUND_RULES } from '../data/squadAllies';
 import { interruptStoryLines, isStoryTalking, queueStoryLines } from './story/storyLinePlayer';
+import { endTowerBreak, isTowerDown, isTowerWaitingToFall, TOWER_DOWN, TOWER_WHOLE, tickTowerBreak } from './towerBreak';
 import { canStand } from './regionPaths';
 import { findWalkableSectorPosition } from './worldRegionCollision';
 
@@ -84,6 +86,8 @@ const isStanding = (s: LineSoldier): boolean => s.fights && !s.leaves && s.wound
 /** A way in is held while somebody is on their feet in it. */
 export const isFlankHeld = (line: LineRunState, flank: DepositoFlank): boolean => line.soldiers.some((s) => isOf(flank)(s) && isStanding(s));
 
+const isKaelUp = (line: LineRunState): boolean => line.soldiers.some((s) => s.kind === 'kael' && isStanding(s));
+
 const PACT_BY_STRENGTH = { thin: 2, holding: 3, reinforced: 4 } as const;
 
 /** Everybody you brought, each in the way they hold. Nobody else. */
@@ -122,7 +126,7 @@ function setUp(world: World, floor: Floor): Battle {
       homes.set(s.id, { ...s.post });
     });
   }
-  setLineProp(line, { id: 'torre', kind: 'tower', ...floorNear(world, floor, at(sector, DEPOSITO_TOWER), [...homes.values()]), amount: 0 });
+  setLineProp(line, { id: 'torre', kind: 'tower', ...floorNear(world, floor, at(sector, DEPOSITO_TOWER), [...homes.values()]), amount: isTowerDown() ? TOWER_DOWN : TOWER_WHOLE });
   const seat = homes.get('brun');
   if (seat) setLineProp(line, { id: 'caja', kind: 'crate', x: seat.x, y: seat.y + 3, amount: 0 });
   const b: Battle = {
@@ -177,7 +181,7 @@ export const isDepositoHoldingFire = (world: World, zoneId: string): boolean => 
 /** People still to come. */
 export function isDepositoPending(world: World): boolean {
   const b = battleOf(world);
-  return b?.phase === 'fight' && (b.sent < DEPOSITO_ASSAULTS.length || b.waiting.length > 0);
+  return b?.phase === 'fight' && (b.sent < DEPOSITO_ASSAULTS.length || b.waiting.length > 0 || isTowerWaitingToFall(getLine(world)!));
 }
 
 /** The doors are shut and the first shot is theirs. False where nobody set the line: the room fights as it always did. */
@@ -217,14 +221,22 @@ function sendAssault(world: World, floor: Floor, line: LineRunState, b: Battle):
     const count = groups[flank] + extra;
     if (count > 0) b.waiting.push(...Array.from({ length: crowdFor(count, world.playerCount) }, () => flank));
   }
-  if (line.soldiers.some((s) => s.kind === 'kael' && isStanding(s))) interruptStoryLines(world, [{ speaker: 'kael', text: order }]);
+  if (isKaelUp(line)) interruptStoryLines(world, [{ speaker: 'kael', text: order }]);
+  if (index === DEPOSITO_ASSAULTS.length - 1) bringNadir(world, line);
   if (index === 2) bringTheDead(world, floor, line, b);
   else if (b.lured.length === 0) settle(world, line, b);
 }
 
+/** «Todos» is also whoever had been taken behind the line: with a tower there, she knows what for. */
+function bringNadir(world: World, line: LineRunState): void {
+  const tower = line.props.find((p) => p.kind === 'tower');
+  if (tower && !isTowerDown() && bringBack(world, 'nadir', { x: tower.x, y: tower.y + 30 })) say(world, TOWER_LINES.everybody, 'nadir');
+}
+
 /** The third assault: the dead get up between them, and somebody gives an order. */
 function bringTheDead(world: World, floor: Floor, line: LineRunState, b: Battle): void {
-  DEPOSITO_DEAD.forEach((cell, i) => layBodyOnTheFloor(world, 'feinter', at(floor.sector, cell), i * 0.6));
+  // He stayed among them so that they would not get up again.
+  if (!hasRegionMark(world.runtime.worldRegion, DEAD_AT_REST_MARK)) DEPOSITO_DEAD.forEach((cell, i) => layBodyOnTheFloor(world, 'feinter', at(floor.sector, cell), i * 0.6));
   if (b.allies.marea.flankLost && isFlankHeld(line, 'south')) {
     b.isMisread = true;
     say(world, LINES.misread);
@@ -301,10 +313,10 @@ function watchTheWays(world: World, line: LineRunState, b: Battle): void {
     if (b.broken.has(flank) || (isFlankHeld(line, flank) && !(flank === 'south' && b.isMisread))) continue;
     if (!world.enemies.some((e) => !e.dying && e.hp > 0)) continue;
     b.broken.add(flank);
-    say(world, LINES.broken[flank], line.soldiers.some((s) => s.kind === 'kael' && isStanding(s)) ? 'kael' : 'narrator');
+    say(world, LINES.broken[flank], isKaelUp(line) ? 'kael' : 'narrator');
   }
   const nadir = getCompanion(world, 'nadir');
-  if (!nadir || b.broken.size === 0) return;
+  if (!nadir || b.broken.size === 0 || isTowerDown()) return;
   if (!line.tower && (doesNadirCoverYou() || b.isTowerAsked)) {
     const tower = line.props.find((p) => p.kind === 'tower');
     line.tower = tower ? { x: tower.x, y: tower.y } : null;
@@ -315,7 +327,7 @@ function watchTheWays(world: World, line: LineRunState, b: Battle): void {
 /** You finished Lía: she goes up only if you walk over and ask. */
 export function canAskForTheTower(world: World): boolean {
   const b = battleOf(world);
-  return b?.phase === 'fight' && b.broken.size > 0 && !b.isTowerAsked && !doesNadirCoverYou() && getCompanion(world, 'nadir')?.wound.state === 'active';
+  return b?.phase === 'fight' && b.broken.size > 0 && !b.isTowerAsked && !isTowerDown() && !doesNadirCoverYou() && getCompanion(world, 'nadir')?.wound.state === 'active';
 }
 export function askForTheTower(world: World): void {
   const b = battleOf(world);
@@ -338,6 +350,8 @@ function tickFight(world: World, floor: Floor, line: LineRunState, b: Battle, dt
   for (const e of world.enemies) if (e.levantadoLoop) e.levantadoLoop.interrupted = true;
   tickLine(world, floor, line, b, dt);
   watchTheWays(world, line, b);
+  const isEmpty = b.sent === DEPOSITO_ASSAULTS.length && b.waiting.length === 0 && isRoomPacified(world);
+  tickTowerBreak(world, line, b.sent, b.sinceSec, isKaelUp(line), isEmpty, dt);
 }
 
 // ---------------------------------------------------------------- the end
@@ -353,6 +367,7 @@ export function closeDeposito(world: World): void {
   b.waiting = [];
   b.isMisread = false;
   settle(world, line, b);
+  endTowerBreak(world, line, isKaelUp(line));
   line.tower = null;
   for (const s of line.soldiers) {
     if (s.wound.state === 'wounded') s.wound = { ...createSquadAllyWound(), aguante: SQUAD_ALLY_WOUND_RULES.reviveAguante };
@@ -377,12 +392,10 @@ export function tickDeposito(world: World, sector: WorldSectorIR, state: WorldRe
   const b = battleOf(world) ?? setUp(world, floor);
   const line = getLine(world)!;
   const nadir = getCompanion(world, 'nadir');
-  const tower = line.props.find((p) => p.kind === 'tower');
-  if (tower && nadir?.up && !b.hasLookedDown) {
+  if (nadir?.up && !b.hasLookedDown) {
     b.hasLookedDown = true;
     say(world, LINES.towerView, 'nadir');
   }
-  if (tower) tower.amount = nadir?.up ? 1 : 0;
   if (b.phase === 'over' || world.allPlayersDown()) return;
   b.clock += dt;
   if (b.phase === 'fight') {

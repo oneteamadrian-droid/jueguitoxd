@@ -57,7 +57,7 @@ export const LINE_RULES = {
 } as const;
 
 /** What stands or lies on the floor with them. */
-export const LINE_PROP_KINDS = ['fire_mouth', 'body', 'rubble', 'place', 'tower', 'crate'] as const;
+export const LINE_PROP_KINDS = ['fire_mouth', 'body', 'rubble', 'place', 'tower', 'crate', 'lantern'] as const;
 export type LinePropKind = (typeof LINE_PROP_KINDS)[number];
 /** Whose cloth a body wears. */
 export type LineCloth = 'sahri' | 'pact';

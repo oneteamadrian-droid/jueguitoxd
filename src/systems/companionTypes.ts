@@ -29,6 +29,8 @@ export interface CompanionEntity extends FactionMember {
   shots: number;
   streak: number;
   tracer: { toX: number; toY: number; timer: number } | null;
+  /** In the minute that is theirs: on their knees with nobody near, this time they do not come back. */
+  stands: boolean;
   /** Anhel only: his lantern burns, and he knows whose the bodies are. */
   lit: boolean;
   names: boolean;
@@ -44,10 +46,25 @@ export interface CompanionRunState {
   /** Refuge where Leal was last paid. */
   tolledAt: string | null;
   said: string[];
+  /** The minute of Anhel (`anhelStand.ts`). Never saved: a loaded run starts it again. */
+  stand?: AnhelStand | null;
+  standIn?: number;
+}
+
+export interface AnhelStand extends Vec2 {
+  readonly sectorId: string;
+  phase: 'walk' | 'names' | 'farewell';
+  clock: number;
+  /** Names already said. */
+  index: number;
+  groupIn: number;
+  raised: number;
+  /** Nobody is hearing the name he is at. */
+  isCut: boolean;
 }
 
 /** What a guest needs to draw one. */
-export type NetCompanion = Pick<CompanionEntity, 'id' | 'x' | 'y' | 'facing' | 'lit' | 'names' | 'up'> & {
+export type NetCompanion = Pick<CompanionEntity, 'id' | 'x' | 'y' | 'facing' | 'lit' | 'names' | 'up' | 'stands'> & {
   readonly wound: NetSquadAllyWound;
   readonly shot?: Vec2;
 };
@@ -67,7 +84,7 @@ export function createCompanion(id: CompanionId, at: Readonly<Vec2>, bandaged = 
   return {
     id, faction: 'pacto', x: at.x, y: at.y, prevX: at.x, prevY: at.y, vx: 0, vy: 0, radius: COMPANIONS[id].radius, facing: 0,
     wound: createSquadAllyWound(bandaged), post: null, postAguante: 0, blindSec: 0, up: false, shotTimer: 0.8, shots: 0, streak: 0,
-    tracer: null, lit: id === 'anhel', names: false,
+    tracer: null, stands: false, lit: id === 'anhel', names: false,
   };
 }
 

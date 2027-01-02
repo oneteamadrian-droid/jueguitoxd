@@ -231,7 +231,8 @@ export function collectDynamicLightsPooled(
 
   // The lantern of Anhel walks with him.
   for (const c of getCompanions(world)) {
-    if (c.lit) writePooledLight(pool, c.x, c.y - 10, ANHEL_RULES.lanternPx + Math.sin(pulseClock * 7) * 5, ACT1_LAMP_AMBER_HEX, 0.24, 55, 'station');
+    // Held up in the middle of the crater it is the only thing that is seen.
+    if (c.lit) writePooledLight(pool, c.x, c.y - 10, ANHEL_RULES.lanternPx * (c.stands ? 1.45 : 1) + Math.sin(pulseClock * 7) * 5, ACT1_LAMP_AMBER_HEX, c.stands ? 0.62 : 0.24, c.stands ? 75 : 55, 'station');
   }
 
   // 7. Ambient landmarks, stations, tactical props & corner braziers (Priority 20-35)
