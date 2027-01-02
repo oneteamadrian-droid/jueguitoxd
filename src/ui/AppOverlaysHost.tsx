@@ -9,7 +9,7 @@ import { Act1LetterOverlay } from './Act1LetterOverlay';
 import { BossIntroOverlay } from './BossIntroOverlay';
 import { BuildInspectorDrawer, type InspectorMainTab } from './BuildInspectorDrawer';
 import { CodexModal } from './CodexModal';
-import { CoopEndModal, CoopMenu, PartnerChip, SquadHud, Toast } from './CoopOverlays';
+import { CoopEndModal, CoopMenu, SquadHud, Toast } from './CoopOverlays';
 import { GameHud } from './GameHud';
 import { isHudInCombat } from './hud/CleanHud';
 import { useHudMode, useScreenText } from './hud/useScreenClarity';
@@ -213,7 +213,6 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
       {hud && (hud.phase === 'playing' || hud.phase === 'upgrade' || isHub) && !cleanFight && (
         <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
       )}
-      {hud?.phase === 'playing' && <PartnerChip hud={hud} />}
 
       {hud?.phase === 'playing' && hud.act1Letter && (
         <Act1LetterOverlay letter={hud.act1Letter} mobileLayout={mobileLayout} />

@@ -252,7 +252,8 @@ export function decorateRoomWithRouteAndSecrets(world: World, targetNode?: ActRo
 export function setCharacterAppearance(world: World, next: CharacterAppearance): void {
   world.appearance = sanitizeAppearance(next);
   // Weapon parts count from the moment they are fitted. In co-op the seat keeps what the lobby agreed.
-  if (world.netRole === 'solo') world.player.appearance = world.appearance;
+  // It is player 1 who changes, whoever is acting: the second one on this machine keeps their own.
+  if (world.netRole === 'solo') world.getLocalPlayer().appearance = world.appearance;
   saveCharacterAppearance(world.appearance);
 }
 

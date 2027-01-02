@@ -40,6 +40,9 @@ import {
 export const LIGHTMAP_SCALE = 0.33;
 export const HERO_AURA_RADIUS_PX = 155;
 export const HERO_CONE_RANGE_PX = 420;
+/** The aura of a teammate: a little smaller than the hero's own, and always there, because they have no cone. */
+export const COMPANION_AURA_RADIUS_PX = HERO_AURA_RADIUS_PX * 0.8;
+export const COMPANION_AURA_CUT = 0.94;
 
 const sharedOccluderPool = createShadowOccluderPool();
 
@@ -169,6 +172,15 @@ function cutStageOutOfDarkness(lctx: CanvasRenderingContext2D, cutout: HTMLCanva
   for (const c of frame.cast) if (c.seen > 0.05) drawCutoutDisc(lctx, cutout, c.x, c.y - 18, STAGE_CUT_R, STAGE_CUT * c.seen * dark);
 }
 
+/** Every teammate stays readable in the dark, and so does the one on the floor who needs a hand. Nothing when alone. */
+function cutTeammatesOutOfDarkness(lctx: CanvasRenderingContext2D, cutout: HTMLCanvasElement, world: World, alpha: number, radius: number): void {
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    if (p.slot === world.localSlot || (p.hp <= 0 && !p.downed)) continue;
+    drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, alpha), lerp(p.prevY, p.y, alpha), radius, COMPANION_AURA_CUT);
+  }
+}
+
 /**
  * Renders the reusable offscreen carved darkness mask.
  * Strictly invoked AFTER Y-sorted world geometry and strictly BEFORE telegraphs, projectiles, and reticle.
@@ -229,6 +241,7 @@ export function drawDramaticLightingPass(
     applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.85 * lamplit, heroX, heroY);
     lctx.globalCompositeOperation = 'destination-out';
     drawCutoutDisc(lctx, cutout, heroX, heroY, HERO_AURA_RADIUS_PX * 0.72, 0.96);
+    cutTeammatesOutOfDarkness(lctx, cutout, world, params.alpha, COMPANION_AURA_RADIUS_PX * 0.72);
     cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
     cutStageOutOfDarkness(lctx, cutout, world);
     lctx.restore();
@@ -271,12 +284,8 @@ export function drawDramaticLightingPass(
   }
 
   // Hero proximity self-aura & Hub beacons carved AFTER shadow wedges so hero space stays crisp
-  for (let i = 0; i < world.players.length; i++) {
-    const p = world.players[i];
-    if (p.hp <= 0 && !p.downed) continue;
-    const isLocal = p.slot === world.localSlot;
-    drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX * (0.62 + 0.38 * power) : 132, isLocal ? 0.98 : 0.88);
-  }
+  if (me.hp > 0 || me.downed) drawCutoutDisc(lctx, cutout, heroX, heroY, HERO_AURA_RADIUS_PX * (0.62 + 0.38 * power), 0.98);
+  cutTeammatesOutOfDarkness(lctx, cutout, world, params.alpha, COMPANION_AURA_RADIUS_PX);
   cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
   cutStageOutOfDarkness(lctx, cutout, world);
   if (isHub) {

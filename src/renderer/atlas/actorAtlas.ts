@@ -6,7 +6,7 @@
  * least recently used ones leave when the memory cap is reached. While a frame waits for its turn the caller paints
  * the body live, so nobody ever disappears.
  */
-import { facingAngle, resolveBakeScale, selectFacing, selectFrame, type ActorSide, type BakedBody } from './bakedBody';
+import { facingAngle, resolveBakeScale, resolvePairBakeScale, selectFacing, selectFrame, type ActorSide, type BakedBody } from './bakedBody';
 import { buildBodyChannels, buildSilhouette, findPaintedBox } from './bakeChannels';
 import { clearActorQueue, isSheetQueued, queueBakedActor } from './actorFrameQueue';
 import { SheetCache } from './sheetCache';
@@ -55,8 +55,8 @@ const standIns = new Map<string, { readonly key: string; readonly facing: number
 let work: CanvasRenderingContext2D | null = null;
 
 /** Starts a rendered frame: fixes the bake resolution, refills the bake budget and empties the actor queue. */
-export function beginActorFrame(pixelsPerWorldPx: number): void {
-  bakeScale = resolveBakeScale(pixelsPerWorldPx);
+export function beginActorFrame(pixelsPerWorldPx: number, sharedCamera = false): void {
+  bakeScale = sharedCamera ? resolvePairBakeScale(pixelsPerWorldPx, bakeScale) : resolveBakeScale(pixelsPerWorldPx);
   bakeMsLeft = BAKE_BUDGET_MS;
   clearActorQueue();
 }

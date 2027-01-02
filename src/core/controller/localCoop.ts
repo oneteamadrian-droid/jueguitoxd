@@ -84,12 +84,21 @@ export function letGo(ctrl: GameController, state: ControllerState): void {
 
 // ---------------------------------------------------------------- coming in and leaving
 
-/** Somebody else from the squad: neither the same plate nor the same light in the visor. */
+/** Somebody else from the squad: neither the same plate nor the same light in the visor and, if there is one, nor the same head. */
 function partnerLook(own: CharacterAppearance): CharacterAppearance {
-  const other = CHARACTER_PRESETS.find(
-    ({ appearance: a }) => a.visorColor !== own.visorColor && a.armorColor !== own.armorColor && a.helmet !== own.helmet,
-  );
-  return (other ?? CHARACTER_PRESETS[1]).appearance;
+  const others = CHARACTER_PRESETS.filter(({ appearance: a }) => a.visorColor !== own.visorColor && a.armorColor !== own.armorColor);
+  return (others.find(({ appearance: a }) => a.helmet !== own.helmet) ?? others[0]).appearance;
+}
+
+/** Player 1 has changed clothes. If now both have the same light in the visor, the second one takes another outfit. */
+export function keepPartnerDistinct(world: World): void {
+  if (!isLocalCoop(world)) return;
+  const seat = world.squadRoster.find((s) => s.slot === PARTNER_SLOT);
+  if (!seat || seat.appearance.visorColor !== world.appearance.visorColor) return;
+  const appearance = partnerLook(world.appearance);
+  world.squadRoster = world.squadRoster.map((s) => (s === seat ? { ...s, appearance } : s));
+  const partner = world.getPlayerBySlot(PARTNER_SLOT);
+  if (partner) partner.appearance = appearance;
 }
 
 /** Title and Amarra only: nobody drops into the middle of a fight. */
@@ -145,18 +154,29 @@ export function pollPartnerPad(ctrl: GameController, state: ControllerState): vo
   if (inScene) input.clearTaps();
 }
 
+/** With a pad missing, whoever lost it picks up another: the first free one with a button down takes its place. */
+function takeSparePad(ctrl: GameController, state: ControllerState, lost: 'J1' | 'J2', pads: ReturnType<typeof readBrowserPads>): boolean {
+  const { slot0PadIndex: p1, slot1PadIndex: p2 } = state;
+  const spare = pads.findIndex((pad, i) => i !== p1 && i !== p2 && pad?.connected && pad.buttons.some((b) => b.pressed));
+  if (spare < 0 || p2 === null) return false;
+  return bindLocalPads(ctrl, state, lost === 'J2' ? { p1, p2: spare } : { p1: spare, p2 });
+}
+
 /** A pad that goes quiet stops the game for both. When it comes back the notice goes, and the pause stays. */
 export function watchLocalPads(ctrl: GameController, state: ControllerState): void {
   const { fsm, world } = ctrl;
   const live = fsm.is('playing') || fsm.is('hub');
   if (!isLocalCoop(world) || (!live && !fsm.is('paused')) || !isPageActive()) return;
-  const isGone = (index: number | null): boolean => index !== null && !isPadThere(index);
-  const lost = isGone(state.slot1PadIndex) ? 'J2' : isGone(state.slot0PadIndex) ? 'J1' : null;
-  if (lost === state.padLost) return;
+  const pads = readBrowserPads();
+  const isGone = (index: number | null): boolean => index !== null && !pads[index]?.connected;
+  let lost: 'J1' | 'J2' | null = isGone(state.slot1PadIndex) ? 'J2' : isGone(state.slot0PadIndex) ? 'J1' : null;
+  if (lost && takeSparePad(ctrl, state, lost, pads)) lost = null;
+  const changed = lost !== state.padLost;
   state.padLost = lost;
-  if (lost) letGo(ctrl, state);
+  if (lost && changed) letGo(ctrl, state);
+  // Also when nothing changed: from the pause one can go back to Amarra or start again with the pad still missing.
   if (lost && live) ctrl.pause();
-  else emitHudNow(ctrl, state);
+  else if (changed) emitHudNow(ctrl, state);
 }
 
 /** Without their pad player 1 goes on with the keyboard. Nobody can go on for the second one. */

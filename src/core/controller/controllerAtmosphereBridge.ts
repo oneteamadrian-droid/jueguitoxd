@@ -4,7 +4,7 @@
  * adaptive soundtrack syncing, and per-weapon memory recording into one cohesive bridge module.
  */
 import type { GameController } from '../GameController';
-import type { WeaponId } from '../types';
+import type { PlayerEntity, WeaponId } from '../types';
 import type { World } from '../World';
 import type { RunSaveStorageLike } from '../save/runSaveTypes';
 import { FEEL } from '../../data/feel';
@@ -39,7 +39,7 @@ import {
 } from '../../systems/weaponMemorySystem';
 import { radioOnBossEntry } from './controllerRadioComms';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
-import { isOnlineCoop } from '../../systems/localCoop';
+import { isLocalCoop, isOnlineCoop, PARTNER_SLOT } from '../../systems/localCoop';
 
 // ===============================================================================================
 // Soundtrack, hit-stop, camera trauma & atmosphere pulses
@@ -142,12 +142,33 @@ export function kickCamera(ctrl: GameController, dx: number, dy: number, force: 
   ctrl.camera.kick(dx, dy, force * factor);
 }
 
-/** Fires tactile gamepad rumble or mobile vibration scaled by camera/haptics Options slider. */
-export function triggerCombatHaptic(ctrl: GameController, preset: HapticEventPresetId): void {
-  triggerTactileHaptic(preset, {
-    intensityScale: ctrl.world.shakeScale,
-    enabled: ctrl.world.localHaptics,
-  });
+/**
+ * Fires tactile gamepad rumble or mobile vibration scaled by camera/haptics Options slider. Two on one machine each
+ * feel their own: `slot` is whose it is, and without it both do. Whoever has the keyboard feels nothing.
+ */
+export function triggerCombatHaptic(ctrl: GameController, state: ControllerState, preset: HapticEventPresetId, slot?: number): void {
+  const { world } = ctrl;
+  const opts = { intensityScale: world.shakeScale, enabled: world.localHaptics };
+  if (!isLocalCoop(world)) {
+    triggerTactileHaptic(preset, opts);
+    return;
+  }
+  const pads = [[world.localSlot, state.slot0PadIndex], [PARTNER_SLOT, state.slot1PadIndex]] as const;
+  for (const [owner, padIndex] of pads) {
+    if (padIndex !== null && (slot === undefined || slot === owner)) triggerTactileHaptic(preset, { ...opts, padIndex });
+  }
+}
+
+/** A dash or a wound of `slot`, in the hands of whoever it is: their pad, or the phone when nobody holds one. */
+export function triggerBodyHaptic(ctrl: GameController, state: ControllerState, preset: 'dash' | 'hurt', slot: number): void {
+  const { world } = ctrl;
+  if (isLocalCoop(world)) {
+    triggerCombatHaptic(ctrl, state, preset, slot);
+    return;
+  }
+  const padIndex = world.netRole === 'solo' && state.gamepad.isDriving ? state.gamepad.connectedIndex : null;
+  if (padIndex === null) haptic(ctrl, preset === 'hurt' ? 35 : 8);
+  else triggerTactileHaptic(preset, { intensityScale: world.shakeScale, enabled: world.localHaptics, padIndex });
 }
 
 /** Short vibration on phones that support it (damage, dash, big kills). Never throws. */
@@ -166,29 +187,32 @@ export function haptic(ctrl: GameController, ms: number): void {
   }
 }
 
-export function triggerParryAtmospherePulse(ctrl: GameController, angle: number): void {
+/** `by` is the one who parried, at the place where they did. */
+export function triggerParryAtmospherePulse(ctrl: GameController, state: ControllerState, angle: number, by: PlayerEntity): void {
   const bossParryMs = ctrl.world.runtime.arenaBoss?.lastParryHitstopMs ?? 0;
   if (bossParryMs > 0 && ctrl.world.runtime.arenaBoss) ctrl.world.runtime.arenaBoss.lastParryHitstopMs = 0;
   hitstop(ctrl, bossParryMs > 0 ? bossParryMs / 1000 : FEEL.hitstop.perfectParry);
   triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.perfectParry * 0.45 });
-  triggerCombatHaptic(ctrl, 'parry_or_t3_interrupt');
-  ctrl.renderer.notifyParryPulse?.(0.24);
+  triggerCombatHaptic(ctrl, state, 'parry_or_t3_interrupt', by.slot);
+  // The pulse of the renderer is drawn on player 1: the other one gets the same wave where they stand.
+  if (by.slot === ctrl.world.localSlot) ctrl.renderer.notifyParryPulse?.(0.24);
+  else emitAlignedWorldShockwave(ctrl, by.x, by.y, 0.95);
   trauma(ctrl, FEEL.shake.trauma.meleeParry);
   kickCamera(ctrl, -Math.cos(angle), -Math.sin(angle), FEEL.shake.kickForce.parry);
 }
 
-export function triggerT3InterruptAtmospherePulse(ctrl: GameController, enemyId: number, x: number, y: number): void {
+export function triggerT3InterruptAtmospherePulse(ctrl: GameController, state: ControllerState, enemyId: number, x: number, y: number, slot?: number): void {
   hitstop(ctrl, FEEL.hitstop.t3Interrupt, enemyId);
   triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.t3Interrupt * 0.45 });
-  triggerCombatHaptic(ctrl, 'parry_or_t3_interrupt');
+  triggerCombatHaptic(ctrl, state, 'parry_or_t3_interrupt', slot);
   trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   const me = ctrl.world.getLocalPlayer();
   kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.t3Interrupt);
 }
 
-export function triggerBossKillAtmospherePulse(ctrl: GameController): void {
+export function triggerBossKillAtmospherePulse(ctrl: GameController, state: ControllerState): void {
   triggerClimaxMicroPunch(ctrl.world, { hitstopDelaySec: FEEL.hitstop.killBoss * 0.4 });
-  triggerCombatHaptic(ctrl, 'boss_phase_or_defeat');
+  triggerCombatHaptic(ctrl, state, 'boss_phase_or_defeat');
   slowMo(ctrl, FEEL.slowMo.bossKillScale, FEEL.slowMo.bossKillDurationSec);
   syncSoundtrack(ctrl);
 }

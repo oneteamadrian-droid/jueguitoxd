@@ -255,7 +255,7 @@ export function damageEnemy(
       world.spawnFloatingText(enemy.x, enemy.y - enemy.radius - 16, '¡ESCUDO ROTO!', '#38bdf8', 'damage', 1.12);
       world.spawnShockwave(enemy.x, enemy.y, enemy.radius + 38, '#38bdf8', 0.25);
       world.spawnParticles(enemy.x, enemy.y, '#7dd3fc', FEEL.particles.shieldBreakBurst, 260, [2.2, 4.6]);
-      world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y });
+      world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y, slot: world.player.slot });
     }
   }
 

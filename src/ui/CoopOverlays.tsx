@@ -156,8 +156,11 @@ export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> =
   );
 };
 
-/** The second player on this screen: what they have left, in one line that stays even in a clean fight. */
-export const PartnerChip: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
+/**
+ * The second player on this screen: what they have left, in one line that stays even in a clean fight.
+ * It hangs from the corner by itself; `docked`, it takes its turn in the column of the full HUD, under the map.
+ */
+export const PartnerChip: React.FC<{ hud: HudSnapshot; docked?: boolean }> = ({ hud, docked = false }) => {
   const partner = hud.multiplayerMode === 'local' ? hud.squad.find((m) => !m.isLocal) : undefined;
   if (!partner) return null;
   const low = partner.downed || partner.hp / Math.max(1, partner.maxHp) <= 0.25;
@@ -165,12 +168,16 @@ export const PartnerChip: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
     <div
       data-testid="partner-chip"
       aria-label={`Estado de ${partner.name}`}
-      className="pointer-events-none fixed right-3 top-[68px] z-10 flex items-center gap-2 px-2 py-1 bg-[#0e0f11]/75 border border-[#2f2d29] text-[13px] font-mono-tabular text-[#ece3cf] select-none"
+      className={`pointer-events-none ${docked ? '' : 'fixed z-10'} flex items-center gap-2 px-2 py-1 bg-[#0e0f11]/85 border border-[#2f2d29] text-[13px] font-mono-tabular text-[#ece3cf] select-none`}
+      style={docked ? undefined : { top: 'calc(var(--safe-top) + 68px)', right: 'calc(var(--safe-right) + 12px)' }}
     >
       <span className="inline-block w-2 h-2 shrink-0" style={{ backgroundColor: partner.accentColor }} />
       <span>{partner.name}</span>
       <span className={low ? 'text-[#d9776c]' : ''}>{partner.downed ? 'Caído' : `${partner.hp}/${partner.maxHp}`}</span>
       {!partner.downed && partner.ammo && <span className="text-[#c9973e]">{partner.ammo.rounds} · {partner.ammo.reserve}</span>}
+      {!partner.downed && Boolean(partner.medkits) && (
+        <span className="text-[#34d399]" aria-label={`Botiquines: ${partner.medkits}`}>+{partner.medkits}</span>
+      )}
     </div>
   );
 };

@@ -174,7 +174,7 @@ export function tryParryEnemyStrike(
     enemy.vx *= -0.35;
     enemy.vy *= -0.35;
     releaseAttackToken(world, enemy);
-    world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y });
+    world.bus.emit('shieldBroken', { enemyId: enemy.id, x: enemy.x, y: enemy.y, slot: player.slot });
     grantMeleeParrySuccessRewards(world, player, impactX, impactY, false, enemy.shieldDropped ? '¡PARADO + FRACTURA!' : '¡ESCUDO QUEBRADO + FRACTURA!');
     return true;
   }

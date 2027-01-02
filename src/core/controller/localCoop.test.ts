@@ -345,3 +345,109 @@ test('they come in from the title or Amarra, never into a fight, and the title i
   assert.equal(ctrl.startLocalCoop(PADS), false);
   ctrl.destroy();
 });
+
+test('with the pad still missing nothing runs again, and another free pad can take its place', () => {
+  const { machine, ctrl, state } = startLocal(PADS);
+  live.pads = [pad(), null];
+  steps(machine, 1);
+  ctrl.startNewRun('LOCAL2P', false);
+  steps(machine, 1);
+  assert.deepEqual([ctrl.fsm.phase, ctrl.getSnapshot().padLost], ['paused', 'J2'], 'a new outing stops too');
+  live.pads = [pad(), null, pad()];
+  steps(machine, 1);
+  assert.equal(state.padLost, 'J2', 'plugged in is not picked up');
+  live.pads = [pad(), null, pad([PAD.A])];
+  steps(machine, 1);
+  assert.deepEqual([state.padLost, ctrl.getPadPairing(), ctrl.fsm.phase], [null, { p1: 0, p2: 2 }, 'paused']);
+  live.pads = [pad([PAD.A]), null, null];
+  steps(machine, 1);
+  assert.deepEqual([state.padLost, state.slot1PadIndex], ['J2', 2], 'nobody takes the pad of the other one');
+  ctrl.returnToTitle();
+  assert.deepEqual([state.padLost, state.localInputs.size, ctrl.getSnapshot().padLost ?? null], [null, 0, null]);
+  ctrl.destroy();
+});
+
+test('the second player keeps their own look through rooms, outings and the wardrobe', () => {
+  const { ctrl, world, p2 } = startLocal(PADS, 'hub');
+  const look = p2.appearance;
+  const ownVisor = world.appearance.visorColor;
+  const dress = (visorColor: string): void => ctrl.setCharacterAppearance({ ...world.appearance, visorColor });
+  // Whoever is acting, it is player 1 who stands at the wardrobe.
+  const other = ['#c084fc', '#fb7185', '#f8fafc'].find((hex) => hex !== look.visorColor && hex !== ownVisor)!;
+  world.withPlayer(p2, () => dress(other));
+  assert.equal(p2.appearance, look);
+  assert.equal(world.getLocalPlayer().appearance.visorColor, other);
+  ctrl.startNewRun('LOCAL2P', false);
+  const partner = (): string => world.getPlayerBySlot(1)!.appearance.visorColor;
+  assert.equal(partner(), look.visorColor);
+  world.loadNextCombatRoom();
+  assert.equal(partner(), look.visorColor);
+  assert.equal(world.getLocalPlayer().appearance.visorColor, other);
+
+  dress(look.visorColor);
+  assert.notEqual(partner(), look.visorColor, 'two with the same light cannot be told apart');
+  assert.equal(world.squadRoster[1].appearance.visorColor, partner(), 'and it lasts');
+  dress(ownVisor);
+  ctrl.destroy();
+});
+
+/** Every pad that shakes, by its index. */
+function shakers(count: number): { pads: PadLike[]; take: () => number[] } {
+  let felt: number[] = [];
+  const pads = Array.from({ length: count }, (_, i) => ({ ...pad(), vibrationActuator: { playEffect: () => { felt.push(i); } } }));
+  return { pads, take: () => { const was = felt; felt = []; return was; } };
+}
+
+test('each one feels what happens to them in their own hands, and the keyboard feels nothing', () => {
+  for (const [pairing, one, two] of [[KEYS, [], [0]], [PADS, [0], [1]]] as const) {
+    const { ctrl, world, p1, p2 } = startLocal(pairing);
+    const { pads, take } = shakers(2);
+    live.pads = pads;
+    world.shakeScale = 1;
+    world.localHaptics = true;
+    const at = { x: 0, y: 0 };
+    const hit = { ...at, enemyId: 9, damage: 1, isReflexCrit: true };
+    for (const [p, mine] of [[p1, one], [p2, two]] as const) {
+      const acts: Array<[string, () => void]> = [
+        ['dash', () => world.bus.emit('playerDashed', { ...at, dirX: 1, dirY: 0 })],
+        ['parry', () => world.bus.emit('meleeSwung', { ...at, angle: 0, hits: 0, deflected: 1 })],
+        ['crit', () => world.bus.emit('enemyHit', hit)],
+      ];
+      for (const [name, act] of acts) {
+        world.withPlayer(p, act);
+        assert.deepEqual(take(), mine, `${name} of ${p.name}`);
+      }
+      // These name whose it is: the enemy acts while they happen.
+      world.bus.emit('playerDamaged', { amount: 1, remainingHp: 3, slot: p.slot });
+      world.bus.emit('shieldBroken', { ...at, enemyId: 9, slot: p.slot });
+      world.bus.emit('enemyChannelInterrupted', { ...at, enemyId: 9, stunnedAllies: 0, manaRefund: 0, slot: p.slot });
+      assert.deepEqual(take(), [...mine, ...mine, ...mine], `hurt, shield and interrupt of ${p.name}`);
+    }
+    world.bus.emit('bossPhaseChanged', { ...at, phase: 2 });
+    assert.deepEqual(take(), [...one, ...two], 'the boss is for everybody');
+
+    ctrl.continueSolo();
+    world.bus.emit('enemyHit', hit);
+    assert.deepEqual(take(), [0], 'alone, the first pad, as always');
+    world.bus.emit('playerDamaged', { amount: 1, remainingHp: 3, slot: 0 });
+    assert.deepEqual(take(), [], 'alone with the keyboard the pad on the table stays still');
+    ctrl.destroy();
+  }
+});
+
+test('the blow of the second player weighs what their weapon weighs, and stops the picture for both', () => {
+  const { ctrl, world, p1, p2 } = startLocal(PADS);
+  const stops: number[] = [];
+  ctrl.loop.triggerHitstop = (sec: number) => { stops.push(sec); return true; };
+  p1.activeWeapon = 'flick';
+  p2.activeWeapon = 'furnace_hammer';
+  const swing = { x: 0, y: 0, angle: 0, hits: 1, deflected: 0 };
+  p1.meleeComboStep = p2.meleeComboStep = 0;
+  world.withPlayer(p1, () => world.bus.emit('meleeSwung', swing));
+  assert.deepEqual(stops, []);
+  world.withPlayer(p2, () => world.bus.emit('meleeSwung', swing));
+  assert.deepEqual(stops, [FEEL.hitstop.meleeFinisher]);
+  world.bus.emit('playerDamaged', { amount: 1, remainingHp: 3, slot: p2.slot });
+  assert.equal(stops.at(-1), FEEL.hitstop.playerHurt);
+  ctrl.destroy();
+});
