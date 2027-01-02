@@ -1,5 +1,5 @@
 /**
- * The two minutes of Act 4 in which somebody who walks with you can be lost (`docs/design/ENTREGA_ECOS.md`): Nadir on the
+ * The two minutes of Act 4 in which somebody who walks with you can be lost (`docs/archive/ENTREGA_ECOS.md`): Nadir on the
  * tower of the Deposito and Anhel in the place of the sergeant. Words and numbers; the rules run in
  * `systems/towerBreak.ts` and `systems/anhelStand.ts`. Nobody is lost anywhere else.
  */

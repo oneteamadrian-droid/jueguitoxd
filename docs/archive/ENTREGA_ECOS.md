@@ -1,6 +1,6 @@
 # Si caen, vuelven
 
-Contrato escrito antes de programar. Nadir y Anhel se pueden perder en el Acto 4 y, si los pierdes, otro día te los encuentras. Hoy no pasa ninguna de las dos cosas: en el juego solo pueden quedar heridos, así que sus ecos serían otro esqueleto.
+Contrato escrito antes de programar; al final está [lo que cambió al hacerlo](#lo-que-cambió-al-hacerlo) y lo medido. Nadir y Anhel se pueden perder en el Acto 4 y, si los pierdes, otro día te los encuentras. Antes no pasaba ninguna de las dos cosas: en el juego solo podían quedar heridos, así que sus ecos habrían sido otro esqueleto.
 
 Va en dos partes: primero **los dos puntos de quiebre** y todo lo que cambia cuando alguien falta; después **los ecos**.
 
@@ -12,7 +12,7 @@ Va en dos partes: primero **los dos puntos de quiebre** y todo lo que cambia cua
 - «Ese tiro era suyo»: el primero pasa de largo. Entonces buscas la torre con los ojos.
 - «Ha dicho mi nombre»: la lista termina en ti.
 
-## Lo que hoy no existe
+## Lo que no existía
 
 - Ninguna forma de perder a Nadir ni a Anhel. HISTORIA lo tiene escrito en su tabla: la torre y los nueve.
 - El Eco caído solo conoce a Ilsa y a Teo. **Y solo sale en las salas antiguas:** los cinco actos se juegan en mapas conectados, y allí nadie lo llama. Hoy quien pierde a Ilsa no vuelve a verla en la campaña.
@@ -71,7 +71,7 @@ Una partida que ya decidió sobre los nueve lo encuentra la próxima vez que pas
 
 Uno por salida como mucho, y nunca en la salida en que cayeron. Entre varios elige la semilla. Quien ya descansa no vuelve.
 
-**Dónde.** En los mapas de los Actos 2 a 5, en una de las tres primeras salas donde hay una pelea normal. En el Acto 5, el Salón de Juramentos. Nadir, en el Acto 4, está siempre en el Depósito, en lo que queda de su torre, con toda la batalla alrededor. Lo mismo vale desde ahora para Ilsa y Teo: sus números y su forma de pelear no cambian.
+**Dónde.** En los mapas de los Actos 2 a 5, en una de las tres primeras salas donde hay una pelea normal. En el Acto 5, el Salón de Juramentos. Nadir, en el Acto 4, está siempre en el Depósito, en lo que queda de su torre, y sale en el último asalto: el mismo en que cayó. Lo mismo vale desde ahora para Ilsa y Teo: sus números y su forma de pelear no cambian.
 
 | | Cómo la reconoces | Qué la para |
 | --- | --- | --- |
@@ -101,3 +101,26 @@ Recuerdos verdaderos, de CHARACTERS: «Esta vez no bajaste de la torre.» y «El
 ## Cómo se comprueba
 
 Cada fila de las tablas, en su sala y jugada con el reloj de verdad. Que cada regla se alcanza. Partida guardada a medias y partida anterior. Después de perder a alguien, recorrer los Actos 2 a 5 y que no aparezca en ninguna parte. Dos partidas con el servidor en medio. Los cuatro ecos contra las mismas manos, la misma arma y la misma sala. Capturas miradas, también con movimiento reducido.
+
+## Lo que cambió al hacerlo
+
+- **Nadir sale en el último asalto del Depósito.** Presente desde el primero, la batalla la deshacía en quince segundos y nadie la habría visto disparar.
+- **Ilsa y Teo perdían su eco en la campaña.** La sala que se monta y se descarta antes de abrir el mapa se lo llevaba, con su frase de radio. Ya no: solo cuenta la sala del mapa. Cómo pelean no cambia.
+- **Si caes tú en esa sala,** el eco te espera en la misma cuando vuelves a entrar.
+- **El Descenso no tiene ecos.** Sus pisos no son salas de la campaña.
+- **El nombre de la placa** lo lleva también quien entra a un cooperativo. En la lista de Anhel sale el de a quien persigue esa luz.
+- **Cada nombre alumbra el suelo** donde cae: sin esa luz, en las salas oscuras solo se veía el anillo.
+
+## Medido
+
+Las mismas manos, la misma arma y la misma sala. Golpes recibidos de media y segundos que dura la sala.
+
+| Sala | Sin eco | Ilsa | Teo | Anhel | Nadir |
+| --- | --- | --- | --- | --- | --- |
+| Acto 2, plaza (8 partidas) | 0,9 · 19 s | 1,6 · 16 s | 1,4 · 21 s | 2,0 · 39 s | 3,1 · 44 s |
+| Acto 3, nave (5) | 1,4 · 26 s | 2,6 · 30 s | 2,6 · 16 s | 0,8 · 19 s | 1,2 · 34 s |
+| Acto 5, Salón de Juramentos (5) | 8,8 · 41 s | 10,4 · 46 s | 13,8 · 46 s | 10,8 · 60 s | 10,6 · 60 s |
+
+El Depósito entero, con el eco de Nadir: unos 31 golpes, frente a 26 a 30 sin él. Se puede ganar siempre. Son pocas partidas por sala, así que sirven para comparar, no como medida exacta.
+
+Lo vigilan `breakingPoints.test.ts`, `companionEchoes.test.ts` y `coopBreaking.test.ts`. Sin probar a mano: sonido, mando, táctil, la gráfica del dueño y dos equipos reales.

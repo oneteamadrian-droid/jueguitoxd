@@ -1,6 +1,6 @@
 /**
  * What is left of Nadir and Anhel once they fall, and where whoever was lost comes back on the connected maps
- * (`docs/design/ENTREGA_ECOS.md`). Ilsa and Teo keep their numbers in `systems/fallenEchoSystem.ts`. Pure data.
+ * (`docs/archive/ENTREGA_ECOS.md`). Ilsa and Teo keep their numbers in `systems/fallenEchoSystem.ts`. Pure data.
  */
 import type { RoomClimaxKind } from './roomClimax';
 

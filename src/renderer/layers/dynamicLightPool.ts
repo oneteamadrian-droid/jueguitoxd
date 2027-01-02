@@ -234,6 +234,13 @@ export function collectDynamicLightsPooled(
     // Held up in the middle of the crater it is the only thing that is seen.
     if (c.lit) writePooledLight(pool, c.x, c.y - 10, ANHEL_RULES.lanternPx * (c.stands ? 1.45 : 1) + Math.sin(pulseClock * 7) * 5, ACT1_LAMP_AMBER_HEX, c.stands ? 0.62 : 0.24, c.stands ? 75 : 55, 'station');
   }
+  // And with what came back of him: each name he says is a piece of that light on the floor.
+  for (const e of world.enemies) {
+    if (e.fallenEchoAllyId === 'anhel' && !e.dying) writePooledLight(pool, e.x, e.y - 10, ANHEL_RULES.lanternPx * 0.8, ACT1_LAMP_AMBER_HEX, 0.2, 60, 'station');
+  }
+  for (const c of world.runtime.fallenEcho?.pendingCharges ?? []) {
+    if (c.name !== undefined) writePooledLight(pool, c.targetX, c.targetY, c.radius * 1.5, ACT1_LAMP_AMBER_HEX, 0.32 - 0.18 * Math.min(1, c.fuseRemaining / c.fuseTotal), 62, 'station');
+  }
 
   // 7. Ambient landmarks, stations, tactical props & corner braziers (Priority 20-35)
   if (room.exitGate.unlocked) {
