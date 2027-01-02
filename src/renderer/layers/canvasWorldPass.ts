@@ -296,7 +296,8 @@ export function renderGameplayWorldPass(
     stepFrameBudgetGuard(atmo.budgetGuard, realDt * 1000, realDt);
   }
 
-  if (!state.lowQualityLighting) drawBiomeVolumetricLightShafts(ctx, world, state.pulseClock);
+  // Amarra has its own sky (`amarraSky.ts`): no sunbeams through its rain and its nights.
+  if (!state.lowQualityLighting && !getCityHubState(world)) drawBiomeVolumetricLightShafts(ctx, world, state.pulseClock);
   drawSceneLighting(ctx, world, palette, state.pulseClock, {
     lowQuality: state.lowQualityLighting,
     pool: state.dynamicLightPool,
