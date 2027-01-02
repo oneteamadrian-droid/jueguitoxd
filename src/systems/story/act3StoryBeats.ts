@@ -119,6 +119,7 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
         return sectorCalm && (!nine || nine.completed || nine.phase === 'inactive');
       },
       collect: { label: 'Mara, que mira su reloj', run: (world) => void triggerMaraConfession(world) },
+      stage: 'mara_confession',
     },
     {
       id: 'mirror', sectorId: 'static_promenade', at: { fx: 0.25, fy: 0.3 },

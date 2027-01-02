@@ -19,7 +19,7 @@ import { isRainingOn } from './corrosiveRain';
 import { resolveEnemyTarget } from './enemyAI/enemyAITactics';
 import { getPlayerMedkitState } from './medkitSystem';
 import { settleSquadAllyBandage } from './squadAllyWounds';
-import { getStoryFigures, getStoryMarkers } from './story/storyBeatDriver';
+import { getStoryFigures, getStoryMarkers, getStoryPlaces } from './story/storyBeatDriver';
 import { DT, listen, makeRig, place, region, tick, tickRaw, useMarker, withFreshSaves, type Rig } from './story/storySceneRig.testkit';
 import { getMagazineSize } from './weapons/weaponMounts';
 import { findWalkableSectorPosition } from './worldRegionCollision';
@@ -82,18 +82,18 @@ test('whoever joined the story walks with you in the acts that are theirs, two a
   });
 });
 
-test('they join in the scene itself: the figure of the yard starts walking, and is not drawn twice', () => {
+test('they join in the scene itself: whoever waits in the yard starts walking, and is not drawn twice', () => {
   withFreshSaves(() => {
     const rig = outing('PATIO', 'act_2_crucible', 'ruined_courtyard', []);
     empty(rig);
     tick(rig, 0.1);
     const mark = getStoryMarkers(rig.world).find((m) => m.beatId === 'nadir')!;
-    assert.ok(getStoryFigures(rig.world).some((f) => f.id === 'nadir'));
+    assert.ok(getStoryPlaces(rig.world).some((p) => p.key === 'nadir_joins'));
     useMarker(rig, mark);
     tick(rig, 0.1);
     assert.deepEqual(ids(rig), ['nadir']);
     assert.ok(far(getCompanion(rig.world, 'nadir')!, mark) < 130, 'from where she was');
-    assert.ok(!getStoryFigures(rig.world).some((f) => f.id === 'nadir'));
+    assert.equal(getStoryPlaces(rig.world).length, 0);
   });
 });
 

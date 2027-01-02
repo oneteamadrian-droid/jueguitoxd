@@ -19,6 +19,7 @@ import { resolveSubtitlePlacement, SubtitleLine } from './hud/Subtitle';
 import { useHudMode, useScreenText } from './hud/useScreenClarity';
 import type { MobileLayoutState } from './mobile/viewportLayout';
 import { ScenePortrait } from './scene/ScenePortrait';
+import { StagedScene } from './scene/StagedScene';
 
 const HOLD_SKIP_MS = 550;
 const HOLD_TICK_MS = 32;
@@ -33,6 +34,7 @@ export interface SceneOverlayProps {
  * Renders active Scene Director beats identically across `hybrid` and `?renderer=canvas`:
  * - `fullscreen` / `cinematic`: dark concrete + sodium-amber painted-cast portrait stage, always skippable
  * - `framing` (Encuadre): subtle letterbox vignette + painted portrait card, partial control, one line at a time
+ * - staged in the room (`scene.staged`): only the words, over the game itself
  * - `radio_live` / `playable`: non-blocking live subtitle in the shared voice slot
  */
 export const SceneOverlay: React.FC<SceneOverlayProps> = ({
@@ -84,7 +86,9 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
 
   useEffect(() => () => onHoldsRadioChange?.(false), [onHoldsRadioChange]);
 
-  const currentLine = scene.currentLine;
+  const shown = scene.currentLine;
+  // Out of a staged scene, every voice comes through the radio.
+  const currentLine = shown?.speaker ? { ...shown, speaker: shown.speaker } : null;
   useEffect(() => {
     if (!currentLine) {
       setVoiceStartedLineId(null);
@@ -102,6 +106,21 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   useScreenText('scene', scene.active && (isFullscreenMode || isFramingMode || Boolean(currentLine) || scene.awaitingKnock));
 
   if (!scene.active) return null;
+
+  if (scene.staged) {
+    return (
+      <StagedScene
+        scene={scene}
+        isGuest={isGuest}
+        canSkip={canSkip}
+        isTouch={mobileLayout.isTouchMode}
+        skipHold={skipHoldProgress}
+        onHoldStart={startHoldSkip}
+        onHoldEnd={cancelHoldSkip}
+        onKnock={() => controller.knockRadio()}
+      />
+    );
+  }
 
   const palette = getPalette('tech');
 
@@ -247,7 +266,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
     );
   }
 
-  const line = scene.currentLine;
+  const line = currentLine;
   const stealthEcho = Boolean(line?.stealthEcho);
   const speaker = line ? RADIO_SPEAKERS[line.speaker] : RADIO_SPEAKERS.kael;
   const accentColor = stealthEcho ? UI_ROLE_HEX : speaker.accentColor;

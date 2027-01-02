@@ -305,7 +305,7 @@ test('3) Co-op client NEVER writes NarrativeMemory / StoryFactId and CANNOT comm
       mode: 'framing',
       stageMode: 'framing',
       skippable: true,
-      blocksGameplay: false,
+      blocksGameplay: false, staged: false,
       holdsRadio: true,
       lightLevel: 0,
       currentLine: { id: 'l1', speaker: 'kael', text: GATE_SCENE_TEXTS.kaelOrderBeat1, stealthEcho: false },

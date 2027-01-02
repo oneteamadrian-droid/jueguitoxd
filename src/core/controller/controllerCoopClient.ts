@@ -38,6 +38,7 @@ import { receiveRadioFx, stepRadioDialInput } from './controllerRadioComms';
 import { enterCityHubInWorld, noteNearStation } from '../hub/cityHubSimulation';
 import { getCityHubState } from '../hub/cityHubState';
 import { closeHostCampaign, openHostCampaign, showAmarraOf } from '../net/hostCampaign';
+import { isStageFreezing } from '../narrative/sceneDirector';
 import { receiveFeedback } from './actorFeedback';
 import { receiveEarnings } from './controllerRpgActions';
 import type { StageGraph } from '../expedition/stageGraphGenerator';
@@ -450,6 +451,12 @@ function evaluateLocalShotFxGate(
   return { allowed: true, interval, recoverySlowSec };
 }
 
+/** What a guest sends while nobody moves. */
+const STILL: Partial<PlayerInputCommand> = {
+  moveX: 0, moveY: 0, hasExplicitAim: false, hasAimWorld: false, primaryHeld: false, primaryJustPressed: false, secondaryHeld: false, dashPressed: false,
+  meleePressed: false, abilityPressed: false, classSkillPressed: false, reloadPressed: false, interactHeld: false, medkitHeld: false,
+};
+
 /**
  * Captures the guest's local 60 Hz input command (including real world cursor coordinates),
  * runs client-side locomotion prediction, plays gated local dash/shot feedback, and transmits the command.
@@ -469,7 +476,7 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     hasAim = true;
     hasAimWorld = true;
   }
-  if (hasAim && me.hp > 0) me.aimAngle = aim;
+  if (hasAim && me.hp > 0 && !isStageFreezing(w)) me.aimAngle = aim;
 
   const cmd: PlayerInputCommand = {
     moveX: snap.moveX,
@@ -491,6 +498,8 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     medkitHeld: snap.medkitHeld,
     interactPressed: false,
   };
+  // Nobody moves during a cinematic, and a guest that guessed its own steps would.
+  if (isStageFreezing(w)) Object.assign(cmd, STILL);
   if (state.pendingWeaponSwitch !== null) {
     cmd.weaponSwitchSlot = state.pendingWeaponSwitch;
     state.pendingWeaponSwitch = null;

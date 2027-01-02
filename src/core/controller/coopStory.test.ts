@@ -10,11 +10,14 @@ import { INTERLUDE_SCRIPTS } from '../../systems/story/interludeBeats';
 import { ROOM_BEATS } from '../../systems/story/roomBeats';
 import { answererOf, getStoryMarkers } from '../../systems/story/storyBeatDriver';
 import type { StoryMarker } from '../../systems/story/storyBeatTypes';
+import { getStageNow } from '../narrative/sceneDirector';
+import { getStageFrame } from '../narrative/stagedScenes';
 import { isStoryTalking, queueStoryLines } from '../../systems/story/storyLinePlayer';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { TwoMachines } from '../coopRig/twoMachines.testkit';
 import { recordStoryFact, type StoryFactId } from '../narrative/storyFacts';
 import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest } from '../save/worldSaveStore';
+import { skipCurrentScene } from './controllerScenes';
 import type { ControllerState } from './controllerState';
 import { enterWorldRegionInController } from './controllerWorldRegion';
 
@@ -42,6 +45,8 @@ const settle = (rig: TwoMachines): void => {
   };
   for (let i = 0; i < 300; i++) {
     quiet();
+    // Nor for a scene to end: it is skipped, and its questions are left without an answer.
+    if (getStageNow(world)) skipCurrentScene(rig.host.ctrl);
     rig.step();
     if (i > 8 && !isStoryTalking(world) && world.encounter.bossTauntTimer <= 0) return;
     // Nobody waits for the subtitles here.
@@ -62,8 +67,30 @@ const use = (rig: TwoMachines, who: 'host' | 'guest', m: StoryMarker): void => {
   else for (let i = 0; i < 2; i++) rig.tap(who, 'KeyE', 6);
 };
 
+/** A scene that has started is the same one on both machines, with the same people in the same place. */
+const sameScene = (rig: TwoMachines, at: string): string | null => {
+  const key = getStageNow(rig.host.ctrl.world)?.key;
+  if (!key) return null;
+  rig.steps(8);
+  const frame = getStageFrame(rig.host.ctrl.world)!;
+  const far = rig.guest((g) => {
+    const f = tools.getStageFrame(g.ctrl.world);
+    return f && { key: f.key, cast: f.cast.map((c) => ({ id: c.id, x: c.x, y: c.y })) };
+  }, null);
+  assert.equal(far?.key, key, `${at}: the guest sees the scene`);
+  for (const c of frame.cast) {
+    const other: { x: number; y: number } | undefined = far!.cast.find((q: { id: string }) => q.id === c.id);
+    assert.ok(other && Math.hypot(other.x - c.x, other.y - c.y) < 40, `${at}: ${c.id} where the host has them`);
+  }
+  return key;
+};
+
 /** Goes through every room of the map that is being played, with the guest first at every mark. */
-function walkScenes(rig: TwoMachines, played: Map<string, string>, said: Set<string>): void {
+function walkScenes(rig: TwoMachines, played: Map<string, string>, said: Set<string>, staged: Set<string>): void {
+  const look = (at: string): void => {
+    const key = sameScene(rig, at);
+    if (key) staged.add(key);
+  };
   const { ctrl } = rig.host;
   const { world } = ctrl;
   const region = getActiveWorldRegion(world)!.region;
@@ -89,6 +116,7 @@ function walkScenes(rig: TwoMachines, played: Map<string, string>, said: Set<str
       const gone = !getStoryMarkers(world).some((k) => nameOf(k) === nameOf(m));
       if (m.answeredBy === 'anyone') {
         assert.ok(gone, `${at}: a work is done by whoever is there`);
+        look(at);
         continue;
       }
       assert.ok(!gone, `${at}: it goes on waiting for Tres`);
@@ -100,6 +128,7 @@ function walkScenes(rig: TwoMachines, played: Map<string, string>, said: Set<str
       if (m.answeredBy === 'road') continue;
       use(rig, 'host', m);
       assert.ok(!getStoryMarkers(world).some((k) => nameOf(k) === nameOf(m)), `${at}: and Tres can`);
+      look(at);
     }
   }
 }
@@ -112,16 +141,18 @@ const PLAYED = [
 
 test('Every scene of the game: the guest sees it all, does the work, and what decides is for Tres', async () => {
   const said = new Set<string>();
+  const staged = new Set<string>();
   const played = new Map<string, string>();
   for (const { actId, roads } of PLAYED) {
     const rig = await openAct(actId, roads);
     try {
-      walkScenes(rig, played, said);
+      walkScenes(rig, played, said, staged);
     } finally {
       await rig.close();
     }
   }
   assert.deepEqual([...said].sort(), [LEAD_LINES.answer, LEAD_LINES.road].sort(), 'the game says whose it is');
+  for (const key of ['nadir_joins', 'korvus_confesses', 'mara_confession']) assert.ok(staged.has(key), `${key} is seen by both · ${[...staged].join()}`);
   const whose = (beat: string): string | undefined => [...played].find(([k]) => k.startsWith(beat))?.[1];
   for (const beat of ['nadir', 'rastro:', 'voz:', 'descent_bell', 'descent_brake_1']) assert.equal(whose(beat), 'anyone', beat);
   for (const beat of ['gallery_nine', 'goran_leal', 'warning_', 'seren_list', 'lamp']) assert.equal(whose(beat), 'answer', beat);

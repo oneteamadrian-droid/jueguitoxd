@@ -13,7 +13,7 @@ import { autoResolveModal, beginDraftFor, enterUpgradePhase } from './controller
 import { checkpointRoomEntry, clearSoloRunSuspendSave } from './controllerSaveActions';
 import { radioOnDefeat, stepRadioDialInput, syncRadioStatic } from './controllerRadioComms';
 import { followAmarraVisitor } from './controllerHubActions';
-import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, tickSceneForPhase } from './controllerScenes';
+import { getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, playStageMusic, stepStagedCinematic, tickSceneForPhase } from './controllerScenes';
 import { stepBastionDoorListen, stepWorldRegionInController } from './controllerWorldRegion';
 import { openDecisionSquadBreach, tickDecisionModalVote } from './controllerDecisions';
 import { stepAct1GateStandoff } from '../../systems/gateSceneSystem';
@@ -22,6 +22,9 @@ import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
+import { stepShownStage } from '../narrative/sceneDirector';
+import { syncStageAudioFrame } from '../narrative/stageCues';
+import { getStageCamera, setStageStill, watchStage } from '../narrative/stagedScenes';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
 import { isRainingOn } from '../../systems/corrosiveRain';
 import { stepDescentSound } from '../../systems/descentSound';
@@ -110,7 +113,12 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   }
 
   pollGamepad(ctrl, state);
+  if (stepStagedCinematic(ctrl, state, fixedDt)) {
+    ctrl.input.endFixedStep();
+    return;
+  }
   tickSceneForPhase(ctrl, fixedDt);
+  watchStage(ctrl.world, fixedDt);
   stepAct1GateStandoff(ctrl.world, fixedDt);
   state.session.runSeconds += fixedDt;
   tickDecisionModalVote(ctrl, state, fixedDt);
@@ -257,6 +265,8 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
 
+  stepShownStage(ctrl.world, realDt);
+  syncStageAudioFrame(ctrl.world, ctrl.audio, (cue) => playStageMusic(ctrl, cue));
   syncCorpseAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncLampAudioFrame(ctrl.world, ctrl.audio, phase === 'playing');
   syncStalkAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
@@ -354,11 +364,14 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     const punchOffset = phase === 'playing' ? evaluateElasticPunchOffset(atmo, realDt) : 0;
     const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
     const sceneCam = getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
-    const camTargetX = sceneCam
-      ? camTarget.x + (sceneCam.targetX - camTarget.x) * sceneCam.weight
+    setStageStill(atmo.reduceMotion);
+    const stage = phase === 'playing' ? getStageCamera(ctrl.world) : null;
+    const eye = stage ?? sceneCam;
+    const camTargetX = eye
+      ? camTarget.x + (eye.targetX - camTarget.x) * eye.weight
       : camTarget.x + doorLean.x;
-    const camTargetY = sceneCam
-      ? camTarget.y + (sceneCam.targetY - camTarget.y) * sceneCam.weight
+    const camTargetY = eye
+      ? camTarget.y + (eye.targetY - camTarget.y) * eye.weight
       : camTarget.y + doorLean.y;
     if (sceneCam && sceneCam.weight > 0) {
       const targetZoom = ctrl.camera.zoom + (sceneCam.zoom - ctrl.camera.zoom) * Math.min(1, realDt * 4);
@@ -377,6 +390,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       reduceMotion: atmo.reduceMotion,
       lookAheadFrozen: atmo.lookAheadFreezeSec > 0,
       punchScaleOffset: punchOffset,
+      stageZoom: stage?.zoom ?? 1,
       roomWidth: ctrl.world.room.width,
       roomHeight: ctrl.world.room.height,
       viewportWidth: viewW,

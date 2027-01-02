@@ -6,6 +6,7 @@
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import type { CopiedPlayerHabit } from '../../../core/narrative/narrativeMemory';
+import { offerStage } from '../../../core/narrative/stagedScenes';
 import { hasStoryFact, recordStoryFact } from '../../../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../../../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../../../core/save/worldSaveStore';
@@ -241,8 +242,11 @@ export function tryRecognizeOlmedo(world: World, boss: EnemyEntity, storage?: Ru
   world.route.bossesDefeated += 1; world.room.exitGate.unlocked = true;
   recordStoryFact(world, 'act2.olmedo.rested', storage);
   const first = OLMEDO_RECOGNIZE_EXCHANGE[0];
-  st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: first.pauseAfterSec ?? 1.4, completed: false };
-  emitOlmedoCue(world, st, { speaker: 'orin', breath: 'R', text: first.text, phase: 'ending', pauseSec: first.pauseAfterSec });
+  st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: 0, completed: true };
+  offerStage(world, { key: 'olmedo_rests', x: boss.x, y: boss.y, lines: OLMEDO_RECOGNIZE_EXCHANGE }, () => {
+    st.activeExchange = { ending: 'rested', beatIndex: 0, beatTimerSec: first.pauseAfterSec ?? 1.4, completed: false };
+    emitOlmedoCue(world, st, { speaker: 'orin', breath: 'R', text: first.text, phase: 'ending', pauseSec: first.pauseAfterSec });
+  });
   startRadioFarewellChorus(world, st);
   announceBossRoomCleared(world);
   return { ok: true, exchange: OLMEDO_RECOGNIZE_EXCHANGE };
@@ -256,7 +260,9 @@ export function finishOlmedo(world: World, boss: EnemyEntity, storage?: RunSaveS
   st.climaxOutcome = 'finished'; st.defeatThreshold = null;
   recordStoryFact(world, 'act2.olmedo.finished', storage);
   st.activeExchange = { ending: 'finished', beatIndex: 0, beatTimerSec: 0, completed: true };
-  emitOlmedoCue(world, st, { speaker: 'olmedo', breath: 'S', text: OLMEDO_FINISH_LINE.text, phase: 'ending', pauseSec: OLMEDO_FINISH_LINE.pauseAfterSec });
+  offerStage(world, { key: 'olmedo_finished', x: boss.x, y: boss.y, lines: [OLMEDO_FINISH_LINE] }, () => {
+    emitOlmedoCue(world, st, { speaker: 'olmedo', breath: 'S', text: OLMEDO_FINISH_LINE.text, phase: 'ending', pauseSec: OLMEDO_FINISH_LINE.pauseAfterSec });
+  });
   startRadioFarewellChorus(world, st);
   return { ok: true, exchange: [OLMEDO_FINISH_LINE] };
 }

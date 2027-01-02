@@ -6,6 +6,10 @@
  */
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { hasStoryFact } from '../../core/narrative/storyFacts';
+import {
+  clearStagePlaces, crowdedSpots, getStagePlaces, keepWaiting, leaveStagePlace, requestStage, roomierSide, stagePlaceOf, waitingAround, type StagePlaceNow,
+} from '../../core/narrative/stagedScenes';
+import { STAGES } from '../../data/stages';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
@@ -17,7 +21,7 @@ import { ACT3_STORY_SCRIPT } from './act3StoryBeats';
 import { ACT4_STORY_SCRIPT } from './act4StoryBeats';
 import { ACT5_STORY_SCRIPT } from './act5StoryBeats';
 import { INTERLUDE_SCRIPTS } from './interludeBeats';
-import type { ActStoryScript, StoryAnswerer, StoryBeat, StoryBeatContext, StoryChoice, StoryFigureId, StoryMarker, StoryRun } from './storyBeatTypes';
+import type { ActStoryScript, StageKeyOf, StoryAnswerer, StoryBeat, StoryBeatContext, StoryChoice, StoryFigureId, StoryMarker, StoryRun } from './storyBeatTypes';
 import { ROOM_BEATS } from './roomBeats';
 import { isStoryTalking, queueStoryLines, type StoryLine, updateStoryLinePlayer } from './storyLinePlayer';
 import { placeStoryMarker } from './storyMarkerPlacement';
@@ -34,6 +38,7 @@ const scripts = (): readonly ActStoryScript[] => [ACT2_STORY_SCRIPT, ACT3_STORY_
 const ACT1_ROOMS: ActStoryScript = { actId: 'act_1_bastion', isRegion: (id) => id === 'bastionAct1', emittedLines: () => NO_LINES, beats: [] };
 const NO_LINES: readonly StoryLine[] = [];
 const NO_MARKERS: readonly StoryMarker[] = [];
+const NO_PLACES: readonly StagePlaceNow[] = [];
 
 interface DriverState {
   lines: readonly StoryLine[] | null;
@@ -61,6 +66,8 @@ const drivers = new WeakMap<World, DriverState>();
 export interface SharedStoryFloor {
   readonly markers: readonly StoryMarker[];
   readonly figures: readonly StoryFigurePlacement[];
+  /** Places of the scenes that wait or are over, with their people. */
+  readonly places?: readonly StagePlaceNow[];
 }
 const shared = new WeakMap<World, SharedStoryFloor>();
 
@@ -110,6 +117,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   if (d.sectorId !== ctx.sectorId) {
     d.spots.clear();
     d.figure = null;
+    clearStagePlaces(ctx.world);
   }
   d.sectorId = ctx.sectorId;
   const sector = getActiveWorldRegion(ctx.world)!.sector;
@@ -136,27 +144,51 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
     // Of several answers about one thing, the first goes on it and the rest around.
     const beside = thing ? { fx: thing.x / sector.widthPx, fy: thing.y / sector.heightPx } : beat.at;
     const spot = d.spots.get(keyOf(m)) ?? (thing && ![...d.spots.values()].some((t) => t.x === thing.x && t.y === thing.y) ? thing : null) ??
-      placeStoryMarker(sector, beside, [...standing, ...d.spots.values()], owned);
+      placeStoryMarker(sector, beside, [...standing, ...d.spots.values()], owned, crowdOf(ctx.world, waitingOf(ctx.world, beat)));
     if (!spot) continue;
     d.spots.set(keyOf(m), spot);
     d.markers.push({ ...m, x: spot.x, y: spot.y });
+    const waits = waitingOf(ctx.world, beat);
+    if (waits && !stagePlaceOf(ctx.world, waits)) keepWaiting(ctx.world, { key: waits, x: spot.x, y: spot.y, flip: roomierSide(ctx.world, STAGES[waits], spot) });
   }
 }
 
-function playNewLines(world: World, script: ActStoryScript, d: DriverState): void {
+const stageKey = (world: World, stage: StageKeyOf | undefined): string | null => (typeof stage === 'function' ? stage(world) : stage ?? null);
+const waitingOf = (world: World, beat: StoryBeat): string | null => beat.waits ?? (beat.collect ? stageKey(world, beat.stage) : null);
+const crowdOf = (world: World, key: string | null): ((p: Vec2) => number) | undefined => {
+  const def = key ? STAGES[key] : undefined;
+  return def && ((p) => stagePlaceOf(world, key!) ? waitingAround(world, key!, p) : Math.min(crowdedSpots(world, def, p, 1), crowdedSpots(world, def, p, -1)));
+};
+
+function takeNewLines(world: World, script: ActStoryScript, d: DriverState): readonly StoryLine[] {
   const lines = script.emittedLines(world);
   if (lines !== d.lines) {
     // A resumed run brings its old lines back: they were already heard.
     d.lines = lines;
     d.seenLines = lines.length;
   }
-  if (lines.length > d.seenLines) queueStoryLines(world, lines.slice(d.seenLines));
+  const fresh = lines.slice(d.seenLines);
   d.seenLines = lines.length;
+  return fresh;
 }
 
-function play(world: World, script: ActStoryScript, d: DriverState, run: StoryRun): void {
+/** What it writes is seen in the room when it has a scene and the room is quiet. If not, it is heard. */
+function play(world: World, script: ActStoryScript, d: DriverState, { run, stage, answer, at }: Omit<Answer, 'by'>): void {
   const extra = run(world);
-  playNewLines(world, script, d);
+  const lines = takeNewLines(world, script, d);
+  const key = lines.length > 0 ? stageKey(world, stage) : null;
+  const waiting = key ? stagePlaceOf(world, key) : null;
+  const seen = key !== null && requestStage(world, {
+    key, lines, x: (waiting ?? at).x, y: (waiting ?? at).y, flip: waiting?.flip,
+    answer: answer && ((knocked) => {
+      answer(world, knocked);
+      return takeNewLines(world, script, d);
+    }),
+  });
+  if (!seen) {
+    queueStoryLines(world, lines);
+    if (key) leaveStagePlace(world, key);
+  }
   if (extra) queueStoryLines(world, extra);
 }
 
@@ -164,6 +196,9 @@ function play(world: World, script: ActStoryScript, d: DriverState, run: StoryRu
 interface Answer {
   readonly run: StoryRun;
   readonly by: PlayerEntity;
+  readonly at: Vec2;
+  readonly stage?: StageKeyOf;
+  readonly answer?: StoryBeat['answer'];
 }
 
 function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBeat, dt: number): Answer | null {
@@ -171,13 +206,13 @@ function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBea
   m.near = there.length > 0;
   if (m.kind === 'collect') {
     m.progress = m.near ? m.progress + dt / STORY_COLLECT_SEC : 0;
-    return m.progress >= 1 ? { run: beat.collect!.run, by: there[0] } : null;
+    return m.progress >= 1 ? { run: beat.collect!.run, by: there[0], at: m, stage: beat.stage, answer: beat.answer } : null;
   }
   const hand = there.find((p) => d.held.has(p.slot) && mayAnswerStory(world, m, p.slot));
   if (m.kind === 'knock') {
     m.progress = d.knockSec > 0 ? 0.5 : 0;
     if (!hand || d.wasHeld.has(hand.slot)) return null;
-    if (d.knockSec > 0) return { run: beat.knock!.run, by: hand };
+    if (d.knockSec > 0) return { run: beat.knock!.run, by: hand, at: m };
     d.knockSec = STORY_KNOCK_GAP_SEC;
     return null;
   }
@@ -187,7 +222,7 @@ function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBea
   }
   const choice = beat.choices!.find((c) => c.id === m.choiceId)!;
   m.progress += dt / (choice.holdSec ?? STORY_HOLD_SEC);
-  return m.progress >= 1 ? { run: choice.run, by: hand } : null;
+  return m.progress >= 1 ? { run: choice.run, by: hand, at: m, stage: choice.stage } : null;
 }
 
 export function updateStoryBeats(world: World, dt: number): void {
@@ -195,7 +230,10 @@ export function updateStoryBeats(world: World, dt: number): void {
   const script = activeScript(world);
   const ctx = script && buildContext(world);
   if (!script || !ctx) {
-    if (world.netRole !== 'client' && drivers.has(world)) drivers.delete(world);
+    if (world.netRole !== 'client' && drivers.has(world)) {
+      drivers.delete(world);
+      clearStagePlaces(world);
+    }
     updateStoryLinePlayer(world, dt);
     return;
   }
@@ -204,13 +242,13 @@ export function updateStoryBeats(world: World, dt: number): void {
     d = { lines: null, seenLines: 0, sectorId: '', signature: '', markers: [], spots: new Map(), held: new Set(), wasHeld: new Set(), knockSec: 0, opened: new Set(), figure: null };
     drivers.set(world, d);
   }
-  playNewLines(world, script, d);
+  queueStoryLines(world, takeNewLines(world, script, d));
   if (d.figure && !isStoryTalking(world)) d.figure = null;
   script.onTick?.(ctx, dt);
 
   const open = [...script.beats, ...ROOM_BEATS].filter((b) => (!b.sectorId || b.sectorId === ctx.sectorId) && !b.done(ctx) && (b.ready?.(ctx) ?? true));
   const auto = open.find((b) => b.auto);
-  if (auto) play(world, script, d, auto.auto!);
+  if (auto) play(world, script, d, { run: auto.auto!, stage: auto.stage, answer: auto.answer, at: auto.at?.exact?.(getActiveWorldRegion(world)!.sector) ?? placeStoryMarker(getActiveWorldRegion(world)!.sector, auto.at, [], script.ownedNodeIds, crowdOf(world, stageKey(world, auto.stage))) ?? world.player });
   refreshMarkers(d, ctx, open.filter((b) => !b.auto), script.ownedNodeIds);
   for (const b of open) {
     if (!b.opening || d.opened.has(b.id)) continue;
@@ -227,7 +265,7 @@ export function updateStoryBeats(world: World, dt: number): void {
     d.signature = '';
     d.markers = [];
     const at = d;
-    world.withPlayer(answer.by, () => play(world, script, at, answer.run));
+    world.withPlayer(answer.by, () => play(world, script, at, answer));
     break;
   }
   [d.held, d.wasHeld] = [d.wasHeld, d.held];
@@ -250,6 +288,10 @@ export function getStoryFigures(world: World): readonly StoryFigurePlacement[] {
   const walking = world.runtime.companions?.field;
   return walking?.length ? out.filter((f) => !walking.some((c) => c.id === f.id)) : out;
 }
+
+/** The people of the scenes that wait or are over. */
+export const getStoryPlaces = (world: World): readonly StagePlaceNow[] =>
+  world.netRole === 'client' ? (shared.get(world)?.places ?? NO_PLACES) : getStagePlaces(world);
 
 /** Nodes whose place in the act now belongs to a scene. */
 export function isStoryOwnedNode(world: World, nodeId: string): boolean {

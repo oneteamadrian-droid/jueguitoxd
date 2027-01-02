@@ -4,6 +4,7 @@
  */
 import type { World } from '../../core/World';
 import { isVoiceId, RADIO_VOICE_MAP } from '../../data/radioVoices';
+import { isStagedSceneOn } from '../../core/narrative/sceneDirector';
 import { ACT1_LAMP_AMBER_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 
 export interface StoryLine {
@@ -31,6 +32,9 @@ const SPEAKER_NAMES: Readonly<Record<string, string>> = {
   seren: 'Seren', sovereign: 'Soberano de Vidrio', teo: 'Teo', vex: 'Vex', veyra: 'Veyra', voss: 'Ilyan Voss',
   yhara: 'Yhara Dal', weapon: 'El arma', voss_tape: 'La cinta de Voss', gate_woman: 'Una mujer del fondo', watch_soldier: 'Un soldado', ally: 'Una voz conocida', voz_sahri: 'Voz sahri', brun: 'Brun',
 };
+
+export const speakerName = (speaker: string): string =>
+  SPEAKER_NAMES[speaker.toLowerCase()] ?? (isVoiceId(speaker) ? RADIO_VOICE_MAP[speaker].name : '');
 
 interface PlayerState {
   queue: StoryLine[];
@@ -69,7 +73,9 @@ export function interruptStoryLines(world: World, lines: readonly StoryLine[]): 
   queueStoryLines(world, lines);
 }
 
+/** A scene that is being seen counts: whatever waits for the words to end waits for it too. */
 export function isStoryTalking(world: World): boolean {
+  if (isStagedSceneOn(world)) return true;
   const st = states.get(world);
   return Boolean(st && (st.current || st.queue.length > 0));
 }
@@ -97,7 +103,7 @@ function show(world: World, st: PlayerState): void {
 
 export function updateStoryLinePlayer(world: World, dt: number): void {
   const st = states.get(world);
-  if (!st || dt <= 0 || (!st.current && st.queue.length === 0)) return;
+  if (!st || dt <= 0 || (!st.current && st.queue.length === 0) || isStagedSceneOn(world)) return;
   const enc = world.encounter;
   const other = enc.bossTauntTimer > 0 && enc.bossTaunt !== '' && enc.bossTaunt !== st.current?.text;
   if (other) return; // A boss is talking: the scene holds its line and says it afterwards.
@@ -125,7 +131,7 @@ export function buildStoryVoiceHud(world: World, boss: { readonly name: string; 
   if (!text || bossTauntTimer <= 0) return null;
   const voice = states.get(world)?.voice;
   if (voice?.text === text) {
-    const name = SPEAKER_NAMES[voice.speaker.toLowerCase()] ?? (isVoiceId(voice.speaker) ? RADIO_VOICE_MAP[voice.speaker].name : '');
+    const name = speakerName(voice.speaker);
     return { name, color: name ? ACT1_LAMP_AMBER_HEX : UI_ROLE_HEX, text };
   }
   return { name: boss?.name ?? '', color: boss?.sigilColor ?? UI_ROLE_HEX, text };

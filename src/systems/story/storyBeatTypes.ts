@@ -31,7 +31,12 @@ export interface StoryChoice {
   /** Seconds [E] has to be held. Left out, the usual ones. */
   readonly holdSec?: number;
   readonly run: StoryRun;
+  /** Scene of `data/stages/` that shows what it does. */
+  readonly stage?: StageKeyOf;
 }
+
+/** The scene, when it depends on what was done. */
+export type StageKeyOf = string | ((world: World) => string | null);
 
 export interface StoryAnchor {
   /** Beside this LDtk node, never on top of it. */
@@ -57,6 +62,12 @@ export interface StoryBeat {
   readonly ready?: (ctx: StoryBeatContext) => boolean;
   readonly at?: StoryAnchor;
   readonly figure?: StoryFigureId;
+  /** Scene of `data/stages/` that `auto` or `collect` starts. Its people wait there while the beat is open. */
+  readonly stage?: StageKeyOf;
+  /** Who waits while it is open, when what follows is a decision. */
+  readonly waits?: string;
+  /** What the question of its scene does. The lines it writes follow the answer. */
+  readonly answer?: (world: World, knocked: boolean) => void;
   /** Said once, when the player first sees the mark. */
   readonly opening?: readonly StoryLine[];
   /** Happens by itself as soon as it is ready. */
