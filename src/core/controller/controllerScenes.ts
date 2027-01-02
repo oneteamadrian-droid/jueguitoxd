@@ -116,7 +116,12 @@ export function startControllerScene(
 
 /** Leaving to the title aborts any active scene, and whatever is staged in a room is played here. */
 export function bindSceneEvents(ctrl: GameController, state: ControllerState): void {
-  setStageHost(ctrl.world, (def) => ctrl.fsm.is('playing') && !isSceneActive(ctrl.world) && startControllerScene(ctrl, state, def));
+  setStageHost(ctrl.world, (def) => {
+    if (!ctrl.fsm.is('playing') || isSceneActive(ctrl.world)) return false;
+    // Whatever somebody was saying over the game would stay written for as long as it is stopped.
+    Object.assign(ctrl.world.encounter, { bossTaunt: '', bossTauntTimer: 0 });
+    return startControllerScene(ctrl, state, def);
+  });
   ctrl.bus.on('phaseChanged', ({ to }) => {
     if (to === 'title') {
       abortActiveScene(ctrl.world);

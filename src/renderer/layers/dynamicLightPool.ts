@@ -55,7 +55,10 @@ function injectStageLights(world: World, pool: PooledDynamicLightBuffer): void {
   const dark = Math.min(1, frame.dark * 2);
   if (dark < 0.05) return;
   const { roles } = STAGES[frame.key];
-  for (const c of frame.cast) if (!isStageThing(roles[c.id].as) && c.seen > 0.05) writePooledLight(pool, c.x, c.y - 14, STAGE_FACE_R * dark * c.seen, UI_ROLE_HEX, STAGE_FACE_ALPHA * c.seen, 94, 'station');
+  const faces = frame.cast.filter((c) => !isStageThing(roles[c.id].as) && c.seen > 0.05);
+  // A row of them is not a searchlight.
+  const each = STAGE_FACE_ALPHA / Math.max(1, faces.length * 0.7);
+  for (const c of faces) writePooledLight(pool, c.x, c.y - 14, STAGE_FACE_R * dark * c.seen, UI_ROLE_HEX, each * c.seen, 94, 'station');
 }
 
 function writePooledLight(

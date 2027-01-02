@@ -12,7 +12,7 @@ export type StagePersonId =
   | 'mara' | 'kael' | 'korvus' | 'ilsa' | 'teo' | 'nadir' | 'anhel' | 'goran_leal' | 'veyra' | 'nera' | 'olmedo' | 'ada'
   | 'tres_echo' | 'hat_echo' | 'sapper' | 'watch';
 export const STAGE_THING_IDS = [
-  'bed', 'table', 'chair', 'table_lamp', 'post', 'hatch', 'paper', 'helmet', 'earpiece', 'tape', 'glass', 'ember', 'rifle', 'gate',
+  'bed', 'table', 'chair', 'table_lamp', 'post', 'hatch', 'paper', 'helmet', 'earpiece', 'tape', 'glass', 'ember', 'rifle', 'gate', 'furnace',
 ] as const;
 export type StageThingId = (typeof STAGE_THING_IDS)[number];
 export const isStageThing = (as: StagePersonId | StageThingId): as is StageThingId => (STAGE_THING_IDS as readonly string[]).includes(as);

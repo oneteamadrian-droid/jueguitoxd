@@ -10,7 +10,7 @@ import { LIVING_PEN } from './allyFigures';
 import { material, type Pen } from './figureKit';
 import { arm, face, farSide, leg, pouch } from './figureParts';
 import type { Motion } from './figurePose';
-import { MEMORIAL_POST, TABLE, TABLE_LAMP } from './props/campProps';
+import { FORGE, MEMORIAL_POST, TABLE, TABLE_LAMP } from './props/campProps';
 import { box, BRASS, FLAME_GLOW, HOLE, INK, IRON, IRON_DARK, PAPER, prop, slab, STONE_DARK, WOOD, WOOD_DARK } from './props/propKit';
 
 export interface StageThingLook {
@@ -129,8 +129,9 @@ function glass(pen: Pen, t: number, variant: number): void {
 
 function ember(pen: Pen, t: number): void {
   const y = -14 - t * 58;
-  pen.dot(PROP_GLOW_HEX.flame, 0, y, 5.4, 5.8, 0.5);
-  pen.dot(PROP_GLOW_HEX.flameCore, 0, y, 2.4, 2.8);
+  pen.dot(PROP_GLOW_HEX.flame, 0, y, 8, 8.6, 0.35);
+  pen.dot(PROP_GLOW_HEX.flame, 0, y, 6, 6.4);
+  pen.dot(PROP_GLOW_HEX.flameCore, 0, y, 4.4, 4.8);
 }
 
 function rifle(pen: Pen): void {
@@ -153,6 +154,7 @@ const SMALL = { width: 64, height: 76, originX: 32, originY: 60 } as const;
 const WIDE = { width: 120, height: 100, originX: 60, originY: 74 } as const;
 const TALL = { width: 100, height: 130, originX: 50, originY: 108 } as const;
 type ThingFigure = Figure<StageThingLook>;
+const FIRES = ['burning', 'doused', 'rekindled'] as const;
 const part = (look: StageThingLook): number => look.step / 4;
 
 export const STAGE_THINGS: Readonly<Record<StageThingId, ThingFigure>> = {
@@ -167,6 +169,7 @@ export const STAGE_THINGS: Readonly<Record<StageThingId, ThingFigure>> = {
   ember: prop('stage_ember', 76, FLAME_GLOW, (pen, _m, look) => ember(pen, part(look)), { width: 40, height: 96, originX: 20, originY: 84 }),
   rifle: prop('stage_rifle', 8, [], (pen) => rifle(pen), SMALL),
   gate: prop('stage_gate', 96, [ELEMENTAL_LIGHT_HEX.void], (pen) => gate(pen), TALL),
+  furnace: { ...FORGE, id: 'stage_furnace', body: (pen, m, look, back) => FORGE.body(pen, m, { used: false, fire: look.step < 2 ? 'burning' : FIRES[look.variant % 3] }, back) },
   table: TABLE, table_lamp: TABLE_LAMP, post: MEMORIAL_POST,
 };
 

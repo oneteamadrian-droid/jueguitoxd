@@ -118,7 +118,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     return;
   }
   tickSceneForPhase(ctrl, fixedDt);
-  watchStage(ctrl.world);
+  watchStage(ctrl.world, fixedDt);
   stepAct1GateStandoff(ctrl.world, fixedDt);
   state.session.runSeconds += fixedDt;
   tickDecisionModalVote(ctrl, state, fixedDt);

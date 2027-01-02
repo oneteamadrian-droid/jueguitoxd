@@ -54,6 +54,7 @@ const fire = (id: Act2FireChoiceId, hidden?: (ctx: StoryBeatContext) => boolean)
   id,
   label: `El horno · ${ACT2_FIRE_DECISION_OPTIONS[id].label}`,
   ...(hidden ? { hidden } : {}),
+  stage: `fire_${id}`,
   run: (world) => {
     const res = resolveAct2FireDecision(world, id);
     return res.ok ? read(ACT2_FIRE_DECISION_OPTIONS[id].summary) : [];
@@ -105,7 +106,7 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
   beats: [
     QUEUE_BEAT,
     {
-      id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, figure: 'nadir',
+      id: 'nadir', sectorId: 'ruined_courtyard', at: { fx: 0.5, fy: 0.45 }, stage: 'nadir_joins',
       done: ({ has }) => has('act2.nadir.joined'),
       ready: ({ cleared }) => cleared('cr1_s2_west_plaza'),
       collect: { label: 'Nadir', run: (world) => void triggerNadirRecruitment(world) },
@@ -126,6 +127,8 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
       done: ({ world }) => ensureAct2StoryState(world).korvusOutcome !== null || ensureAct2StoryState(world).korvusPromptActive,
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Korvus, junto al crisol', run: (world) => void startKorvusConfession(world) },
+      stage: 'korvus_confesses',
+      answer: (world, knocked) => void resolveKorvusConfession(world, knocked ? 'two_tap_yes' : 'silence_no'),
     },
     {
       id: 'korvus_answer', sectorId: 'foundry_watch', at: { nodeId: 'cr1_s4_camp_forge' },
@@ -136,16 +139,17 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
       id: 'gallery_nine', sectorId: 'flooded_catacomb_entry', at: { fx: 0.5, fy: 0.42 },
       done: ({ has, world }) => has('act2.rian.rested') || has('act2.rian.finished') || ensureAct2StoryState(world).galleryNineOutcome !== null,
       ready: ({ cleared }) => cleared('cr1_s6_catacomb_guard'),
+      waits: 'gallery_nine_joke',
       choices: [
         {
-          id: 'tell_joke', label: 'Contar el chiste',
+          id: 'tell_joke', label: 'Contar el chiste', stage: 'gallery_nine_joke',
           // An unfinished joke changes nothing: the choir answers and keeps waiting.
           run: (world) => {
             const res = resolveGalleryNineChoir(world, 'tell_joke');
             return res.ok ? [] : res.lines;
           },
         },
-        { id: 'finish', label: 'Rematar el coro', run: (world) => void resolveGalleryNineChoir(world, 'finish') },
+        { id: 'finish', label: 'Rematar el coro', stage: 'gallery_nine_finish', run: (world) => void resolveGalleryNineChoir(world, 'finish') },
       ],
     },
     {
@@ -153,6 +157,7 @@ export const ACT2_STORY_SCRIPT: ActStoryScript = {
       done: ({ has, world }) =>
         FIRE_FACTS.some(has) || ensureAct2StoryState(world).fireDecision !== null,
       ready: ({ world }) => canDecideFire(world),
+      waits: 'fire_burning',
       choices: [fire('burning'), fire('doused'), fire('rekindled', ({ world }) => !canChooseRekindleForge(world))],
     },
     {

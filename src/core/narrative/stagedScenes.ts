@@ -8,9 +8,14 @@ import { RADIO_SPEAKERS, type RadioSpeakerId } from '../../data/radioCommsCatalo
 import { STAGES } from '../../data/stages';
 import type { StageDef, StageLineRef, StageStep } from '../../data/stages/stageTypes';
 import { queueStoryLines, speakerName, storyLineDurationSec, type StoryLine } from '../../systems/story/storyLinePlayer';
+import { getRegionSolids } from '../../systems/regionSolids';
 import { isOpenFloor } from '../../systems/story/storyMarkerPlacement';
+import { planRoomMachine } from '../../systems/roomMachinePlan';
+import { planRoutePiece, planTrailSpot } from '../../systems/roomTrail';
+import { planVoiceSpot } from '../../systems/radioVoices';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import type { World } from '../World';
+import type { WorldSectorIR } from '../worldRegion/worldRegionTypes';
 import { breakActiveScene, getStageNow, isSceneActive } from './sceneDirector';
 import { firstShotOf, shotStatesOf, stageFrameAt, type StageFrame } from './stageFrame';
 import { recordStoryFact } from './storyFacts';
@@ -61,12 +66,38 @@ export function stageFloorSpot(world: World, at: StagePlace, p: Vec2): Vec2 | nu
 
 /** Nobody lies on top of an altar. */
 const BESIDE_PX = 64;
+const ROOM_PX = 20;
+
+/** What swings over a yard covers whoever is behind it. */
+const HANGS_PX = 120;
+const MACHINE_PX = 110;
+interface Taken extends Vec2 { readonly r: number }
+const takenIn = new WeakMap<WorldSectorIR, readonly Taken[]>();
+
+/** Whatever has its own place in the room, drawn by somebody else. */
+function thingsOf(world: World, sector: WorldSectorIR): readonly Taken[] {
+  let all = takenIn.get(sector);
+  if (!all) {
+    const { regionId } = world.runtime.worldRegion!;
+    const machine = planRoomMachine(regionId, sector);
+    const at = (p: Vec2 | null, r: number): Taken[] => (p ? [{ x: p.x, y: p.y, r }] : []);
+    all = [
+      ...sector.interactables.map((n) => ({ x: n.x, y: n.y, r: BESIDE_PX })), 
+      ...at(machine?.lever ?? null, BESIDE_PX), ...at(machine?.at ?? null, BESIDE_PX), ...at(machine && { x: machine.at.x, y: machine.at.y - HANGS_PX }, MACHINE_PX),
+      ...at(planTrailSpot(regionId, sector), BESIDE_PX), ...at(planRoutePiece(sector), BESIDE_PX), ...at(planVoiceSpot(sector), BESIDE_PX),
+    ];
+    takenIn.set(sector, all);
+  }
+  return all;
+}
 
 /** Spots of the cast that would be inside a wall or on a thing of the room, seen from one side or the other. */
 export function crowdedSpots(world: World, def: StageDef, at: { readonly x: number; readonly y: number }, flip: 1 | -1): number {
   const sector = getActiveWorldRegion(world)?.sector;
   if (!sector) return 0;
   let count = 0;
+  const solids = getRegionSolids(world);
+  const things = thingsOf(world, sector);
   const spots = [...shotStatesOf(def).values()].flatMap((s) => [...s.cast.values()]);
   if (def.tres) spots.push({ x: def.tres[0], y: def.tres[1], face: 0, pose: 'idle', seen: 1, act: 0 });
   for (const s of spots) {
@@ -74,7 +105,7 @@ export function crowdedSpots(world: World, def: StageDef, at: { readonly x: numb
     const x = at.x + s.x * flip;
     const y = at.y + s.y;
     if (!isOpenFloor(sector, x, y)) count += 2;
-    else if (sector.interactables.some((n) => Math.hypot(n.x - x, n.y - y) < BESIDE_PX)) count++;
+    else if (things.some((t) => Math.hypot(t.x - x, t.y - y) < t.r) || solids.some((o) => x > o.x - ROOM_PX && x < o.x + o.w + ROOM_PX && y > o.y - ROOM_PX && y < o.y + o.h + ROOM_PX)) count++;
   }
   return count;
 }
@@ -131,6 +162,16 @@ export function requestStage(world: World, req: StageRequest): boolean {
   return started;
 }
 
+/** A fight that is ending: the last body falls first. */
+const OFFER_SEC = 2.5;
+const offers = new WeakMap<World, { readonly req: StageRequest; readonly unseen: () => void; left: number }>();
+
+/** The end of a boss. It is seen as soon as the room is quiet, and if that does not come in time it is heard. */
+export function offerStage(world: World, req: StageRequest, unseen: () => void): void {
+  if (!hosts.has(world) || world.netRole === 'client') unseen();
+  else if (!requestStage(world, req)) offers.set(world, { req, unseen, left: OFFER_SEC });
+}
+
 // ------------------------------------------------------------------ the places, before and after
 
 /** People who wait for a scene, or who were left there by one: they are seen and do nothing. */
@@ -149,6 +190,23 @@ export function keepWaiting(world: World, at: StagePlace, shot = firstShotOf(STA
   let all = places.get(world);
   if (!all) places.set(world, (all = new Map()));
   all.set(STAGES[at.key].place, { key: at.key, x: at.x, y: at.y, flip: at.flip, shot });
+}
+
+/** Its words were heard and not seen: it is left as the scene would have left it. */
+export function leaveStagePlace(world: World, key: string): void {
+  const at = stagePlaceOf(world, key);
+  if (!at) return;
+  const def = STAGES[key];
+  if (def.rest) keepWaiting(world, { ...at, key }, def.rest);
+  else places.get(world)?.delete(def.place);
+}
+
+/** How many of those who wait there would be under this spot. */
+export function waitingAround(world: World, key: string, p: Vec2): number {
+  const at = stagePlaceOf(world, key);
+  if (!at) return 0;
+  const cast = shotStatesOf(STAGES[at.key]).get(at.shot)?.cast;
+  return [...(cast?.values() ?? [])].filter((c) => c.seen > 0 && Math.hypot(at.x + c.x * at.flip - p.x, at.y + c.y - p.y) < BESIDE_PX).length;
 }
 
 /** All but the one that is being played, which the director shows. */
@@ -199,7 +257,14 @@ export function finishStage(world: World, at: StagePlace): void {
 }
 
 /** A framing goes on while nobody fights and Tres stays near. If not, the rest is heard and not seen. */
-export function watchStage(world: World): void {
+export function watchStage(world: World, dt: number): void {
+  const offer = offers.get(world);
+  if (offer) {
+    const seen = requestStage(world, offer.req);
+    offer.left -= dt;
+    if (seen || offer.left <= 0) offers.delete(world);
+    if (!seen && offer.left <= 0) offer.unseen();
+  }
   const now = getStageNow(world);
   if (!now || now.leaving !== null || !isSceneActive(world) || STAGES[now.key].kind !== 'framing') return;
   const me = world.player;

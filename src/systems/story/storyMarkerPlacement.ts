@@ -72,7 +72,7 @@ export function placeStoryMarker(
   for (const p of reachableTiles(sector)) {
     let d = Math.hypot(p.x - want.x, p.y - want.y) + (anchor?.wide ? crowding(sector, p) * sector.tileSize * 2 : 0);
     if (d >= bestDist) continue;
-    d += crowded(p) * sector.tileSize * 1.5;
+    d += crowded(p) * sector.tileSize * 4;
     if (d < bestDist && taken.every((t) => far(p, t, STORY_MARKER_SPACING)) && usesInteract(p)) {
       best = p;
       bestDist = d;

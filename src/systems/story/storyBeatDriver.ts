@@ -6,7 +6,9 @@
  */
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { hasStoryFact } from '../../core/narrative/storyFacts';
-import { clearStagePlaces, crowdedSpots, getStagePlaces, keepWaiting, requestStage, roomierSide, stagePlaceOf, type StagePlaceNow } from '../../core/narrative/stagedScenes';
+import {
+  clearStagePlaces, crowdedSpots, getStagePlaces, keepWaiting, leaveStagePlace, requestStage, roomierSide, stagePlaceOf, waitingAround, type StagePlaceNow,
+} from '../../core/narrative/stagedScenes';
 import { STAGES } from '../../data/stages';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2 } from '../../core/types';
@@ -155,7 +157,7 @@ const stageKey = (world: World, stage: StageKeyOf | undefined): string | null =>
 const waitingOf = (world: World, beat: StoryBeat): string | null => beat.waits ?? (beat.collect ? stageKey(world, beat.stage) : null);
 const crowdOf = (world: World, key: string | null): ((p: Vec2) => number) | undefined => {
   const def = key ? STAGES[key] : undefined;
-  return def && ((p) => Math.min(crowdedSpots(world, def, p, 1), crowdedSpots(world, def, p, -1)));
+  return def && ((p) => stagePlaceOf(world, key!) ? waitingAround(world, key!, p) : Math.min(crowdedSpots(world, def, p, 1), crowdedSpots(world, def, p, -1)));
 };
 
 function takeNewLines(world: World, script: ActStoryScript, d: DriverState): readonly StoryLine[] {
@@ -183,7 +185,10 @@ function play(world: World, script: ActStoryScript, d: DriverState, { run, stage
       return takeNewLines(world, script, d);
     }),
   });
-  if (!seen) queueStoryLines(world, lines);
+  if (!seen) {
+    queueStoryLines(world, lines);
+    if (key) leaveStagePlace(world, key);
+  }
   if (extra) queueStoryLines(world, extra);
 }
 
