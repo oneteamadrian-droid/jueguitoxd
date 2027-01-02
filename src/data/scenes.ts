@@ -10,7 +10,9 @@ export type SceneId =
   | 'post_death_wakeup'
   | 'act1_roll_call'
   | 'act1_compuerta_order'
-  | 'amarra_bed7';
+  | 'amarra_bed7'
+  /** Any of `data/stages/`, seen in the room itself. */
+  | 'stage';
 
 /**
  * - `fullscreen`: overlays the viewport (e.g. Mara's Table in darkness / wake-up) and pauses Hub input.
@@ -49,6 +51,8 @@ export type SceneAudioCue =
   | 'silence';
 
 export interface SceneStepStageCues {
+  /** Shot of the staged scene this step is seen from. Left out, the one before. */
+  readonly shot?: string;
   readonly camera?: SceneCameraCue;
   readonly actors?: readonly SceneActorCue[];
   readonly lamps?: SceneLampCue;
@@ -94,6 +98,18 @@ export type SceneStep =
       readonly stealthEcho?: boolean;
     })
   | (SceneStepStageCues & {
+      /** Somebody who is in the room, or whose radio sounds in it. */
+      readonly kind: 'said';
+      readonly id: string;
+      readonly name: string;
+      readonly who: string;
+      /** Set when it comes through the radio. */
+      readonly speaker: RadioSpeakerId | null;
+      readonly text: string;
+      readonly durationMs: number;
+      readonly lightTarget?: number;
+    })
+  | (SceneStepStageCues & {
       readonly kind: 'knock_cue';
       readonly mode: 'live' | 'echo_return';
       readonly durationMs: number;
@@ -105,10 +121,12 @@ export type SceneStep =
       readonly promptLabel: string;
       readonly openingLine?: SceneLinePayload;
       readonly reminderAtMs: number;
-      readonly reminderLine: SceneLinePayload;
+      readonly reminderLine?: SceneLinePayload;
       readonly timeoutMs: number;
       readonly postKnockHoldMs: number;
       readonly lightTarget?: number;
+      /** What follows depends on the answer, and saying nothing is one. Takes the place of whatever was left. */
+      readonly branch?: (knocked: boolean) => readonly SceneStep[];
     })
   | (SceneStepStageCues & {
       readonly kind: 'random_line';
@@ -131,6 +149,16 @@ export interface SceneDef extends SceneStepStageCues {
   readonly factOnComplete?: StoryFactId;
   readonly storyFact?: StoryFactId;
   readonly steps: readonly SceneStep[];
+  /** Where it is staged, for a scene of `data/stages/`. */
+  readonly stage?: StagePlace;
+}
+
+/** A staged scene on the floor of a room. */
+export interface StagePlace {
+  readonly key: string;
+  readonly x: number;
+  readonly y: number;
+  readonly flip: 1 | -1;
 }
 
 export const POST_DEATH_WAKEUP_VARIANTS: readonly SceneLineVariant[] = [
@@ -346,7 +374,7 @@ export const AMARRA_BED7_SCENE: SceneDef = {
   ],
 };
 
-export const SCENES_BY_ID: Readonly<Record<SceneId, SceneDef>> = {
+export const SCENES_BY_ID: Readonly<Record<Exclude<SceneId, 'stage'>, SceneDef>> = {
   maras_table_opening: MARAS_TABLE_OPENING_SCENE,
   post_death_wakeup: POST_DEATH_WAKEUP_SCENE,
   act1_roll_call: ACT1_ROLL_CALL_SCENE,

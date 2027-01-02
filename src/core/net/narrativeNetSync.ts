@@ -12,7 +12,7 @@ import { SQUAD_BREACH_DECISION, type SquadAllyId } from '../../data/squadAllies'
 import { ORDER_9_PLAQUE_TEXT } from '../../data/act1CentinelaData';
 import type { TruceHold } from '../factionTypes';
 import {
-  applyReplicatedSceneSnapshot, getActiveSceneStepIndex, getSceneSnapshot, IDLE_SCENE_SNAPSHOT, type SceneSnapshot,
+  applyReplicatedSceneSnapshot, getActiveSceneStepIndex, getSceneSnapshot, getStageNow, IDLE_SCENE_SNAPSHOT, mirrorStage, type StageNow, type SceneSnapshot,
 } from '../narrative/sceneDirector';
 import { hasStoryFact } from '../narrative/storyFacts';
 import { getNarrativeMemory } from '../save/worldSaveStore';
@@ -21,13 +21,15 @@ import { createAct1MontesRuntimeState } from '../../systems/act1MontesSystem';
 import { ensureDecisionWorldState } from '../../systems/decisionNodeRuntime';
 import { applyReplicatedGateStandoff, GATE_SCENE_TEXTS, getGateSceneState, type GateStagePhase } from '../../systems/gateSceneSystem';
 import { createReyesRunState, type ReyesPhase } from '../../systems/reyesState';
-import { getStoryFigures, getStoryMarkers, mirrorStoryFloor, type SharedStoryFloor } from '../../systems/story/storyBeatDriver';
+import { getStoryFigures, getStoryMarkers, getStoryPlaces, mirrorStoryFloor, type SharedStoryFloor } from '../../systems/story/storyBeatDriver';
 import { getStorySpeaker } from '../../systems/story/storyLinePlayer';
 import { getActiveStoryRoomInstance } from '../../systems/storyRoomPlacement';
 import { createTruceRunState, type TruceOutcome, type TrucePhase } from '../../systems/truceState';
 import { createYharaRunState, type YharaPhase } from '../../systems/yharaState';
 
 export interface NetActiveSceneSnapshot {
+  /** A staged scene: with its name, its shots and its clock a guest works out the same picture. */
+  stage?: StageNow; name?: string; who?: string; asks?: string;
   sceneId: SceneId; mode: ScenePresentationMode; stageMode?: SceneStageMode;
   lineIndex: number; lineId?: string; speaker?: RadioSpeakerId; text?: string;
   breath?: 'R' | 'S'; stealthEcho?: boolean; lightLevel?: number;
@@ -111,13 +113,16 @@ function resolveActiveRoomCue(world: World): string | undefined {
 function buildScenePayload(world: World, scene: SceneSnapshot): NetActiveSceneSnapshot | undefined {
   if (!scene.active || !scene.sceneId || !scene.mode) return undefined;
   const line = scene.currentLine;
+  const now = scene.staged ? getStageNow(world) : null;
   const breath: 'R' | 'S' | undefined = line ? (line.stealthEcho || line.speaker === 'echo' ? 'S' : 'R') : undefined;
   return {
     sceneId: scene.sceneId,
     mode: scene.mode,
     ...(scene.stageMode ? { stageMode: scene.stageMode } : {}),
     lineIndex: getActiveSceneStepIndex(world),
-    ...(line ? { lineId: line.id, speaker: line.speaker, text: line.text } : {}),
+    ...(line ? { lineId: line.id, text: line.text, ...(line.speaker ? { speaker: line.speaker } : {}), ...(line.name !== undefined ? { name: line.name, who: line.who } : {}) } : {}),
+    ...(now && now.leaving === null ? { stage: { ...now, x: r1(now.x), y: r1(now.y), sec: r2(now.sec) } } : {}),
+    ...(now && scene.awaitingKnock && scene.knockPromptLabel ? { asks: scene.knockPromptLabel } : {}),
     ...(breath ? { breath } : {}),
     ...(line?.stealthEcho ? { stealthEcho: true } : {}),
     ...(scene.lightLevel > 0 ? { lightLevel: r2(scene.lightLevel) } : {}),
@@ -137,8 +142,9 @@ export function buildNetNarrativeSnapshot(world: World, activeScene?: SceneSnaps
 
   const marks = getStoryMarkers(world);
   const figures = getStoryFigures(world);
-  if (marks.length > 0 || figures.length > 0) {
-    out.storyFloor = { markers: marks.map((m) => ({ ...m, x: r1(m.x), y: r1(m.y), progress: r2(m.progress) })), figures: figures.map((f) => ({ id: f.id, x: r1(f.x), y: r1(f.y) })) };
+  const places = getStoryPlaces(world);
+  if (marks.length > 0 || figures.length > 0 || places.length > 0) {
+    out.storyFloor = { markers: marks.map((m) => ({ ...m, x: r1(m.x), y: r1(m.y), progress: r2(m.progress) })), figures: figures.map((f) => ({ id: f.id, x: r1(f.x), y: r1(f.y) })), ...(places.length > 0 ? { places } : {}) };
     hasAny = true;
   }
   const speaker = getStorySpeaker(world);
@@ -219,6 +225,7 @@ export function buildNetNarrativeSnapshot(world: World, activeScene?: SceneSnaps
 }
 
 function mirrorSceneToClient(world: World, scene: NetActiveSceneSnapshot | undefined): void {
+  mirrorStage(world, scene?.stage ?? null);
   if (!scene) { applyReplicatedSceneSnapshot(world, null); return; }
   const isFull = scene.mode === 'fullscreen' || scene.mode === 'cinematic';
   applyReplicatedSceneSnapshot(world, {
@@ -231,11 +238,12 @@ function mirrorSceneToClient(world: World, scene: NetActiveSceneSnapshot | undef
     blocksGameplay: isFull,
     holdsRadio: true,
     lightLevel: scene.lightLevel ?? (isFull ? 1 : 0),
-    currentLine: scene.speaker && scene.text !== undefined
-      ? { id: scene.lineId ?? `${scene.sceneId}:${scene.lineIndex}`, speaker: scene.speaker, text: scene.text, stealthEcho: Boolean(scene.stealthEcho) }
+    staged: Boolean(scene.stage),
+    currentLine: scene.text !== undefined && (scene.speaker || scene.name !== undefined)
+      ? { id: scene.lineId ?? `${scene.sceneId}:${scene.lineIndex}`, speaker: scene.speaker ?? null, name: scene.name, who: scene.who, text: scene.text, stealthEcho: Boolean(scene.stealthEcho) }
       : null,
-    awaitingKnock: false,
-    knockPromptLabel: null,
+    awaitingKnock: Boolean(scene.asks),
+    knockPromptLabel: scene.asks ?? null,
     knocked: Boolean(scene.knocked),
     inSilence: Boolean(scene.inSilence),
   });

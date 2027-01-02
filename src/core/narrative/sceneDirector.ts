@@ -18,6 +18,7 @@ import {
   type ScenePresentationMode,
   type SceneStageMode,
   type SceneStep,
+  type StagePlace,
 } from '../../data/scenes';
 import { SeededRng } from '../../engine/SeededRng';
 import type { RunSaveStorageLike } from '../save/runSaveTypes';
@@ -35,14 +36,23 @@ import {
   type SceneCameraFrameState,
   type SceneStageRuntime,
 } from './sceneStageCues';
+import { firstShotOf, STAGE_LEAVE_SEC, type StageMoment } from './stageFrame';
+import { STAGES } from '../../data/stages';
 import { hasStoryFact, recordStoryFact } from './storyFacts';
 
 export interface SceneActiveLine {
   readonly id: string;
-  readonly speaker: RadioSpeakerId;
+  /** Null for a voice that does not come through the radio. */
+  readonly speaker: RadioSpeakerId | null;
+  /** Whose it is, in a staged scene. */
+  readonly name?: string;
+  readonly who?: string;
   readonly text: string;
   readonly stealthEcho: boolean;
 }
+
+/** A staged scene at this moment: with its name and this, anybody can work out the picture. */
+export interface StageNow extends StagePlace, StageMoment {}
 
 export interface SceneSnapshot {
   readonly active: boolean;
@@ -64,6 +74,8 @@ export interface SceneSnapshot {
   readonly lampCue: SceneLampCue;
   readonly lampWaveProgress: number;
   readonly audioState: SceneAudioCue | null;
+  /** In the room, over the game, instead of a picture of its own. */
+  readonly staged: boolean;
 }
 
 export const IDLE_SCENE_SNAPSHOT: SceneSnapshot = {
@@ -78,6 +90,7 @@ export const IDLE_SCENE_SNAPSHOT: SceneSnapshot = {
   knockPromptLabel: null,
   knocked: false,
   inSilence: false,
+  staged: false,
   ...IDLE_STAGE_SLICE,
 };
 
@@ -97,8 +110,11 @@ export interface SceneHostEffects {
 
 interface ActiveSceneState {
   readonly def: SceneDef;
+  /** Those of the scene, until an answer writes what is left. */
+  steps: readonly SceneStep[];
   readonly effects: SceneHostEffects;
   readonly stage: SceneStageRuntime;
+  moment: StageMoment | null;
   stepIndex: number;
   stepElapsedMs: number;
   stepStarted: boolean;
@@ -114,6 +130,8 @@ interface ActiveSceneState {
 
 interface WorldSceneRuntime {
   active: ActiveSceneState | null;
+  /** The staged scene that has just ended, while its light goes; on a guest, the one the host has on. */
+  shown: StageNow | null;
   lastWakeupLineId: string | null;
   wakeupCount: number;
   rng: SeededRng;
@@ -128,6 +146,7 @@ function getRuntime(world: World): WorldSceneRuntime {
   if (!rt) {
     rt = {
       active: null,
+      shown: null,
       lastWakeupLineId: null,
       wakeupCount: 0,
       rng: new SeededRng(`scene:${world.seed}`),
@@ -175,7 +194,7 @@ export function pickPostDeathWakeupVariant(
 
 function buildSnapshot(active: ActiveSceneState | null): SceneSnapshot {
   if (!active) return IDLE_SCENE_SNAPSHOT;
-  const step = active.def.steps[active.stepIndex];
+  const step = active.steps[active.stepIndex];
   const awaitingKnock = Boolean(step && step.kind === 'knock_wait' && !active.knocked);
   return {
     active: true,
@@ -189,6 +208,7 @@ function buildSnapshot(active: ActiveSceneState | null): SceneSnapshot {
     knockPromptLabel: awaitingKnock && step?.kind === 'knock_wait' ? step.promptLabel : null,
     knocked: active.knocked,
     inSilence: Boolean(step && step.kind === 'silence'),
+    staged: Boolean(active.def.stage),
     ...buildStageSnapshotSlice(active.stage),
   };
 }
@@ -201,8 +221,38 @@ function publish(rt: WorldSceneRuntime): void {
 export function getSceneSnapshot(world: World): SceneSnapshot { return getRuntime(world).snapshot; }
 export function getActiveSceneStepIndex(world: World): number { return getRuntime(world).active?.stepIndex ?? 0; }
 export function isSceneActive(world: World): boolean { return getRuntime(world).active !== null; }
+export function isStagedSceneOn(world: World): boolean { return Boolean(runtimeByWorld.get(world)?.snapshot.staged); }
 export function isBlockingSceneActive(world: World): boolean { return Boolean(getRuntime(world).active?.def.blocksGameplay); }
 export function isSceneHoldingRadio(world: World): boolean { return Boolean(getRuntime(world).active?.def.holdsRadio); }
+
+/** The staged scene on screen in this machine, whoever decides it. */
+export function getStageNow(world: World): StageNow | null {
+  const rt = runtimeByWorld.get(world);
+  if (!rt) return null;
+  const { active } = rt;
+  return active?.def.stage && active.moment ? { ...active.def.stage, ...active.moment } : rt.shown;
+}
+
+/** Time of the picture only: the light of the one that ended, and on a guest the one that goes on. */
+export function stepShownStage(world: World, dtSec: number): void {
+  const rt = runtimeByWorld.get(world);
+  const now = rt?.shown;
+  if (!rt || !now || !(dtSec > 0)) return;
+  const leaving = now.leaving === null ? null : now.leaving + dtSec;
+  rt.shown = leaving !== null && leaving >= STAGE_LEAVE_SEC ? null : { ...now, sec: now.sec + dtSec, leaving };
+}
+
+/** Guest only. The clock of the host wins when they drift apart. */
+export function mirrorStage(world: World, now: StageNow | null): void {
+  const rt = getRuntime(world);
+  const old = rt.shown;
+  if (!now) {
+    if (old && old.leaving === null) rt.shown = { ...old, leaving: 0 };
+    return;
+  }
+  const same = old && old.key === now.key && old.to === now.to && old.leaving === null;
+  rt.shown = same && Math.abs(old.sec - now.sec) < 0.35 ? { ...now, sec: old.sec } : now;
+}
 
 /** Co-op guest hydration: mirrors the host's active scene without activating local simulation or saving facts. */
 export function applyReplicatedSceneSnapshot(world: World, snap: SceneSnapshot | null): void {
@@ -241,12 +291,13 @@ function enterStep(world: World, rt: WorldSceneRuntime, active: ActiveSceneState
   active.reminderFired = false;
   active.knocked = false;
   active.postKnockElapsedMs = 0;
-  const step: SceneStep | undefined = active.def.steps[index];
+  const step: SceneStep | undefined = active.steps[index];
   if (!step) return;
 
   active.lightFrom = active.lightLevel;
   active.lightTarget = step.lightTarget ?? active.lightLevel;
   dispatchStageDiff(active, applyStageCues(world, active.stage, step));
+  if (active.moment && step.shot && step.shot !== active.moment.to) active.moment = { from: active.moment.to, to: step.shot, sec: 0, leaving: null };
 
   if (step.kind === 'breath') {
     active.currentLine = null;
@@ -258,6 +309,8 @@ function enterStep(world: World, rt: WorldSceneRuntime, active: ActiveSceneState
     active.currentLine = null;
   } else if (step.kind === 'line') {
     emitLine(active, { id: step.id, speaker: step.speaker, text: step.text, replicateRadio: step.replicateRadio, stealthEcho: step.stealthEcho });
+  } else if (step.kind === 'said') {
+    active.currentLine = { id: step.id, speaker: step.speaker, name: step.name, who: step.who, text: step.text, stealthEcho: false };
   } else if (step.kind === 'knock_cue') {
     active.currentLine = null;
     active.effects.playKnock(step.mode);
@@ -281,6 +334,7 @@ function finishScene(
   const active = rt.active;
   if (!active) return false;
   rt.active = null;
+  if (active.def.stage && active.moment) rt.shown = { ...active.def.stage, ...active.moment, leaving: 0 };
   if (persistFact) {
     const facts = collectSceneCompletionFacts(active.def);
     for (let i = 0; i < facts.length; i++) {
@@ -306,8 +360,10 @@ export function startCustomScene(world: World, def: SceneDef, effects: SceneHost
   const stage = createInitialSceneStage(def);
   const active: ActiveSceneState = {
     def,
+    steps: def.steps,
     effects,
     stage,
+    moment: def.stage ? { from: null, to: firstShotOf(STAGES[def.stage.key]), sec: 0, leaving: null } : null,
     stepIndex: 0,
     stepElapsedMs: 0,
     stepStarted: false,
@@ -321,6 +377,7 @@ export function startCustomScene(world: World, def: SceneDef, effects: SceneHost
     currentLine: null,
   };
   rt.active = active;
+  rt.shown = null;
   // Apply scene-root stage cues that are not already overridden on step 0.
   const firstStep = def.steps[0];
   dispatchStageDiff(active, applyStageCues(world, stage, {
@@ -336,7 +393,7 @@ export function startCustomScene(world: World, def: SceneDef, effects: SceneHost
 
 /** Starts a catalog scene by `SceneId` on `world`, replacing any previously active scene cleanly. */
 export function startScene(world: World, sceneId: SceneId, effects: SceneHostEffects): boolean {
-  const def = SCENES_BY_ID[sceneId];
+  const def = sceneId === 'stage' ? null : SCENES_BY_ID[sceneId];
   if (!def) return false;
   return startCustomScene(world, def, effects);
 }
@@ -352,6 +409,12 @@ export function getActiveSceneCameraFrame(
   return resolveActiveCameraFrame(active?.stage ?? null, fallbackX, fallbackY, fallbackZoom);
 }
 
+/** After a question, what is left is what the answer leaves. */
+function takeBranch(active: ActiveSceneState): void {
+  const step = active.steps[active.stepIndex];
+  if (step?.kind === 'knock_wait' && step.branch) active.steps = [...active.steps.slice(0, active.stepIndex + 1), ...step.branch(active.knocked)];
+}
+
 /** Advances the active scene deterministically by `dtSec` seconds. */
 export function stepActiveScene(
   world: World,
@@ -365,13 +428,14 @@ export function stepActiveScene(
   const dtMs = Number.isFinite(dtSec) && dtSec > 0 ? dtSec * 1000 : 0;
   if (dtMs <= 0) return;
 
-  const step = active.def.steps[active.stepIndex];
+  const step = active.steps[active.stepIndex];
   if (!step) {
     finishScene(world, rt, false, true, storage);
     return;
   }
 
   active.stepElapsedMs += dtMs;
+  if (active.moment) active.moment = { ...active.moment, sec: active.moment.sec + dtSec };
   let dirty = stepStageRuntime(active.stage, dtSec);
 
   // Interpolate table light smoothly over the current step duration (when transitioning).
@@ -392,14 +456,14 @@ export function stepActiveScene(
       active.effects.playBreath(step.speaker);
     }
     if (active.stepElapsedMs >= step.durationMs) advance = true;
-  } else if (step.kind === 'silence' || step.kind === 'line' || step.kind === 'knock_cue' || step.kind === 'random_line') {
+  } else if (step.kind === 'silence' || step.kind === 'line' || step.kind === 'said' || step.kind === 'knock_cue' || step.kind === 'random_line') {
     if (active.stepElapsedMs >= step.durationMs) advance = true;
   } else if (step.kind === 'knock_wait') {
     if (active.knocked) {
       active.postKnockElapsedMs += dtMs;
       if (active.postKnockElapsedMs >= step.postKnockHoldMs) advance = true;
     } else {
-      if (!active.reminderFired && active.stepElapsedMs >= step.reminderAtMs) {
+      if (!active.reminderFired && step.reminderLine && active.stepElapsedMs >= step.reminderAtMs) {
         active.reminderFired = true;
         emitLine(active, step.reminderLine);
         dirty = true;
@@ -412,8 +476,9 @@ export function stepActiveScene(
   }
 
   if (advance) {
+    takeBranch(active);
     const nextIdx = active.stepIndex + 1;
-    if (nextIdx >= active.def.steps.length) {
+    if (nextIdx >= active.steps.length) {
       finishScene(world, rt, false, true, storage);
       return;
     }
@@ -435,7 +500,7 @@ export function handleSceneKnock(world: World): boolean {
   const active = rt.active;
   if (!active) return false;
 
-  const step = active.def.steps[active.stepIndex];
+  const step = active.steps[active.stepIndex];
   if (step && step.kind === 'knock_wait' && !active.knocked) {
     active.knocked = true;
     active.postKnockElapsedMs = 0;
@@ -451,7 +516,31 @@ export function handleSceneKnock(world: World): boolean {
 export function skipActiveScene(world: World, storage?: RunSaveStorageLike | null): boolean {
   if (world.netRole === 'client') return false;
   const rt = getRuntime(world);
+  const active = rt.active;
+  if (active) {
+    // It goes as far as the question and no further: nobody answers for the player.
+    const ask = active.steps.findIndex((s, i) => i > active.stepIndex && s.kind === 'knock_wait' && s.branch);
+    if (ask >= 0) {
+      active.effects.stopRadioAudio?.();
+      const shot = active.steps.slice(active.stepIndex + 1, ask).reduce((last, s) => s.shot ?? last, active.moment?.to);
+      if (active.moment && shot && shot !== active.moment.to) active.moment = { from: active.moment.to, to: shot, sec: 0, leaving: null };
+      enterStep(world, rt, active, ask);
+      publish(rt);
+      return true;
+    }
+    takeBranch(active);
+  }
   return finishScene(world, rt, true, true, storage);
+}
+
+/** The scene cannot go on. Gives back what was left to say, so that somebody says it. */
+export function breakActiveScene(world: World): readonly { readonly speaker: string; readonly text: string }[] {
+  const rt = getRuntime(world);
+  const active = rt.active;
+  if (!active) return [];
+  const left = active.steps.slice(active.stepIndex).filter((s) => s.kind === 'said').map((s) => ({ speaker: s.who, text: s.text }));
+  finishScene(world, rt, true, true);
+  return left;
 }
 
 /** Cancels an active scene without persisting completion (e.g., returning to title or dying mid-scene). */

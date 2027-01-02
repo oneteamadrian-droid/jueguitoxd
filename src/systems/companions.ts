@@ -30,6 +30,7 @@ import { getPlayerMedkitState, isPlayerChannelingMedkit } from './medkitSystem';
 import { canStand, cellOf, centreOf, reachFrom, WALKABLE } from './regionPaths';
 import { getRegionSolids } from './regionSolids';
 import { refillSquadAllyForRoom } from './squadAllyWounds';
+import { isOnStage, takeStageSpot } from '../core/narrative/stagedScenes';
 import { getStoryFigures } from './story/storyBeatDriver';
 import { queueStoryLines, type StoryLine } from './story/storyLinePlayer';
 import { isTruceHeld } from './truceState';
@@ -88,7 +89,7 @@ function bring(world: World, st: CompanionRunState, id: CompanionId, at: Readonl
 
 /** Where the scene that brought them has them standing, or beside the first of the squad. */
 function arrivalSpot(world: World, id: CompanionId, index: number): Vec2 {
-  const figure = getStoryFigures(world).find((f) => f.id === (id satisfies StoryFigureId));
+  const figure = takeStageSpot(world, id) ?? getStoryFigures(world).find((f) => f.id === (id satisfies StoryFigureId));
   if (figure) return { x: figure.x, y: figure.y };
   const active = getActiveSectorLookup(world)!;
   const lead = world.livingPlayers()[0] ?? world.player;
@@ -101,7 +102,7 @@ function syncWithStory(world: World, regionId: string, sectorId: string): Compan
   for (const id of COMPANION_IDS) {
     if (!COMPANIONS[id].regions.includes(regionId) || !hasStoryFact(memory, COMPANIONS[id].joinedFact)) continue;
     const st = (world.runtime.companions ??= createCompanionRunState());
-    if (st.retired.includes(id) || st.waiting.includes(id) || st.field.some((c) => c.id === id)) continue;
+    if (isOnStage(world, id) || st.retired.includes(id) || st.waiting.includes(id) || st.field.some((c) => c.id === id)) continue;
     const charges = id === 'goran_leal' && isRefuge(sectorId);
     if (charges || st.field.length >= RULES.maxInField) st.waiting.push(id);
     else bring(world, st, id, arrivalSpot(world, id, st.field.length));
