@@ -57,6 +57,8 @@ test('Two people under the tower: the guest sees it lean and fall, and only Tres
     let isLast = false;
     wait(rig, 150, () => {
       stay();
+      // Somebody of the last assault has to be left, or the room ends and Kael relieves her.
+      if (isLast) for (const e of world.enemies) e.hp = e.maxHp = 1e6;
       isLast ||= world.encounter.bossTaunt === DEPOSITO_ASSAULTS[DEPOSITO_ASSAULTS.length - 1].order;
       if (getCompanion(world, 'nadir')?.up && !isLast) world.enemies.length = 0;
     }, () => Boolean(getLine(world)?.towerBreak));
@@ -68,8 +70,7 @@ test('Two people under the tower: the guest sees it lean and fall, and only Tres
     const mark = getStoryMarkers(world).find((m) => m.beatId === 'deposito_tower_break' && m.choiceId!.startsWith('relieve'))!;
     spots[1] = mark;
     wait(rig, 0.1, stay);
-    // Somebody has to be left, or the room ends and Kael relieves her.
-    for (const e of world.enemies) e.hp = e.maxHp = 1e6;
+    for (const p of world.players) p.invulnTimer = 30;
     rig.hold('guest', 'KeyE', 340);
     assert.ok(!has('act4.nadir.relieved'), 'a guest holds the floor for her, and does not give the order');
     getLine(world)!.towerBreak!.left = 20;
