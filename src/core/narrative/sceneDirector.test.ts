@@ -68,7 +68,7 @@ function createHarness(seed = 'SCENE-TEST') {
       playRadioKnock: (m = 'live') => audioLog.push(`knock:${m}`),
       stopRadioAudio: () => audioLog.push('stop_radio'),
       playLampsDie: () => audioLog.push('lamps_die'),
-      setMusicState: (mode: string) => musicStates.push(mode),
+      setMusicState: (mode: string) => musicStates.push(mode), playHomeMusic: () => musicStates.push('home'),
       triggerActSilence: (actId: string, reason: string) => {
         silenceCalls.push({ actId, reason });
         return true;
@@ -163,7 +163,7 @@ test('3) Skipping an active scene cleanly restores playable state, persists fact
   assert.equal(isBlockingSceneActive(world), false);
   assert.equal(isSceneHoldingRadio(world), false);
   assert.equal(fsm.phase, 'hub');
-  assert.equal(musicStates.at(-1), 'explore');
+  assert.equal(musicStates.at(-1), 'home');
   assert.equal(hasStoryFact(getNarrativeMemory(), 'intro.seen'), true);
 
   // Skip Post-Death Wake-Up: restores Hub and unblocks queued hub_return_death radio line.

@@ -32,6 +32,7 @@ function createMockControllerForWorld(world: World): { ctrl: GameController; sta
       playPickup: noop,
       playBossIntroStinger: noop,
       setMusicState: noop,
+      playHomeMusic: noop,
     },
     input: { clearAll: noop, clearTaps: noop },
     loop: { resetAccumulator: noop, tickCount: 0 },

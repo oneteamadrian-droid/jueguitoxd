@@ -50,7 +50,7 @@ test('an animal stays until somebody comes near, runs away and is not seen again
   const life = planRoomLife(sector);
   const [rat] = life.animals;
   const player = { x: rat.x + 5000, y: rat.y };
-  const world = { players: [player], getLocalPlayer: () => player, projectiles: { forEachActive: () => undefined } } as unknown as World;
+  const world = { players: [player], getLocalPlayer: () => player, projectiles: { raw: [] } } as unknown as World;
   stepRoomLife(life, world, sector, 0.05);
   assert.equal(rat.fled, -1);
   player.x = rat.x - 60;
