@@ -222,6 +222,11 @@ export function getSceneSnapshot(world: World): SceneSnapshot { return getRuntim
 export function getActiveSceneStepIndex(world: World): number { return getRuntime(world).active?.stepIndex ?? 0; }
 export function isSceneActive(world: World): boolean { return getRuntime(world).active !== null; }
 export function isStagedSceneOn(world: World): boolean { return Boolean(runtimeByWorld.get(world)?.snapshot.staged); }
+/** Nobody moves while it is seen, on the host or on a guest. */
+export const isStageFreezing = (world: World): boolean => {
+  const snap = runtimeByWorld.get(world)?.snapshot;
+  return Boolean(snap?.staged && snap.blocksGameplay);
+};
 export function isBlockingSceneActive(world: World): boolean { return Boolean(getRuntime(world).active?.def.blocksGameplay); }
 export function isSceneHoldingRadio(world: World): boolean { return Boolean(getRuntime(world).active?.def.holdsRadio); }
 

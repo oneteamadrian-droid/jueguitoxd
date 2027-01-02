@@ -6,13 +6,17 @@
  */
 import { getCampaignActById } from '../../data/campaignActs';
 import type { SceneAudioCue, SceneCameraCue, SceneDef, SceneId, SceneLampCue } from '../../data/scenes';
+import { STAGES } from '../../data/stages';
+import type { World } from '../World';
 import type { GameController } from '../GameController';
 import {
   abortActiveScene,
   getActiveSceneCameraFrame,
   getSceneSnapshot,
+  getStageNow,
   isBlockingSceneActive,
   isSceneActive,
+  isStageFreezing,
   shouldPlayAct1RollCall,
   shouldPlayOpeningScene,
   skipActiveScene,
@@ -21,12 +25,14 @@ import {
   stepActiveScene,
   type SceneHostEffects,
 } from '../narrative/sceneDirector';
+import { finishStage, getStageFrame, setStageHost, stageFloorSpot } from '../narrative/stagedScenes';
 import { forwardRadioFx } from '../net/netFxPipeline';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory } from '../save/worldSaveStore';
+import { syncSoundtrack } from './controllerAtmosphereBridge';
 import { blurActiveElement, emitHudNow, type ControllerState } from './controllerState';
 
-export { abortActiveScene, getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive };
+export { abortActiveScene, getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, isStageFreezing };
 
 function resolveCurrentActId(ctrl: GameController): string {
   const ctx = getWorldCampaignContext(ctrl.world);
@@ -40,6 +46,12 @@ function applySceneAudioCue(ctrl: GameController, cue: SceneAudioCue, sceneId: S
     return;
   }
   ctrl.audio.setMusicState?.(cue, actId);
+}
+
+/** Null gives the place its music back. */
+export function playStageMusic(ctrl: GameController, cue: SceneAudioCue | null): void {
+  if (cue) applySceneAudioCue(ctrl, cue, 'stage');
+  else syncSoundtrack(ctrl);
 }
 
 function applySceneLampAudio(ctrl: GameController, cue: SceneLampCue): void {
@@ -67,6 +79,14 @@ function buildSceneEffects(ctrl: GameController, state: ControllerState): SceneH
     applyLampCue: (cue) => applySceneLampAudio(ctrl, cue),
     applyAudioState: (cue, sceneId) => applySceneAudioCue(ctrl, cue, sceneId),
     onSceneFinished: (sceneId: SceneId) => {
+      if (sceneId === 'stage') {
+        const at = getStageNow(ctrl.world);
+        if (at) finishStage(ctrl.world, at);
+        // What was pressed to skip is not a shot.
+        ctrl.input.clearTaps();
+        emitHudNow(ctrl, state);
+        return;
+      }
       if (sceneId === 'maras_table_opening' || sceneId === 'post_death_wakeup' || sceneId === 'amarra_bed7') {
         if (ctrl.fsm.is('hub')) {
           ctrl.audio.setMusicState?.('explore', ctrl.world.room.biomeId, false);
@@ -94,8 +114,9 @@ export function startControllerScene(
     : startCustomScene(ctrl.world, sceneOrId, effects);
 }
 
-/** Subscribes to phase transitions so leaving to Title cleanly aborts any active scene. */
-export function bindSceneEvents(ctrl: GameController): void {
+/** Leaving to the title aborts any active scene, and whatever is staged in a room is played here. */
+export function bindSceneEvents(ctrl: GameController, state: ControllerState): void {
+  setStageHost(ctrl.world, (def) => ctrl.fsm.is('playing') && !isSceneActive(ctrl.world) && startControllerScene(ctrl, state, def));
   ctrl.bus.on('phaseChanged', ({ to }) => {
     if (to === 'title') {
       abortActiveScene(ctrl.world);
@@ -138,6 +159,53 @@ export function sceneOnExpeditionStart(ctrl: GameController, state: ControllerSt
   const actOrder = ctx.inCampaignExpedition ? getCampaignActById(ctx.actId).order : 0;
   if (!shouldPlayAct1RollCall(ctrl.world.netRole, actOrder, getNarrativeMemory())) return false;
   return startScene(ctrl.world, 'act1_roll_call', buildSceneEffects(ctrl, state));
+}
+
+const WALK_RATE = 4.5;
+const MIN_WALK_PX_SEC = 46;
+
+interface Walker { x: number; y: number; prevX: number; prevY: number; vx: number; vy: number }
+
+/** One step towards a mark. Gives back what it covered. */
+function walkTo(who: Walker, to: { readonly x: number; readonly y: number }, dt: number): number {
+  const dx = to.x - who.x;
+  const dy = to.y - who.y;
+  const far = Math.hypot(dx, dy);
+  const step = Math.min(far, Math.max(MIN_WALK_PX_SEC, far * WALK_RATE) * dt);
+  Object.assign(who, { prevX: who.x, prevY: who.y, vx: 0, vy: 0 });
+  if (far < 0.5) return 0;
+  Object.assign(who, { x: who.x + (dx / far) * step, y: who.y + (dy / far) * step, vx: dx / far * (step / dt), vy: dy / far * (step / dt) });
+  return step;
+}
+
+/** While a cinematic goes on nothing of the simulation runs: the squad walks to its marks, looks, and that is all. */
+function standForStage(world: World, dt: number): void {
+  const now = getStageNow(world);
+  const frame = getStageFrame(world);
+  if (!now || !frame) return;
+  const def = STAGES[now.key];
+  const [tx, ty] = def.tres ?? [-60, 0];
+  const who = getSceneSnapshot(world).currentLine?.who;
+  const speaker = frame.cast.find((c) => c.seen > 0.5 && def.roles[c.id].as === who) ?? frame.camera;
+  const spot = (behind: number, side: number) => stageFloorSpot(world, now, { x: tx - behind, y: ty + side });
+  world.players.forEach((p, i) => {
+    const to = spot(i * 30, i === 0 ? 0 : i % 2 === 0 ? 34 : -34);
+    p.walkDistance += to ? walkTo(p, to, dt) : walkTo(p, p, dt);
+    p.aimAngle = Math.atan2(speaker.y - p.y, speaker.x - p.x);
+  });
+  world.runtime.companions?.field.forEach((c, i) => {
+    const to = spot(46, i % 2 === 0 ? 46 : -46);
+    walkTo(c, to ?? c, dt);
+  });
+}
+
+/** True while a staged cinematic owns the whole step. */
+export function stepStagedCinematic(ctrl: GameController, state: ControllerState, dt: number): boolean {
+  if (!isStageFreezing(ctrl.world)) return false;
+  for (const input of state.remoteInputs.values()) input.clear();
+  standForStage(ctrl.world, dt);
+  tickSceneForPhase(ctrl, dt);
+  return true;
 }
 
 /** Advances the active scene only when the game is in the matching live phase (host/solo only). */

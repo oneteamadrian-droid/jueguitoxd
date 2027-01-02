@@ -1,9 +1,12 @@
 import type { BiomePalette } from '../../core/config';
 import type { World } from '../../core/World';
+import { getStageFrame } from '../../core/narrative/stagedScenes';
 import { getWorldTacticalProps } from '../../core/world/tacticalRoomProps';
 import { ANHEL_RULES } from '../../data/companions';
 import { areRoomLampsOut } from '../../data/roomLight';
-import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX } from '../../data/visualPalette';
+import { STAGES } from '../../data/stages';
+import { isStageThing } from '../../data/stages/stageTypes';
+import { ACT1_LAMP_AMBER_HEX, MUZZLE_WARM_WHITE_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import type { DynamicLight2D, DynamicLightCategory, DynamicLightsSnapshot } from '../rendererContract';
 import { getRoomCornerLightAnchors } from './arenaPropsLayer';
@@ -38,6 +41,21 @@ export function createDynamicLightPool(): PooledDynamicLightBuffer {
     slots.push({ x: 0, y: 0, radius: 0, color: '#ffffff', alpha: 0, priority: 0, category: 'flash' });
   }
   return { slots, count: 0 };
+}
+
+/** A lamp of a scene at its fullest, and what lets you see a face without a lamp. */
+const STAGE_LAMP_ALPHA = 0.24;
+const STAGE_FACE_ALPHA = 0.2;
+const STAGE_FACE_R = 104;
+
+function injectStageLights(world: World, pool: PooledDynamicLightBuffer): void {
+  const frame = getStageFrame(world);
+  if (!frame) return;
+  for (const l of frame.lights) writePooledLight(pool, l.x, l.y, l.r * Math.sqrt(Math.min(1, l.a)), l.hex, l.a * STAGE_LAMP_ALPHA, 95, 'station');
+  const dark = Math.min(1, frame.dark * 2);
+  if (dark < 0.05) return;
+  const { roles } = STAGES[frame.key];
+  for (const c of frame.cast) if (!isStageThing(roles[c.id].as) && c.seen > 0.05) writePooledLight(pool, c.x, c.y - 14, STAGE_FACE_R * dark * c.seen, UI_ROLE_HEX, STAGE_FACE_ALPHA * c.seen, 94, 'station');
 }
 
 function writePooledLight(
@@ -247,6 +265,7 @@ export function collectDynamicLightsPooled(
   // When the flashlight fails the lamps of the place go with it.
   const power = getFlashlightPower(world);
   if (power < 1) for (let i = firstLamp; i < pool.count; i++) pool.slots[i].alpha *= 0.12 + 0.88 * power;
+  injectStageLights(world, pool);
   injectCorpseLightsPooled(world, pool, writePooledLight);
   injectStoryRoomLightsPooled(world, pulseClock, pool, writePooledLight);
   const riftPulse = readRiftEntryPulse(world, pulseClock);

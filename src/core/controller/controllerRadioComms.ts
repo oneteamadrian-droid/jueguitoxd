@@ -121,7 +121,7 @@ export function radioOnSquadDecision(
 }
 
 export function bindRadioCommEvents(ctrl: GameController, state: ControllerState): void {
-  bindSceneEvents(ctrl);
+  bindSceneEvents(ctrl, state);
   ctrl.bus.on('fallenEchoSpawned', ({ allyId }) => {
     transmit(ctrl, state, 'fallen_echo_spawn', currentAct(ctrl), allyId);
   });

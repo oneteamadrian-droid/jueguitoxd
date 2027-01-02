@@ -60,6 +60,7 @@ import {
 import { getArenaLook } from '../regionArt/arenaBake';
 import { drawTacticalProp25D } from './tacticalPropsRender25D';
 import { appendStoryFigureYSortItems } from '../layers/storyMarkerLayer';
+import { appendStageYSortItems, isPlayingPart } from '../layers/stageLayer';
 
 function drawCornerFixture25D(
   ctx: CanvasRenderingContext2D,
@@ -277,6 +278,7 @@ export function buildRoomYSortQueue(
   }
 
   getCompanions(world).forEach((c, i) => {
+    if (isPlayingPart(world, c.id)) return;
     queue.push({
       // On the tower she goes over it, and behind whoever walks past its feet.
       footY: computeActorFootY(lerp(c.prevY, c.y, alpha), c.radius) + (c.up ? 14 : 0),
@@ -287,6 +289,7 @@ export function buildRoomYSortQueue(
   });
 
   appendLineYSortItems(queue, world, alpha, clock);
+  appendStageYSortItems(queue, world, clock);
 
   const reyes = world.runtime.reyes;
   if (reyes && isReyesDrawn(world)) {

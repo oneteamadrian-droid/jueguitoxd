@@ -30,6 +30,8 @@ export interface StageRequest {
 type StageHost = (def: SceneDef) => boolean;
 const hosts = new WeakMap<World, StageHost>();
 const afters = new WeakMap<World, () => void>();
+const rooms = new WeakMap<World, string>();
+const roomOf = (world: World): string => world.runtime.worldRegion?.activeSectorId ?? '';
 
 /** The controller, which has the sound and the phase of the game. Without one, the words go to the subtitles. */
 export function setStageHost(world: World, host: StageHost): void {
@@ -50,14 +52,30 @@ export function isStagePeaceful(world: World): boolean {
   return !shots && world.mortarTelegraphs.length === 0;
 }
 
-/** Spots of the cast that would be inside a wall, seen from one side or the other. */
+/** Somewhere near the mark, in the numbers of the scene. Null when it is not floor. */
+export function stageFloorSpot(world: World, at: StagePlace, p: Vec2): Vec2 | null {
+  const sector = getActiveWorldRegion(world)?.sector;
+  const to = { x: at.x + p.x * at.flip, y: at.y + p.y };
+  return !sector || isOpenFloor(sector, to.x, to.y) ? to : null;
+}
+
+/** Nobody lies on top of an altar. */
+const BESIDE_PX = 64;
+
+/** Spots of the cast that would be inside a wall or on a thing of the room, seen from one side or the other. */
 export function crowdedSpots(world: World, def: StageDef, at: { readonly x: number; readonly y: number }, flip: 1 | -1): number {
   const sector = getActiveWorldRegion(world)?.sector;
   if (!sector) return 0;
   let count = 0;
   const spots = [...shotStatesOf(def).values()].flatMap((s) => [...s.cast.values()]);
   if (def.tres) spots.push({ x: def.tres[0], y: def.tres[1], face: 0, pose: 'idle', seen: 1, act: 0 });
-  for (const s of spots) if (s.seen > 0 && !isOpenFloor(sector, at.x + s.x * flip, at.y + s.y)) count++;
+  for (const s of spots) {
+    if (s.seen <= 0) continue;
+    const x = at.x + s.x * flip;
+    const y = at.y + s.y;
+    if (!isOpenFloor(sector, x, y)) count += 2;
+    else if (sector.interactables.some((n) => Math.hypot(n.x - x, n.y - y) < BESIDE_PX)) count++;
+  }
   return count;
 }
 
@@ -102,12 +120,14 @@ export function requestStage(world: World, req: StageRequest): boolean {
   const def = STAGES[req.key];
   const host = hosts.get(world);
   if (!def || !host || world.netRole === 'client' || !isStagePeaceful(world)) return false;
+  afters.delete(world);
   const stage: StagePlace = { key: req.key, x: req.x, y: req.y, flip: req.flip ?? roomierSide(world, def, req) };
   const started = host({
     id: 'stage', mode: def.kind, stageMode: def.kind, soloOnly: false, blocksGameplay: def.kind === 'cinematic', holdsRadio: true,
     steps: buildStageSteps(def, def.script, req.lines, req.answer), stage,
   });
   if (started && req.after) afters.set(world, req.after);
+  if (started) rooms.set(world, roomOf(world));
   return started;
 }
 
@@ -183,7 +203,7 @@ export function watchStage(world: World): void {
   const now = getStageNow(world);
   if (!now || now.leaving !== null || !isSceneActive(world) || STAGES[now.key].kind !== 'framing') return;
   const me = world.player;
-  if (isStagePeaceful(world) && Math.hypot(me.x - now.x, me.y - now.y) <= STAGE_REACH_PX) return;
+  if (isStagePeaceful(world) && roomOf(world) === rooms.get(world) && Math.hypot(me.x - now.x, me.y - now.y) <= STAGE_REACH_PX) return;
   queueStoryLines(world, breakActiveScene(world));
 }
 

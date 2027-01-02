@@ -1,6 +1,8 @@
 /** Scenes of the Citadel that are seen in the room. What each one leaves is in `docs/archive/ENTREGA_ESCENAS.md`. */
+import { ELEMENTAL_LIGHT_HEX } from '../visualPalette';
 import type { StageDef, StageSpot } from './stageTypes';
 
+const COLD = ELEMENTAL_LIGHT_HEX.frost;
 const AWAY = 0;
 const TO_TRES = Math.PI;
 
@@ -21,11 +23,12 @@ export const ACT3_STAGES: Readonly<Record<string, StageDef>> = {
     },
     shots: {
       waiting: { camera: [60, 0, 1], cast: { ...CLOISTER_BEDS, lamp: { x: 158, y: -8, act: 1 }, mara: { x: 96, y: 0, face: AWAY } } },
-      watch: { blend: 1.6, camera: [54, 0, 1.4], dark: 0.5, lights: { lamp: { x: 158, y: -34, r: 210, a: 0.95 } }, cast: { mara: { x: 88, face: TO_TRES } } },
-      voice: { blend: 2, camera: [92, 0, 1.24], dark: 0.66, cast: { mara: { x: 100, face: AWAY } } },
-      hands: { blend: 0.55, camera: [86, 0, 1.34], dark: 0.74, audio: 'silence', sound: 'exhale', cast: beds(1) },
-      truth: { blend: 1.4, camera: [40, -6, 1.85], dark: 0.86, lights: { lamp: { a: 0.7 } }, cast: { mara: { x: 62, face: TO_TRES } } },
-      after: { blend: 1.8, camera: [86, 0, 1.2], dark: 0.6, cast: { ...beds(0), mara: { x: 236, y: 2, seen: 0 } } },
+      watch: { blend: 1.6, camera: [54, 0, 1.4], dark: 0.42, lights: { lamp: { x: 158, y: -34, r: 210, a: 1 } }, cast: { mara: { x: 88, face: TO_TRES } } },
+      voice: { blend: 2, camera: [92, 0, 1.24], dark: 0.55, cast: { mara: { x: 100, face: AWAY } } },
+      hands: { blend: 0.55, camera: [86, 0, 1.34], dark: 0.64, audio: 'silence', sound: 'exhale', cast: beds(1),
+        lights: { back: { x: 52, y: -92, r: 190, hex: COLD, a: 0.95 }, front: { x: 116, y: 70, r: 190, hex: COLD, a: 0.95 } } },
+      truth: { blend: 1.4, camera: [40, -6, 1.85], dark: 0.68, lights: { lamp: { a: 0.9 }, back: { a: 0.6 }, front: { a: 0.6 } }, cast: { mara: { x: 62, face: TO_TRES } } },
+      after: { blend: 1.8, camera: [86, 0, 1.2], dark: 0.4, cast: { ...beds(0), mara: { x: 236, y: 2, seen: 0 } } },
     },
     script: [
       { wait: 1.2, shot: 'watch' },

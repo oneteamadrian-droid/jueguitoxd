@@ -8,10 +8,11 @@ import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker'
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
+import { getSceneSnapshot } from '../narrative/sceneDirector';
 import { sayLeadOnly } from './guestActions';
 import { interactAs } from './interactions';
 import { isKnockHeldBack } from './controllerRadioComms';
-import { isBlockingSceneActive, isSceneActive, skipCurrentScene } from './controllerScenes';
+import { isBlockingSceneActive, isSceneActive, isStageFreezing, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { ODD_CUE } from '../oddTypes';
@@ -44,14 +45,21 @@ function skipSceneOrSayWhose(ctrl: GameController, state: ControllerState): void
   else skipCurrentScene(ctrl);
 }
 
+/** Inside a scene, a knock: whoever leads answers for everybody. */
+function answerStage(ctrl: GameController, state: ControllerState): void {
+  if (ctrl.world.netRole !== 'client') ctrl.knockRadio();
+  else if (getSceneSnapshot(ctrl.world).awaitingKnock) sayLeadOnly(ctrl, state, 'scene');
+}
+
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
   if (hasOpenModalNav()) return;
-  const blockingScene = isBlockingSceneActive(ctrl.world);
+  const frozen = isStageFreezing(ctrl.world);
+  const blockingScene = isBlockingSceneActive(ctrl.world) || frozen;
   const connected = state.gamepad.poll(ctrl.input, {
-    interact: () => { if (!blockingScene) handleShortcut(ctrl, state, 'KeyE'); },
+    interact: () => { if (!blockingScene || frozen) handleShortcut(ctrl, state, 'KeyE'); },
     cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
-    togglePause: () => { if (isSceneActive(ctrl.world)) skipSceneOrSayWhose(ctrl, state); else ctrl.pause(); },
-    radioKnock: () => { if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
+    togglePause: () => { if (isSceneActive(ctrl.world) || frozen) skipSceneOrSayWhose(ctrl, state); else ctrl.pause(); },
+    radioKnock: () => { if (frozen) answerStage(ctrl, state); else if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
   });
   if (connected && state.gamepad.isDriving) {
     globalInputDeviceTracker.reportActivity('gamepad', Date.now());
@@ -361,10 +369,11 @@ function switchWeaponSlotShortcut(ctrl: GameController, state: ControllerState, 
 export function handleShortcut(ctrl: GameController, state: ControllerState, code: string): void {
   const phase = ctrl.fsm.phase;
   if (phase === 'title') return; // `TitleOverlay` owns its keys.
-  if (isSceneActive(ctrl.world)) {
+  const frozen = isStageFreezing(ctrl.world);
+  if (isSceneActive(ctrl.world) || frozen) {
     if (code === 'Escape') { skipSceneOrSayWhose(ctrl, state); return; }
-    if (isBlockingSceneActive(ctrl.world)) {
-      if (code === 'KeyT') ctrl.knockRadio();
+    if (isBlockingSceneActive(ctrl.world) || frozen) {
+      if (code === 'KeyT' || (code === 'KeyE' && frozen)) answerStage(ctrl, state);
       else if (code === 'KeyN') ctrl.toggleMute();
       return;
     }
