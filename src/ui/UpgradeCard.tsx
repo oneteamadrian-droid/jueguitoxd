@@ -66,6 +66,7 @@ export const UpgradeCard: React.FC<UpgradeCardProps> = ({
     <button
       type="button"
       data-testid={`upgrade-card-${idx + 1}`}
+      data-pad-first=""
       disabled={unaffordable}
       onClick={() => onSelect(opt.id)}
       style={cardStyle}

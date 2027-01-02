@@ -25,8 +25,10 @@ import {
   ForgeRunesTabPanel,
   ForgeUpgradeTabPanel,
 } from './BlacksmithForgePanels';
+import { stepTab, useModalNav } from '../useGamepadUi';
 
-export type ForgeTab = 'upgrade' | 'runes' | 'dismantle';
+const FORGE_TABS = ['upgrade', 'runes', 'dismantle'] as const;
+export type ForgeTab = (typeof FORGE_TABS)[number];
 
 interface BlacksmithForgeModalProps {
   equipment: HudEquipmentSnapshot;
@@ -54,6 +56,7 @@ export const BlacksmithForgeModal: React.FC<BlacksmithForgeModalProps> = ({
   onClose,
 }) => {
   const [tab, setTab] = useState<ForgeTab>('upgrade');
+  const navRef = useModalNav('blacksmith-forge-modal', onClose, { onTabSwitch: (dir) => setTab((t) => stepTab(FORGE_TABS, t, dir)) });
   const [slotFilter, setSlotFilter] = useState<EquipmentSlot | 'all'>('all');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [selectedSocketIdx, setSelectedSocketIdx] = useState<number>(0);
@@ -114,6 +117,7 @@ export const BlacksmithForgeModal: React.FC<BlacksmithForgeModalProps> = ({
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
         <div
+          ref={navRef}
           className="crucible-modal-shell w-full max-w-5xl my-auto shrink-0 modal-card-compact flex flex-col overflow-hidden text-[#ece3cf]"
           onClick={(e) => e.stopPropagation()}
         >

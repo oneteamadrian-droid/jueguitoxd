@@ -19,7 +19,7 @@ src/systems/*   Sistemas a 60 Hz (armas, reliquias, skills, IA/jefes, Levantados
                 salas, Descenso, radio, Amarra). Jamás importan estado cliente UI/HUD (`screenClarity`, `src/ui/`).
    ▲
 src/engine/*    Infraestructura determinista (GameLoop, SeededRng, RngStreamRegistry, EventBus, Camera,
-                InputManager, RemoteInput, MultiplayerClient, SpatialHashGrid, ObjectPool, net/, assets/,
+                InputManager, GamepadAdapter, LocalPadInput, RemoteInput, MultiplayerClient, SpatialHashGrid, ObjectPool, net/, assets/,
                 AudioEngine + engine/audio/*).
    ▲
 src/audio/*     Presentación Web Audio API (mixBus, ambience, adaptiveMusicLayers, audioStateDirector de

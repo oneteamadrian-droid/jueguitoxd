@@ -17,6 +17,7 @@ import { World } from '../core/World';
 import { finalizeEnemyDeath } from '../core/world/worldEnemyDeath';
 import { CORPSE_RULES, getTacticFlags } from '../data/levantados';
 import { EventBus } from '../engine/EventBus';
+import { GamepadAdapter, PAD } from '../engine/GamepadAdapter';
 import { InputManager } from '../engine/InputManager';
 import { SeededRng } from '../engine/SeededRng';
 import { createEnemy } from '../entities/Enemy';
@@ -36,6 +37,7 @@ import {
   resolveLevantadoPursuitVector,
 } from './levantadoBehavior';
 import { getSomaticFearSignals } from './somaticFearSystem';
+import { updateWeaponSystem } from './WeaponSystem';
 
 const DT = 1 / 60;
 const pointer = new InputManager().pointer;
@@ -180,6 +182,24 @@ test('2. Nameless rising corpse cuts instantly, while Reyes/Name requires ~0.75 
     if (res.cutCompleted) cutDone = true;
   }
   assert.equal(cutDone, true);
+  assert.equal(world.runtime.risingCorpses.length, 0);
+});
+
+test('2b. RB on the pad cuts a heavy body while it is held, without lighting the tracking beam', () => {
+  const world = makeRiftWorld('PAD_CUT');
+  world.runtime.risingCorpses.push({
+    id: world.allocId(), archetype: 'sniper', x: world.player.x + 40, y: world.player.y, angle: 0, radius: 14, isElite: false,
+    elapsed: 0.1, maxHp: 180, baseSpeed: 100, risenAs: 'reyes', lastAction: 'hold_line', neckPulseActive: true, neckPulsePhase: 0.2,
+  });
+  const input = new InputManager();
+  const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: i === PAD.RB, value: i === PAD.RB ? 1 : 0 }));
+  const adapter = new GamepadAdapter({ getPads: () => [{ connected: true, axes: [0, 0, 0, 0], buttons }], isPageActive: () => true });
+  for (let i = 0; i <= Math.ceil(HEAVY_CORPSE_CUT_HOLD_SEC / DT); i++) {
+    adapter.poll(input, { interact: () => undefined, cycleWeapon: () => undefined, togglePause: () => undefined });
+    input.tickBuffers(DT);
+    updateWeaponSystem(world, input, DT);
+    assert.equal(world.player.trackingActive, false);
+  }
   assert.equal(world.runtime.risingCorpses.length, 0);
 });
 

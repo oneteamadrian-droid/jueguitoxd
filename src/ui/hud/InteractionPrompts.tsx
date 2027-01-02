@@ -2,6 +2,7 @@ import React from 'react';
 import { MAX_EQUIPPED_WEAPONS, WEAPON_META_MAP } from '../../core/config';
 import type { HudSnapshot } from '../../core/types';
 import { ACT1_FOOTLOCKER_TEXTS } from '../../data/act1Footlocker';
+import { resolveInputGlyph, type InputGlyphMode } from '../../systems/diegeticOnboarding';
 
 export interface InteractionPromptActions {
   onOpenAltar: () => void;
@@ -16,7 +17,7 @@ export interface InteractionPromptActions {
 
 interface InteractionPrompt {
   testId: string;
-  keyLabel: string;
+  keyLabel: 'E' | 'F';
   label: string;
   accent: string;
   disabled?: boolean;
@@ -71,10 +72,11 @@ export interface InteractionPromptsProps {
   actions: InteractionPromptActions;
   /** `boxed` lists them all under the top strip; `plain` writes only the first one, without a box. */
   variant: 'boxed' | 'plain';
+  inputMode?: InputGlyphMode;
 }
 
 /** The key is drawn, the action is in words, and a tap or a click does the same as the key. */
-export const InteractionPrompts: React.FC<InteractionPromptsProps> = ({ hud, actions, variant }) => {
+export const InteractionPrompts: React.FC<InteractionPromptsProps> = ({ hud, actions, variant, inputMode = 'pc' }) => {
   const plain = variant === 'plain';
   const prompts = listInteractionPrompts(hud, actions);
   const shown = plain ? prompts.slice(0, 1) : prompts;
@@ -96,7 +98,7 @@ export const InteractionPrompts: React.FC<InteractionPromptsProps> = ({ hud, act
           }`}
           style={plain ? undefined : { borderColor: prompt.accent }}
         >
-          <kbd className="text-[13px] font-semibold px-1.5 py-0.5 mr-2 border rounded-sm" style={{ borderColor: prompt.accent }}>{prompt.keyLabel}</kbd>
+          <kbd className="text-[13px] font-semibold px-1.5 py-0.5 mr-2 border rounded-sm" style={{ borderColor: prompt.accent }}>{resolveInputGlyph(prompt.keyLabel, inputMode)}</kbd>
           {prompt.label}
         </button>
       ))}

@@ -8,6 +8,7 @@ import {
 } from '../systems/synergyEvaluator';
 import { RewardSynergyCallout } from './hud/RewardSynergyCallout';
 import { UpgradeCard } from './UpgradeCard';
+import { useModalNav } from './useGamepadUi';
 
 interface UpgradeModalProps {
   mode: UpgradeModalMode;
@@ -56,6 +57,13 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
   onDeclineWeaponOffer,
   onOpenBlacksmith,
 }) => {
+  // Pulse is also on B: pressed in the heat of a fight it must not throw a reward away. The first press goes to the exit.
+  const navRef = useModalNav('upgrade-modal', () => {
+    const exit = navRef.current?.querySelector<HTMLButtonElement>('[data-pad-exit]');
+    if (!exit || document.activeElement === exit) exit?.click();
+    else exit.focus();
+  });
+
   if (mode === 'weapon_swap' && pendingWeaponOffer) {
     const incomingMeta = WEAPON_META_MAP[pendingWeaponOffer];
     const slot0Id = unlockedWeapons[0];
@@ -69,7 +77,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
         className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/88"
       >
         <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-          <div className="crucible-modal-shell w-full max-w-2xl flex flex-col items-center my-auto shrink-0 p-5 sm:p-6 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
+          <div ref={navRef} className="crucible-modal-shell w-full max-w-2xl flex flex-col items-center my-auto shrink-0 p-5 sm:p-6 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
             <div className="text-[13px] text-[#c9973e] mb-1">
               Límite de armas (2 ranuras)
             </div>
@@ -114,6 +122,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                     key={id}
                     type="button"
                     data-testid={`replace-slot-${idx + 1}`}
+                    data-pad-first=""
                     onClick={() => onReplaceWeaponSlot(idx)}
                     className="y2k-card group flex flex-col justify-between text-left p-4 min-h-[44px] cursor-pointer"
                   >
@@ -147,6 +156,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             <button
               type="button"
               data-testid="decline-weapon-button"
+              data-pad-exit=""
               onClick={onDeclineWeaponOffer}
               className="y2k-btn-ghost w-full min-h-[44px] px-5 py-2 text-sm font-semibold cursor-pointer"
             >
@@ -226,7 +236,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
       className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/88"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-        <div className="w-full max-w-4xl flex flex-col items-center my-auto shrink-0 pb-2 text-[#ece3cf]">
+        <div ref={navRef} data-gamepad-nav-root="true" className="w-full max-w-4xl flex flex-col items-center my-auto shrink-0 pb-2 text-[#ece3cf]">
           <div className={`text-[13px] mb-1 ${eyebrowColor}`}>{eyebrow}</div>
 
           <h2 className="m-0 font-display font-semibold text-2xl sm:text-4xl text-[#ece3cf] text-center mb-1.5">
@@ -279,6 +289,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
                   <button
                     type="button"
                     data-testid="skip-for-gold-button"
+                    data-pad-exit=""
                     onClick={onSkipForGold}
                     className="y2k-btn-primary min-h-[44px] px-4 text-sm font-semibold cursor-pointer"
                   >
@@ -342,6 +353,7 @@ export const UpgradeModal: React.FC<UpgradeModalProps> = ({
             <button
               type="button"
               data-testid="skip-pact-button"
+              data-pad-exit=""
               onClick={mode === 'weapon_swap' ? onDeclineWeaponOffer : onSkipCursedPact}
               className="y2k-btn-ghost mt-4 min-h-[44px] px-6 py-2 text-sm font-semibold cursor-pointer"
             >

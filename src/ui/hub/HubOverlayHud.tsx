@@ -11,10 +11,12 @@ import type { AmarraStationInteractionResult, HubStationId } from '../../core/hu
 import type { RunSavePreview } from '../../core/save/runSaveTypes';
 import type { HudSnapshot } from '../../core/types';
 import { isRetiredCrossroadsActId } from '../../data/campaignWorldLore';
+import { resolveInputGlyph } from '../../systems/diegeticOnboarding';
 import { CharacterCustomizer } from '../CharacterCustomizer';
 import { resolvePreviewWeapon } from './LockerPanel';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
 import { ResumeRunBanner } from '../ResumeRunBanner';
+import { useInputGlyphMode, useModalNav } from '../useGamepadUi';
 import { HubCampDrawer } from './HubCampDrawer';
 import { HubStationModals, type ActiveHubModalKind } from './HubStationModals';
 
@@ -51,6 +53,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
   const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
+  const glyphMode = useInputGlyphMode();
 
   const anyOverlayOpen = modal !== 'none' || drawerOpen || showCrucibleBoard || activeBeat !== null;
   useEffect(() => {
@@ -113,6 +116,8 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
         setActiveBeat(notice.beat);
         return;
       }
+      if (notice.kind === 'toggle_map') { openModal('cartographer'); return; }
+      if (notice.kind === 'toggle_build') { setActiveBeat(null); setDrawerOpen(true); return; }
       if (notice.kind !== 'hub_station') return;
       const station: HubStationId = notice.station;
       if (station === 'blacksmith_forge') { setDrawerOpen(false); onOpenBlacksmith(); }
@@ -161,6 +166,8 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [modal, drawerOpen, activeBeat, showAppearance, closeModal, closeDrawer, dismissBeat, openModal, restoreGameplayFocus, notebookPage, turnNotebookTo]);
+
+  const beatRef = useModalNav('hub-amarra-beat', dismissBeat, { enabled: activeBeat !== null && modal === 'none' && !drawerOpen });
 
   if (!hub) return null;
 
@@ -232,7 +239,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             }`}
           >
             <span>Campamento</span>
-            {!isTouchMode && <span className="text-[13px] text-[#a39e93]">[Tab]</span>}
+            {!isTouchMode && <span className="text-[13px] text-[#a39e93]">[{resolveInputGlyph('TAB', glyphMode)}]</span>}
           </button>
         </div>
       </div>
@@ -253,7 +260,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
 
       {activeBeat && modal === 'none' && !drawerOpen && (
         <div className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-3" style={{ bottom: isTouchMode ? '134px' : '24px' }}>
-          <div data-testid="hub-amarra-beat-card" className="pointer-events-auto w-full max-w-lg bg-[#0e0f11]/96 border border-[#3a352c] px-4 py-3 text-left flex flex-col gap-2 shadow-2xl">
+          <div ref={beatRef} data-gamepad-nav-root="true" data-testid="hub-amarra-beat-card" className="pointer-events-auto w-full max-w-lg bg-[#0e0f11]/96 border border-[#3a352c] px-4 py-3 text-left flex flex-col gap-2 shadow-2xl">
             <div className="text-[13px] font-medium text-[#c9973e]">{activeBeat.title}</div>
             <div className="space-y-1 text-sm text-[#ece3cf] leading-relaxed">
               {activeBeat.lines.map((line) => <p key={line} className="m-0">{line}</p>)}
@@ -281,7 +288,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             className="pointer-events-auto min-h-[48px] px-4 py-2 bg-[#0e0f11]/95 border border-[#a47c43] flex items-center gap-3 cursor-pointer"
           >
             <span className="px-2 py-0.5 text-[13px] font-semibold bg-[#33270f] border border-[#a47c43] text-[#ece3cf]">
-              {isTouchMode ? 'Tocar' : '[E]'}
+              {isTouchMode ? 'Tocar' : `[${resolveInputGlyph('E', glyphMode)}]`}
             </span>
             <div className="text-left">
               <div className="font-display font-semibold text-sm text-[#ece3cf] leading-tight">{near.name}</div>

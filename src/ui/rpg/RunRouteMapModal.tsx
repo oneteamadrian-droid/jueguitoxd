@@ -2,6 +2,7 @@ import React from 'react';
 import type { HudActRouteNode, HudActRouteSnapshot } from '../../core/types';
 import type { DoorRewardKind } from '../../core/world/runMap';
 import { RPG_FACTION_META, type RpgFactionId } from '../../data/rpgCore';
+import { useModalNav } from '../useGamepadUi';
 
 const REWARD_LABEL: Readonly<Record<DoorRewardKind, string>> = {
   gold: 'Oro',
@@ -205,13 +206,16 @@ export const RunRouteMapModal: React.FC<RunRouteMapModalProps> = ({
   isMultiplayer,
   onVoteDoor,
   onClose,
-}) => (
+}) => {
+  const navRef = useModalNav('run-route-map-modal', onClose);
+  return (
   <div
     data-testid="run-route-map-modal"
     className="fixed inset-0 z-20 flex items-center justify-center p-3 sm:p-6 safe-pad-overlay bg-[#05060b]/84 select-none"
     onClick={onClose}
   >
     <div
+      ref={navRef}
       className="crucible-modal-shell w-full max-w-4xl max-h-[84dvh] modal-card-compact flex flex-col overflow-hidden text-[#ece3cf]"
       onClick={(e) => e.stopPropagation()}
     >
@@ -233,4 +237,5 @@ export const RunRouteMapModal: React.FC<RunRouteMapModalProps> = ({
       <RunRouteMapPanel actRoute={actRoute} isMultiplayer={isMultiplayer} onVoteDoor={onVoteDoor} />
     </div>
   </div>
-);
+  );
+};

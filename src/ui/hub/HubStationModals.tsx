@@ -18,6 +18,7 @@ import { LockerPanel } from './LockerPanel';
 import { NameWallPanel } from './NameWallPanel';
 import { ReyesNotebookPanel } from './ReyesNotebookPanel';
 import { SeedDeskPanel } from './SeedDeskPanel';
+import { useModalNav } from '../useGamepadUi';
 
 export type ActiveHubModalKind = 'none' | 'cartographer' | 'contracts' | 'crossroads' | 'name_wall' | 'locker' | 'notebook';
 
@@ -68,6 +69,10 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
   notebookPage,
   onTurnNotebook,
 }) => {
+  const navRef = useModalNav(`hub-modal-${modal}`, onClose, {
+    enabled: modal !== 'none',
+    onTabSwitch: modal === 'notebook' ? (dir) => onTurnNotebook(notebookPage + dir) : undefined,
+  });
   if (modal === 'none') return null;
 
   const rawPendingActId = hud.hub?.pendingCrossroadsActId ?? hud.rpg?.campaignState?.pendingCrossroadsActId;
@@ -119,7 +124,7 @@ export const HubStationModals: React.FC<HubStationModalsProps> = ({
         }}
         className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start"
       >
-        <div className={`crucible-modal-shell w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} p-4 sm:p-5 my-auto shrink-0`}>
+        <div ref={navRef} className={`crucible-modal-shell w-full ${modal === 'notebook' ? 'max-w-2xl' : 'max-w-5xl'} p-4 sm:p-5 my-auto shrink-0`}>
           <div className="flex items-start justify-between gap-3 pb-3 mb-3 border-b border-[#2f2d29]">
             <div className="min-w-0">
               <div className="text-[13px] text-[#c9973e]">{eyebrow}</div>

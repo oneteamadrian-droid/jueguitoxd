@@ -1,11 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import type { HudSnapshot, WeaponId } from '../core/types';
-import {
-  attachGlobalInputDeviceListeners,
-  deviceKindToGlyphMode,
-  globalInputDeviceTracker,
-  type InputDeviceKind,
-} from '../engine/input/inputDeviceTracker';
 import { BUILD_CHIPS_MAX, HUD_TOP_STRIP } from '../data/hudLayout';
 import { Minimap } from './Minimap';
 import { StageMinimap } from './StageMinimap';
@@ -27,6 +21,7 @@ import { useHudMode } from './hud/useScreenClarity';
 import { DiegeticCueOverlay } from './DiegeticCueOverlay';
 import { computeHudChromeOpacity } from '../systems/crucibleHudLogic';
 import type { MobileLayoutState } from './mobile/viewportLayout';
+import { useInputGlyphMode } from './useGamepadUi';
 
 interface GameHudProps {
   hud: HudSnapshot;
@@ -72,16 +67,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   onPause,
   onDecisionAction,
 }) => {
-  const [trackedDevice, setTrackedDevice] = useState<InputDeviceKind>(() => globalInputDeviceTracker.getDevice());
-  useEffect(() => {
-    const detach = attachGlobalInputDeviceListeners();
-    const unsub = globalInputDeviceTracker.subscribe(setTrackedDevice);
-    return () => {
-      unsub();
-      detach();
-    };
-  }, []);
-  const inputMode = showTouchControls ? 'touch' : deviceKindToGlyphMode(trackedDevice);
+  const glyphMode = useInputGlyphMode();
+  const inputMode = showTouchControls ? 'touch' : glyphMode;
 
   const hudMode = useHudMode();
 
@@ -224,7 +211,7 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
 
         <CoopDoorVoteBar hud={hud} onVoteDoor={onVoteDoor} />
-        <InteractionPrompts hud={hud} actions={promptActions} variant="boxed" />
+        <InteractionPrompts hud={hud} actions={promptActions} variant="boxed" inputMode={inputMode} />
       </div>
 
       {/* Arriba-Derecha: Economía, Eco, Controles y Minimapa */}

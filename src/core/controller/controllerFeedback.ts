@@ -3,7 +3,7 @@ import type { GameController } from '../GameController';
 import { FEEL } from '../../data/feel';
 import { getWeaponImpact, resolveWeaponImpactHitstopSec } from '../../data/weaponImpactTable';
 import { unlockGameplayAchievement } from '../platform/achievements';
-import { hasOpenModalNav } from '../../engine/input/gamepadNavigation';
+import { getModalNavEpoch, hasOpenModalNav } from '../../engine/input/gamepadNavigation';
 import { globalInputDeviceTracker } from '../../engine/input/inputDeviceTracker';
 import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
@@ -16,7 +16,7 @@ import { isBlockingSceneActive, isSceneActive, isStageFreezing, skipCurrentScene
 import { getBodyInfectionPhase } from '../../systems/infectionState';
 import { isRoomPacified } from '../../systems/corpseRising';
 import { ODD_CUE } from '../oddTypes';
-import { emitHudNow, type ControllerState } from './controllerState';
+import { emitHudNow, emitNotice, type ControllerState } from './controllerState';
 import {
   emitAlignedWorldShockwave,
   enterBossIntro,
@@ -52,17 +52,32 @@ function answerStage(ctrl: GameController, state: ControllerState): void {
 }
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
-  if (hasOpenModalNav()) return;
+  if (hasOpenModalNav()) {
+    state.gamepad.suppressUntilReleased(ctrl.input);
+    return;
+  }
   const frozen = isStageFreezing(ctrl.world);
   const blockingScene = isBlockingSceneActive(ctrl.world) || frozen;
+  const inHub = ctrl.fsm.is('hub');
+  const unlessScene = (run: () => void) => () => { if (!blockingScene) run(); };
   const connected = state.gamepad.poll(ctrl.input, {
     interact: () => { if (!blockingScene || frozen) handleShortcut(ctrl, state, 'KeyE'); },
     cycleWeapon: (dir) => { if (!blockingScene) ctrl.cycleWeapon(dir); },
-    togglePause: () => { if (isSceneActive(ctrl.world) || frozen) skipSceneOrSayWhose(ctrl, state); else ctrl.pause(); },
+    togglePause: () => {
+      if (isSceneActive(ctrl.world) || frozen) skipSceneOrSayWhose(ctrl, state);
+      // Alone in Amarra there is nothing to pause: Start opens the camp, like [P].
+      else if (inHub && ctrl.world.netRole === 'solo') emitNotice(state, { kind: 'toggle_build' });
+      else ctrl.pause();
+    },
     radioKnock: () => { if (frozen) answerStage(ctrl, state); else if (!isKnockHeldBack(ctrl)) ctrl.knockRadio(); },
-  });
+    strike: unlessScene(() => handleShortcut(ctrl, state, 'KeyF')),
+    toggleMap: unlessScene(() => emitNotice(state, { kind: 'toggle_map' })),
+    toggleBuild: unlessScene(() => emitNotice(state, { kind: 'toggle_build' })),
+    glance: unlessScene(() => handleShortcut(ctrl, state, 'KeyO')),
+    ping: unlessScene(() => { if (!inHub) handleShortcut(ctrl, state, 'KeyV'); }),
+  }, getModalNavEpoch());
   if (connected && state.gamepad.isDriving) {
-    globalInputDeviceTracker.reportActivity('gamepad', Date.now());
+    globalInputDeviceTracker.reportActivity('gamepad', performance.now());
   }
 }
 

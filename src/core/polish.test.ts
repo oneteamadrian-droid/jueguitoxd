@@ -68,7 +68,7 @@ test('gamepad: sticks move/aim, triggers fire, buttons fire once per press, dead
   let current: PadLike | null = pad({ axes: [0.05, -0.1, 0, 0] }); // stick drift only
   const calls: string[] = [];
   const actions = { interact: () => calls.push('interact'), cycleWeapon: (d: 1 | -1) => calls.push(`cycle${d}`), togglePause: () => calls.push('pause') };
-  const gp = new GamepadAdapter(() => [current]);
+  const gp = new GamepadAdapter({ getPads: () => [current] });
 
   assert.equal(gp.poll(input, actions), true);
   assert.equal(input.getSnapshot().moveX, 0, 'drift inside the deadzone must not move the hero');
@@ -81,16 +81,16 @@ test('gamepad: sticks move/aim, triggers fire, buttons fire once per press, dead
   assert.ok(Math.abs(s.virtualAimAngle - -Math.PI / 2) < 0.01, 'right stick up aims up');
   assert.equal(s.primaryHeld, true, 'RT fires');
 
-  // dash on button A: edge triggered (holding it must not re-trigger)
-  current = pad({ axes: [1, 0, 0, -1], pressed: [0] });
+  // dash on LB: edge triggered (holding it must not re-trigger)
+  current = pad({ axes: [1, 0, 0, -1], pressed: [4] });
   gp.poll(input, actions);
   assert.equal(input.consumeDashBuffer(), true);
   gp.poll(input, actions);
   assert.equal(input.consumeDashBuffer(), false);
 
-  current = pad({ pressed: [3, 15, 14, 9] });
+  current = pad({ pressed: [0, 3, 9] });
   gp.poll(input, actions);
-  assert.deepEqual(calls, ['interact', 'cycle-1', 'cycle1', 'pause']);
+  assert.deepEqual(calls, ['interact', 'cycle1', 'pause']);
 
   // unplugging releases everything (no stuck running)
   current = null;
@@ -102,7 +102,7 @@ test('gamepad: sticks move/aim, triggers fire, buttons fire once per press, dead
 
 test('gamepad: shooting while running aims along the movement direction', () => {
   const input = new InputManager();
-  const gp = new GamepadAdapter(() => [pad({ axes: [-1, 0, 0, 0], values: { 7: 1 }, pressed: [7] })]);
+  const gp = new GamepadAdapter({ getPads: () => [pad({ axes: [-1, 0, 0, 0], values: { 7: 1 }, pressed: [7] })] });
   gp.poll(input, { interact: () => undefined, cycleWeapon: () => undefined, togglePause: () => undefined });
   const s = input.getSnapshot();
   assert.equal(s.virtualAimActive, true);

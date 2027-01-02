@@ -1,6 +1,7 @@
 import React from 'react';
 import type { HudSnapshot } from '../core/types';
 import { ReconnectBanner } from './ReconnectBanner';
+import { useModalNav } from './useGamepadUi';
 
 /** Squad health list (desktop side column, ultra-compact translucent top strip on mobile) + modal owner banner. */
 export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> = ({ hud, compactMobile = false }) => {
@@ -162,13 +163,15 @@ interface CoopMenuProps {
 }
 
 /** Squad runs never freeze for everyone, so "pause" is just a personal menu over the live game. */
-export const CoopMenu: React.FC<CoopMenuProps> = ({ isHost, onResume, onLeave, onBackToLobby }) => (
+export const CoopMenu: React.FC<CoopMenuProps> = ({ isHost, onResume, onLeave, onBackToLobby }) => {
+  const navRef = useModalNav('coop-menu', onResume);
+  return (
   <div
     data-testid="coop-menu"
     className="fixed inset-0 z-[70] flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/84"
   >
     <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-      <div className="crucible-modal-shell w-full max-w-sm p-5 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
+      <div ref={navRef} className="crucible-modal-shell w-full max-w-sm p-5 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
         <div className="text-[13px] text-[#c9973e] mb-1">Sesión activa</div>
         <h2 className="m-0 font-display font-semibold text-2xl text-[#ece3cf] mb-1">Menú</h2>
         <p className="m-0 text-sm text-[#c7bfae] mb-4">La partida sigue en marcha para tus compañeros.</p>
@@ -200,7 +203,8 @@ export const CoopMenu: React.FC<CoopMenuProps> = ({ isHost, onResume, onLeave, o
       </div>
     </div>
   </div>
-);
+  );
+};
 
 interface CoopEndProps {
   hud: HudSnapshot;
@@ -211,13 +215,15 @@ interface CoopEndProps {
   onLeave: () => void;
 }
 
-export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onReturnToHub, onBackToLobby, onLeave }) => (
+export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onReturnToHub, onBackToLobby, onLeave }) => {
+  const navRef = useModalNav('coop-gameover', () => undefined);
+  return (
   <div
     data-testid="coop-gameover"
     className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#05060b]/88"
   >
     <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-      <div className="crucible-modal-shell w-full max-w-md border-[#d9776c]/70 p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
+      <div ref={navRef} className="crucible-modal-shell w-full max-w-md border-[#d9776c]/70 p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
         <div className="text-[13px] text-[#d9776c] mb-1">
           Fin de la salida, {hud.playerCount} jugadores
         </div>
@@ -282,7 +288,8 @@ export const CoopEndModal: React.FC<CoopEndProps> = ({ hud, isHost, onRetry, onR
       </div>
     </div>
   </div>
-);
+  );
+};
 
 export const Toast: React.FC<{ text: string | null }> = ({ text }) =>
   text ? (

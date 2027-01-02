@@ -215,6 +215,7 @@ export function resume(ctrl: GameController, state: ControllerState): void {
     state.pausedFromPhase = 'playing';
     ctrl.audio.unlock();
     ctrl.input.clearAll();
+    state.gamepad.suppressUntilReleased(ctrl.input);
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition(target);
     syncSoundtrack(ctrl);

@@ -39,6 +39,8 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
+  const panelTogglesRef = useRef({ map: () => undefined as void, build: () => undefined as void });
+
   const handleFinishIntro = useCallback(() => {
     setShowIntro(false);
     controllerRef.current?.audio.unlock();
@@ -89,20 +91,7 @@ export default function App() {
         setShowBuildDrawer((open) => !open);
       } else if (e.code === 'KeyM' && canInspect && phase !== 'hub') {
         e.preventDefault();
-        setShowBuildDrawer(false);
-        if (hud?.worldRegion) {
-          setShowRouteMap(false);
-          setShowWorldMap((open) => {
-            if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
-            return !open;
-          });
-        } else {
-          setShowWorldMap(false);
-          setShowRouteMap((open) => {
-            if (!open) controllerRef.current?.handleDecisionAction({ kind: 'complete_onboarding', cueId: 'first_map_waypoint' });
-            return !open;
-          });
-        }
+        handleToggleMap();
       } else if (e.code === 'Escape' && (showBuildDrawer || showRouteMap || showWorldMap) && (phase === 'playing' || phase === 'hub')) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -113,7 +102,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [hud?.phase, hud?.worldRegion, showBuildDrawer, showRouteMap, showWorldMap, showCodex, showBlacksmith]);
+  }, [hud?.phase, handleToggleMap, showBuildDrawer, showRouteMap, showWorldMap, showCodex, showBlacksmith]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -144,6 +133,9 @@ export default function App() {
     const unsubLobby = controller.subscribeLobby((state) => setInRoom(state.roomCode !== null));
     const unsubNotice = controller.subscribeNotice((n) => {
       if (n.kind === 'menu') setCoopMenu((open) => !open);
+      // In Amarra the map and the camp belong to `HubOverlayHud`.
+      else if (n.kind === 'toggle_map') { if (!controller.fsm.is('hub')) panelTogglesRef.current.map(); }
+      else if (n.kind === 'toggle_build') { if (!controller.fsm.is('hub')) panelTogglesRef.current.build(); }
       else if (n.kind === 'toast') {
         setToast(n.text);
         window.clearTimeout(toastTimer.current);
@@ -203,6 +195,7 @@ export default function App() {
       return !open;
     });
   }, [hud]);
+  panelTogglesRef.current = { map: handleToggleMap, build: handleToggleBuildDrawer };
 
   return (
     <main className="relative app-viewport overflow-hidden bg-[#060609]">
