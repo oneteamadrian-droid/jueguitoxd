@@ -70,7 +70,6 @@ export interface BastionValidationReport {
 }
 
 export const BASTION_ENTRY_SECTOR_ID: BastionSectorId = 'bastion_r1_casamata_sur';
-export const BASTION_ENTRY_SPAWN_ID = 'hub_entry' as const;
 
 export const BASTION_SECTOR_ROLES: Readonly<Record<BastionSectorId, BastionSectorRole>> = {
   bastion_r1_casamata_sur: 'refuge',

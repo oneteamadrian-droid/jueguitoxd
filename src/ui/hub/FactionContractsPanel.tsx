@@ -67,7 +67,7 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
       setFeedback({ kind: 'error', text: res.reason ?? 'No se pudo activar el contrato.' });
       return;
     }
-    setFeedback({ kind: 'ok', text: `Contrato activo: ${title}. Persistirá al cruzar el Portal.` });
+    setFeedback({ kind: 'ok', text: `Contrato activo: ${title}. Persistirá al cruzar la esclusa.` });
   };
 
   const handleAbandon = (contractId: string, title: string): void => {
@@ -91,29 +91,29 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
   const handleReroll = (): void => {
     const res = onRerollContracts();
     if (res && !res.ok) {
-      setFeedback({ kind: 'error', text: res.reason ?? 'Sin rerolls disponibles en esta rotación.' });
+      setFeedback({ kind: 'error', text: res.reason ?? 'Sin cambios disponibles en esta rotación.' });
       return;
     }
-    setFeedback({ kind: 'ok', text: 'Tablón de contratos rotado.' });
+    setFeedback({ kind: 'ok', text: 'Tablón de contratos renovado.' });
   };
 
   return (
     <div className="flex flex-col gap-3 text-left">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2c303a] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2f2d29] pb-2">
         <div className="flex flex-wrap gap-1.5">
           {([
-            ['contracts', `📜 Contratos (${activeContracts.length}/${MAX_ACTIVE_CONTRACTS})`],
-            ['factions', `⚔ Facciones (${HUB_FACTIONS.length})`],
-            ['npcs', `◈ Ciudadanos (${unlockedNpcs.length})`],
+            ['contracts', `Contratos (${activeContracts.length}/${MAX_ACTIVE_CONTRACTS})`],
+            ['factions', `Facciones (${HUB_FACTIONS.length})`],
+            ['npcs', `Vecinos (${unlockedNpcs.length})`],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider border cursor-pointer ${
+              className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 text-sm font-medium border cursor-pointer ${
                 tab === id
-                  ? 'bg-[#211a0e] border-[#c9973e] text-[#e5dfd2]'
-                  : 'bg-[#0b0c10] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                  ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]'
+                  : 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'
               }`}
             >
               {label}
@@ -129,13 +129,13 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
               e.currentTarget.blur();
               handleReroll();
             }}
-            className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 font-mono text-xs font-bold uppercase border ${
+            className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 text-sm font-medium border ${
               rerollsLeft > 0
-                ? 'border-[#38bdf8]/80 bg-[#0d1822] text-[#38bdf8] hover:bg-[#142535] cursor-pointer'
-                : 'border-[#2c303a] bg-[#0a0b0e] text-[#5e5c56] cursor-not-allowed'
+                ? 'border-[#a47c43] bg-[#131416] text-[#c9973e] hover:bg-[#1a1a1b] cursor-pointer'
+                : 'border-[#2f2d29] bg-[#0e0f11] text-[#a39e93]/55 cursor-not-allowed'
             }`}
           >
-            ↻ Rotar Tablón ({rerollsLeft}/{maxRerolls})
+            Cambiar tablón ({rerollsLeft}/{maxRerolls})
           </button>
         )}
       </div>
@@ -144,10 +144,10 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
         <div
           role="status"
           data-testid="contracts-feedback"
-          className={`px-3 py-1.5 border font-mono text-[11px] ${
+          className={`px-3 py-2 border text-[13px] ${
             feedback.kind === 'error'
-              ? 'bg-[#1a0b0e] border-[#d92638] text-[#fda4af]'
-              : 'bg-[#0b1716] border-[#2ea893] text-[#a7f3d0]'
+              ? 'bg-[#241414] border-[#d9776c] text-[#ece3cf]'
+              : 'bg-[#131416] border-[#a47c43] text-[#ece3cf]'
           }`}
         >
           {feedback.text}
@@ -158,12 +158,12 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
         <div className="flex flex-col gap-3">
           {/* Active Contracts */}
           <div>
-            <div className="font-mono text-[10px] font-bold text-[#c9973e] uppercase mb-1.5">
-              CONTRATOS ACTIVOS ({activeContracts.length}/{MAX_ACTIVE_CONTRACTS}) · SOLO PROGRESAN EN SALAS REALES
+            <div className="text-[13px] font-medium text-[#c9973e] mb-1.5">
+              Contratos activos ({activeContracts.length}/{MAX_ACTIVE_CONTRACTS}) · Progresan en combate
             </div>
             {activeContracts.length === 0 ? (
-              <div className="bg-[#090b10] border border-[#262933] p-3 font-mono text-xs text-[#9b968a]">
-                Ningún contrato activo. Acepta hasta 2 contratos del tablón antes de cruzar el Portal.
+              <div className="bg-[#131416] border border-[#2f2d29] p-3 text-sm text-[#a39e93]">
+                Ningún contrato activo. Acepta hasta dos contratos del tablón antes de cruzar la esclusa.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -174,36 +174,31 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
                   return (
                     <div
                       key={act.contractId}
-                      className="bg-[#0c0e14] border p-3 flex flex-col gap-2"
-                      style={{ borderColor: act.completed ? '#fbbf24' : '#3a3e47' }}
+                      className={`bg-[#131416] border p-3 flex flex-col gap-2 ${
+                        act.completed ? 'border-[#a47c43]' : 'border-[#2f2d29]'
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className="flex items-center gap-1.5 min-w-0">
-                          <span
-                            className={`px-1.5 py-0.5 text-[9px] font-bold uppercase border shrink-0 ${
-                              act.completed
-                                ? 'border-[#fbbf24] bg-[#211a0e] text-[#fbbf24]'
-                                : 'border-[#2ea893] bg-[#0b1716] text-[#34d399]'
-                            }`}
-                          >
+                      <div className="flex items-center justify-between gap-2 text-[13px]">
+                        <span className="flex flex-wrap items-center gap-2 min-w-0">
+                          <span className={act.completed ? 'text-[#c9973e] font-medium' : 'text-[#a58a5c]'}>
                             {act.completed ? 'Completado' : 'Activo'}
                           </span>
-                          <span className="text-[#c9973e] font-bold uppercase truncate">{def.title}</span>
+                          <span className="text-[#ece3cf] font-semibold">{def.title}</span>
                         </span>
-                        <span className="text-[#e5dfd2] font-bold tabular-nums shrink-0">
+                        <span className="text-[#ece3cf] font-semibold font-mono-tabular shrink-0">
                           {act.progress}/{act.target}
                         </span>
                       </div>
-                      <p className="text-xs text-[#b5afa2] leading-snug">{def.briefing}</p>
-                      <div className="h-1.5 bg-[#191c24] overflow-hidden">
+                      <p className="m-0 text-[13px] text-[#c7bfae] leading-snug">{def.briefing}</p>
+                      <div className="h-1 bg-[#1a1a1b] overflow-hidden">
                         <div
                           className="h-full"
-                          style={{ width: `${pct}%`, backgroundColor: act.completed ? '#fbbf24' : '#2ea893' }}
+                          style={{ width: `${pct}%`, backgroundColor: act.completed ? '#c9973e' : '#a58a5c' }}
                         />
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-1">
-                        <span className="text-[10px] font-mono text-[#9b968a]">
-                          +{def.reward.reputation} Rep · +{def.reward.slagShard} Esc · +{def.reward.runeEssence} Ese
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="text-[13px] text-[#a39e93]">
+                          +{def.reward.reputation} reputación · +{def.reward.slagShard} escoria · +{def.reward.runeEssence} esencia
                         </span>
                         {act.completed && !act.claimed ? (
                           <button
@@ -213,7 +208,7 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
                               e.currentTarget.blur();
                               handleClaim(act.contractId, def.title);
                             }}
-                            className="y2k-btn-primary min-h-[44px] px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer"
+                            className="y2k-btn-primary min-h-[44px] px-3 py-1 text-sm font-medium cursor-pointer"
                           >
                             Cobrar
                           </button>
@@ -225,7 +220,7 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
                               e.currentTarget.blur();
                               handleAbandon(act.contractId, def.title);
                             }}
-                            className="y2k-btn-ghost min-h-[44px] px-3 py-1 font-mono text-[11px] uppercase cursor-pointer"
+                            className="y2k-btn-ghost min-h-[44px] px-3 py-1 text-sm cursor-pointer"
                           >
                             Abandonar
                           </button>
@@ -240,12 +235,12 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
 
           {/* Available Board Offers */}
           <div>
-            <div className="font-mono text-[10px] font-bold text-[#9b968a] uppercase mb-1.5">
-              OFERTAS DEL TABLÓN (ROTACIÓN #{hud.rpg?.campaignState?.contractBoardRotation ?? 1})
+            <div className="text-[13px] font-medium text-[#a39e93] mb-1.5">
+              Ofertas del tablón · Rotación {hud.rpg?.campaignState?.contractBoardRotation ?? 1}
             </div>
             {offers.length === 0 ? (
-              <div className="bg-[#090b10] border border-[#262933] p-3 font-mono text-xs text-[#9b968a]">
-                No quedan más ofertas en esta rotación. Rota el tablón o cruza el Portal con tus contratos activos.
+              <div className="bg-[#131416] border border-[#2f2d29] p-3 text-sm text-[#a39e93]">
+                No quedan más ofertas en esta rotación. Cambia el tablón o cruza la esclusa con tus contratos activos.
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -255,25 +250,25 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
                   return (
                     <div
                       key={offer.id}
-                      className="bg-[#0a0c11] border border-[#2c303a] p-3 flex flex-col gap-1.5"
+                      className="bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-1.5"
                     >
-                      <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className="font-bold uppercase" style={{ color: faction?.accentColor ?? '#c9973e' }}>
-                          {faction?.glyph} {faction?.shortName}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                        <span className="font-medium text-[#a58a5c]">
+                          {faction?.shortName}
                         </span>
                         {offer.isReconciliation ? (
-                          <span className="text-[#2ea893]">RECONCILIACIÓN</span>
+                          <span className="text-[#c9973e]">Reconciliación</span>
                         ) : offer.isEliteContract ? (
-                          <span className="text-[#f43f5e]">ÉLITE</span>
+                          <span className="text-[#d9776c]">Élite</span>
                         ) : null}
                       </div>
-                      <div className="font-display font-bold text-sm text-[#e5dfd2] uppercase">{offer.title}</div>
-                      <p className="text-[11px] text-[#b5afa2] leading-snug">{offer.briefing}</p>
-                      <div className="text-[10px] font-mono text-[#38bdf8]">{offer.tacticalConstraintLabel}</div>
-                      <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-mono text-[#c9973e]">
-                          +{offer.reward.reputation} Rep · {offer.reward.slagShard}⚒ / {offer.reward.runeEssence}❖
-                          {offer.reward.grantRuneId ? ' · +Runa' : ''}
+                      <div className="font-display font-semibold text-base text-[#ece3cf]">{offer.title}</div>
+                      <p className="m-0 text-[13px] text-[#c7bfae] leading-snug">{offer.briefing}</p>
+                      <div className="text-[13px] text-[#a58a5c]">{offer.tacticalConstraintLabel}</div>
+                      <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[13px] text-[#c9973e]">
+                          +{offer.reward.reputation} reputación · {offer.reward.slagShard} escoria · {offer.reward.runeEssence} esencia
+                          {offer.reward.grantRuneId ? ' · runa' : ''}
                         </span>
                         <button
                           type="button"
@@ -283,10 +278,10 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
                             e.currentTarget.blur();
                             handleAccept(offer.id, offer.title);
                           }}
-                          className={`min-h-[44px] px-3 py-1 border font-mono text-xs font-bold uppercase ${
+                          className={`min-h-[44px] px-3 py-1 border text-sm font-medium ${
                             full
-                              ? 'border-[#2c303a] text-[#5e5c56] cursor-not-allowed'
-                              : 'border-[#c9973e] bg-[#211a0e] hover:bg-[#332713] text-[#e5dfd2] cursor-pointer'
+                              ? 'border-[#2f2d29] text-[#a39e93]/55 cursor-not-allowed'
+                              : 'y2k-btn-primary cursor-pointer'
                           }`}
                         >
                           Aceptar
@@ -309,32 +304,33 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
             const tier = resolveHubFactionTier(rep);
             const tierMeta = getHubFactionTierLabel(tier, rep);
             return (
-              <div key={fac.id} className="bg-[#0b0d12] border border-[#323642] p-3 flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="font-display font-bold text-base uppercase" style={{ color: fac.accentColor }}>
-                    {fac.glyph} {fac.name}
+              <div key={fac.id} className="bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-display font-semibold text-base text-[#ece3cf]">
+                    {fac.name}
                   </div>
-                  <span className="font-mono text-xs font-bold" style={{ color: tierMeta.color }}>
+                  <span className={`text-[13px] font-medium font-mono-tabular ${rep < 0 ? 'text-[#d9776c]' : 'text-[#c9973e]'}`}>
                     {tierMeta.label} ({rep >= 0 ? `+${rep}` : rep})
                   </span>
                 </div>
-                <p className="text-[11px] text-[#b5afa2] leading-snug">{fac.campaignAgenda}</p>
-                <div className="space-y-1 pt-1 border-t border-[#242834]">
+                <p className="m-0 text-[13px] text-[#c7bfae] leading-snug">{fac.campaignAgenda}</p>
+                <div className="divide-y divide-[#2f2d29] border-t border-[#2f2d29] pt-1">
                   {fac.tacticalUnlocks.map((u) => {
                     const unlocked = rep >= u.minRep;
                     return (
                       <div
                         key={u.id}
-                        className={`text-[10px] font-mono p-1.5 border ${
-                          unlocked
-                            ? 'border-[#2ea893]/70 bg-[#0d1c1a] text-[#e5dfd2]'
-                            : 'border-[#232630] bg-[#08090d] text-[#7c7870]'
+                        className={`py-1.5 text-[13px] ${
+                          unlocked ? 'text-[#ece3cf]' : 'text-[#a39e93]'
                         }`}
                       >
-                        <div className="font-bold">
-                          {unlocked ? '✓' : `🔒 Rep ${u.minRep}+`} · {u.label}
+                        <div className="font-medium">
+                          <span className={unlocked ? 'text-[#c9973e]' : 'text-[#a39e93]'}>
+                            {unlocked ? 'Disponible' : `Requiere reputación ${u.minRep}`}
+                          </span>{' '}
+                          · {u.label}
                         </div>
-                        <div className="text-[9px] mt-0.5">{u.tacticalRule}</div>
+                        <div className="text-[13px] text-[#c7bfae] mt-0.5 leading-snug">{u.tacticalRule}</div>
                       </div>
                     );
                   })}
@@ -348,18 +344,18 @@ export const FactionContractsPanel: React.FC<FactionContractsPanelProps> = ({
       {tab === 'npcs' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {unlockedNpcs.map((npc) => (
-            <div key={npc.id} className="bg-[#0b0d12] border border-[#323642] p-3 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-bold text-base uppercase" style={{ color: npc.accentColor }}>
-                  {npc.glyph} {npc.name}
+            <div key={npc.id} className="bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-display font-semibold text-base text-[#ece3cf]">
+                  {npc.name}
                 </span>
-                <span className="font-mono text-[10px] text-[#9b968a] uppercase">{npc.roleTitle}</span>
+                <span className="text-[13px] text-[#a39e93]">{npc.roleTitle}</span>
               </div>
-              <p className="text-xs italic text-[#e5dfd2] border-l-2 pl-2" style={{ borderColor: npc.accentColor }}>
+              <p className="m-0 text-sm italic text-[#ece3cf] border-l-2 border-[#a47c43] pl-2.5 leading-snug">
                 “{resolveHubNpcDialogue(npc, profileView, getNarrativeMemory())}”
               </p>
-              <p className="text-[11px] text-[#9b968a]">{npc.biography}</p>
-              <div className="text-[10px] font-mono text-[#2ea893] pt-1">
+              <p className="m-0 text-[13px] text-[#c7bfae] leading-snug">{npc.biography}</p>
+              <div className="text-[13px] text-[#a58a5c] pt-1">
                 Servicio: {npc.serviceUnlockSummary}
               </div>
             </div>

@@ -52,7 +52,7 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
             onPause();
           }}
           style={{ width: btnSize, height: btnSize, touchAction: 'none' }}
-          className="y2k-cut-sm flex items-center justify-center border border-[#5a5f6b]/85 bg-[#0a0b0e]/64 active:bg-[#1a1d26] active:scale-95 text-[#e5dfd2] transition-transform duration-75 cursor-pointer"
+          className="y2k-cut-sm flex items-center justify-center border border-[#3a352c] bg-[#0e0f11]/72 active:bg-[#1a1a1b] active:scale-95 text-[#ece3cf] transition-transform duration-75 cursor-pointer"
         >
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
             <rect x="6" y="4" width="4" height="16" />
@@ -65,22 +65,22 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
         <button
           type="button"
           data-testid="touch-build-button"
-          aria-label="Abrir build y personaje [TAB]"
+          aria-label="Abrir equipo y personaje [Tab]"
           onPointerDown={(e) => {
             e.preventDefault();
             e.stopPropagation();
             onToggleBuildDrawer();
           }}
           style={{ minWidth: btnSize, height: btnSize, touchAction: 'none' }}
-          className={`y2k-cut-sm relative px-2 flex items-center justify-center border font-mono text-[10px] font-bold uppercase tracking-wider active:scale-95 transition-transform duration-75 cursor-pointer ${
+          className={`y2k-cut-sm relative px-2.5 flex items-center justify-center border text-[13px] font-semibold active:scale-95 transition-transform duration-75 cursor-pointer ${
             pendingBuildPoints > 0
-              ? 'border-[#fde047] bg-[#1b170b]/80 text-[#fde047]'
-              : 'border-[#5a5f6b]/85 bg-[#0a0b0e]/64 active:bg-[#1a1d26] text-[#dad5c7]'
+              ? 'border-[#a47c43] bg-[#131416]/90 text-[#c9973e]'
+              : 'border-[#3a352c] bg-[#0e0f11]/72 active:bg-[#1a1a1b] text-[#c7bfae]'
           }`}
         >
-          TAB
+          Tab
           {pendingBuildPoints > 0 && (
-            <span className="absolute -top-1 -right-1 px-1 bg-[#fde047] text-[#060609] text-[8px] font-extrabold leading-tight">
+            <span className="absolute -top-1.5 -right-1.5 px-1.5 bg-[#c9973e] text-[#0e0f11] text-[13px] font-semibold leading-tight tabular-nums">
               +{pendingBuildPoints}
             </span>
           )}
@@ -101,7 +101,7 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
           onPointerUp={() => onRadioHold(false)}
           onPointerCancel={() => onRadioHold(false)}
           style={{ width: btnSize, height: btnSize, touchAction: 'none' }}
-          className="y2k-cut-sm flex items-center justify-center border border-[#5a5f6b]/85 bg-[#0a0b0e]/64 active:bg-[#1a1d26] active:scale-95 text-[#e5dfd2] transition-transform duration-75 cursor-pointer"
+          className="y2k-cut-sm flex items-center justify-center border border-[#3a352c] bg-[#0e0f11]/72 active:bg-[#1a1a1b] active:scale-95 text-[#ece3cf] transition-transform duration-75 cursor-pointer"
         >
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M9 9 7 2M7 9h10v13H7zM10 13h4M10 16h4" />
@@ -120,9 +120,9 @@ export const TouchUtilityCluster: React.FC<TouchUtilityClusterProps> = React.mem
             onCycleWeapon();
           }}
           style={{ minWidth: btnSize + 10, height: btnSize, touchAction: 'none' }}
-          className="y2k-cut-sm px-2 flex items-center justify-center border border-[#e5dfd2]/80 bg-[#0a0b0e]/68 active:bg-[#1e212b] active:scale-95 text-[#e5dfd2] text-[10px] font-mono font-bold uppercase tracking-wider transition-transform duration-75 cursor-pointer"
+          className="y2k-cut-sm px-2.5 flex items-center justify-center border border-[#a47c43]/80 bg-[#0e0f11]/75 active:bg-[#1a1a1b] active:scale-95 text-[#ece3cf] text-[13px] font-semibold transition-transform duration-75 cursor-pointer"
         >
-          {currentWeaponMeta.shortLabel} ↻
+          {currentWeaponMeta.shortLabel}
         </button>
       )}
     </div>
@@ -148,8 +148,7 @@ export interface TouchActionClusterProps {
 interface ActionPadButtonProps {
   testId: string;
   ariaLabel: string;
-  glyph: string;
-  tag: string;
+  label: string;
   sizePx: number;
   readyPct: number;
   readyBorder: string;
@@ -163,8 +162,7 @@ interface ActionPadButtonProps {
 const ActionPadButton: React.FC<ActionPadButtonProps> = ({
   testId,
   ariaLabel,
-  glyph,
-  tag,
+  label,
   sizePx,
   readyPct,
   readyBorder,
@@ -191,14 +189,14 @@ const ActionPadButton: React.FC<ActionPadButtonProps> = ({
         width: sizePx,
         height: sizePx,
         touchAction: 'none',
-        borderColor: highlighted ? '#e5dfd2' : ready ? readyBorder : '#3a3e47',
-        color: highlighted ? '#e5dfd2' : ready ? readyText : '#7a776f',
-        backgroundColor: ready ? readyBg : 'rgba(10, 11, 14, 0.6)',
+        borderColor: highlighted ? '#ece3cf' : ready ? readyBorder : '#2f2d29',
+        color: highlighted ? '#ece3cf' : ready ? readyText : '#a39e93',
+        backgroundColor: ready ? readyBg : 'rgba(14, 15, 17, 0.7)',
         boxShadow: ready
-          ? `inset 0 0 0 1px rgba(255,255,255,0.12), 0 0 8px ${fillTint}`
+          ? `inset 0 0 0 1px rgba(255,255,255,0.08), 0 0 8px ${fillTint}`
           : 'none',
       }}
-      className="relative overflow-hidden rounded-full flex flex-col items-center justify-center border-2 font-mono font-bold leading-none active:scale-95 transition-transform duration-75 cursor-pointer select-none"
+      className="relative overflow-hidden rounded-full flex items-center justify-center border-2 font-semibold leading-none active:scale-95 transition-transform duration-75 cursor-pointer select-none"
     >
       {/* Cooldown charge fill rising cleanly from bottom while recharging */}
       {!ready && (
@@ -211,8 +209,7 @@ const ActionPadButton: React.FC<ActionPadButtonProps> = ({
           }}
         />
       )}
-      <span className="relative z-10 text-[12px] leading-none">{glyph}</span>
-      <span className="relative z-10 text-[8px] mt-0.5 tracking-wider opacity-90">{tag}</span>
+      <span className="relative z-10 text-[13px] leading-none px-1 text-center">{label}</span>
     </button>
   );
 };
@@ -228,7 +225,7 @@ export const TouchActionCluster: React.FC<TouchActionClusterProps> = React.memo(
   meleeReadyPct,
   abilityReadyPct,
   classSkillReadyPct,
-  classSkillGlyph,
+  classSkillGlyph: _classSkillGlyph,
   classSkillColor,
   hyperReflexActive,
   metrics,
@@ -254,26 +251,24 @@ export const TouchActionCluster: React.FC<TouchActionClusterProps> = React.memo(
       <ActionPadButton
         testId="touch-class-skill-button"
         ariaLabel="Habilidad de clase [Q]"
-        glyph={classSkillGlyph}
-        tag="Q"
+        label="Q"
         sizePx={btn}
         readyPct={classSkillReadyPct}
         readyBorder={classSkillColor}
         readyText={classSkillColor}
-        readyBg="rgba(21, 19, 28, 0.78)"
+        readyBg="rgba(19, 20, 22, 0.84)"
         fillTint={`${classSkillColor}38`}
         onPress={() => onClassSkill?.()}
       />
       <ActionPadButton
         testId="touch-ability-button"
-        ariaLabel="Pulso de Ruptura [C]"
-        glyph="◎"
-        tag="C"
+        ariaLabel="Pulso de ruptura [C]"
+        label="Pulso"
         sizePx={btn}
         readyPct={abilityReadyPct}
-        readyBorder="#c9973e"
+        readyBorder="#a47c43"
         readyText="#c9973e"
-        readyBg={hyperReflexActive ? 'rgba(33, 27, 16, 0.86)' : 'rgba(27, 22, 13, 0.78)'}
+        readyBg={hyperReflexActive ? 'rgba(26, 26, 27, 0.9)' : 'rgba(19, 20, 22, 0.84)'}
         fillTint="rgba(201, 151, 62, 0.28)"
         highlighted={hyperReflexActive}
         onPress={onAbility}
@@ -281,27 +276,25 @@ export const TouchActionCluster: React.FC<TouchActionClusterProps> = React.memo(
       <ActionPadButton
         testId="touch-melee-button"
         ariaLabel="Espada cuerpo a cuerpo"
-        glyph="⚔"
-        tag="ESP"
+        label="Espada"
         sizePx={btn}
         readyPct={meleeReadyPct}
         readyBorder="#d92638"
-        readyText="#e5dfd2"
-        readyBg="rgba(35, 16, 21, 0.8)"
+        readyText="#ece3cf"
+        readyBg="rgba(19, 20, 22, 0.84)"
         fillTint="rgba(217, 38, 56, 0.3)"
         onPress={onMelee}
       />
       <ActionPadButton
         testId="touch-dash-button"
-        ariaLabel="Dash"
-        glyph="»"
-        tag="DSH"
+        ariaLabel="Esquiva"
+        label="Esquiva"
         sizePx={btn}
         readyPct={dashReadyPct}
-        readyBorder="#e5dfd2"
-        readyText="#e5dfd2"
-        readyBg="rgba(25, 27, 33, 0.82)"
-        fillTint="rgba(229, 223, 210, 0.24)"
+        readyBorder="#ece3cf"
+        readyText="#ece3cf"
+        readyBg="rgba(19, 20, 22, 0.84)"
+        fillTint="rgba(236, 227, 207, 0.24)"
         onPress={onDash}
       />
     </div>

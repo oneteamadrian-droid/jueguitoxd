@@ -88,7 +88,7 @@ const BED = prop<{ readonly used: boolean }>('plate_bed', 96, [], (pen, _m, { us
   slab(pen, IRON, -29, -26, 58, 4, 1.4);
 }, { width: 80, height: 116, originX: 40, originY: 102 });
 
-const FIELD_POST = prop<{ readonly hung: boolean }>('plate_post', 190, [], (pen, _m, { hung }) => {
+export const FIELD_POST = prop<{ readonly hung: boolean }>('plate_post', 190, [], (pen, _m, { hung }) => {
   box(pen, STONE_DARK, -16, 6, 32, 7, 6);
   pen.shape(WOOD_DARK, [-6, -4, 6, -4, 5, -182, -4, -184], { round: 1 });
   pen.shape(WOOD, [-34, -160, 34, -166, 34, -157, -34, -151], { round: 1 });

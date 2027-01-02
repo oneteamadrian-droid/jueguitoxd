@@ -230,10 +230,6 @@ export function hasOpenModalNav(): boolean {
   return modalStack.length > 0;
 }
 
-export function getModalNavDepth(): number {
-  return modalStack.length;
-}
-
 export function closeTopModalNav(): boolean {
   const top = modalStack[modalStack.length - 1];
   if (!top) return false;

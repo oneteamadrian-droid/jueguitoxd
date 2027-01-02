@@ -4,23 +4,8 @@ import type {
   ExitDirection,
   FloorDetail,
   HazardKind,
-  ResolvedAesthetic,
   RoomShape,
-  WeaponId,
 } from '../core/types';
-import { ALL_WEAPON_IDS } from './weapons';
-
-export const SHAPE_AESTHETIC_BIAS: Record<RoomShape, ResolvedAesthetic> = {
-  l_wing: 'plano',
-  t_hall: 'plano',
-  cross: 'plano',
-  gallery: 'plano',
-  octagonal: 'plano',
-  hourglass: 'plano',
-  cathedral: 'plano',
-};
-
-export const ALL_DROP_WEAPONS: readonly WeaponId[] = ALL_WEAPON_IDS;
 
 export const EXIT_DIRECTIONS: readonly ExitDirection[] = ['north', 'east', 'west', 'south'];
 

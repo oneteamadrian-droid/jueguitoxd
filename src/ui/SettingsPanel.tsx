@@ -22,6 +22,13 @@ const HUD_MODE_OPTIONS: ReadonlyArray<{ value: HudMode; label: string }> = [
   { value: 'full', label: 'Completo' },
 ];
 
+const GRAPHICS_QUALITY_LABELS: Record<(typeof GRAPHICS_QUALITY_OPTIONS)[number]['value'], string> = {
+  auto: 'Automático',
+  high: 'Alta',
+  low: 'Baja',
+  off: 'No',
+};
+
 interface OptionButtonProps {
   testId: string;
   label: string;
@@ -35,10 +42,10 @@ const OptionButton: React.FC<OptionButtonProps> = ({ testId, label, active, onCl
     data-testid={testId}
     aria-pressed={active}
     onClick={onClick}
-    className={`y2k-cut-sm min-h-[36px] px-3 text-xs font-bold border transition-colors cursor-pointer ${
+    className={`y2k-cut-sm min-h-[44px] px-3 text-[13px] font-medium border transition-colors cursor-pointer ${
       active
-        ? 'bg-[#211b10] border-[#c9973e] text-[#e5dfd2]'
-        : 'bg-[#12141a] hover:bg-[#1b1e26] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+        ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]'
+        : 'bg-[#131416] hover:bg-[#1a1a1b] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'
     }`}
   >
     {label}
@@ -46,10 +53,10 @@ const OptionButton: React.FC<OptionButtonProps> = ({ testId, label, active, onCl
 );
 
 const SettingRow: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
-  <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#23262f]">
-    <span className="text-xs text-[#c7c2b6]">
+  <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#2f2d29]">
+    <span className="text-sm text-[#c7bfae]">
       {label}
-      {hint && <span className="block text-[11px] text-[#9b968a]">{hint}</span>}
+      {hint && <span className="block text-[13px] text-[#a39e93]">{hint}</span>}
     </span>
     {children}
   </div>
@@ -65,10 +72,10 @@ interface PercentSliderProps {
 const PercentSlider: React.FC<PercentSliderProps> = ({ testId, label, value, onChange }) => {
   const percent = Math.round(value * 100);
   return (
-    <label className="block text-xs text-[#c7c2b6]">
+    <label className="block text-sm text-[#c7bfae]">
       <span className="flex justify-between">
         <span>{label}</span>
-        <span className="font-mono-tabular text-[#e5dfd2]">{percent}%</span>
+        <span className="font-mono-tabular text-[#ece3cf]">{percent}%</span>
       </span>
       <input
         type="range"
@@ -94,11 +101,11 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
   const activeDifficulty = getDifficultyModeDef(hud.difficultyMode ?? controller.getDifficultyMode());
 
   return (
-    <div data-testid="settings-panel" className="bg-[#08090c] border border-[#3a3e47] p-3 space-y-2.5 text-left">
+    <div data-testid="settings-panel" className="bg-[#0e0f11] border border-[#2f2d29] p-3.5 space-y-3 text-left">
       <div className="space-y-1.5">
-        <span className="text-xs text-[#c7c2b6]">
+        <span className="text-sm text-[#c7bfae]">
           Dificultad
-          <span className="block text-[11px] text-[#9b968a]">{activeDifficulty.shortDesc}</span>
+          <span className="block text-[13px] text-[#a39e93]">{activeDifficulty.shortDesc}</span>
         </span>
         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Dificultad">
           {DIFFICULTY_MODE_LIST.map((opt) => (
@@ -113,10 +120,10 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 pt-2 border-t border-[#23262f]">
-        <span className="text-xs text-[#c7c2b6]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#2f2d29]">
+        <span className="text-sm text-[#c7bfae]">
           Pantalla de combate
-          <span className="block text-[11px] text-[#9b968a]">Tecla O: ver qué queda por hacer</span>
+          <span className="block text-[13px] text-[#a39e93]">Tecla [O]: ver qué queda por hacer</span>
         </span>
         <div className="flex gap-1.5" role="group" aria-label="Pantalla de combate">
           {HUD_MODE_OPTIONS.map((opt) => (
@@ -131,13 +138,13 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
         </SettingRow>
       )}
 
-      <div className="space-y-1.5 pt-2 border-t border-[#23262f]">
+      <div className="space-y-1.5 pt-2.5 border-t border-[#2f2d29]">
         <PercentSlider testId="master-volume-slider" label="Volumen general" value={hud.masterVolume ?? 0.85} onChange={(v) => controller.setMasterVolume(v)} />
         <PercentSlider testId="music-volume-slider" label="Música" value={hud.musicVolume ?? 0.75} onChange={(v) => controller.setMusicVolume(v)} />
         <PercentSlider testId="sfx-volume-slider" label="Efectos" value={hud.sfxVolume ?? 0.9} onChange={(v) => controller.setSfxVolume(v)} />
       </div>
 
-      <div className="space-y-1.5 pt-2 border-t border-[#23262f]">
+      <div className="space-y-1.5 pt-2.5 border-t border-[#2f2d29]">
         <PercentSlider testId="shake-scale-slider" label="Sacudida de cámara y vibración" value={hud.shakeScale} onChange={(v) => controller.setShakeScale(v)} />
         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Sacudida de cámara">
           {SHAKE_SCALE_OPTIONS.map((opt) => (
@@ -153,7 +160,7 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
       </div>
 
       <SettingRow label="Pausa en cada golpe">
-        <div className="flex gap-1.5" role="group" aria-label="Pausa en cada golpe">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pausa en cada golpe">
           {HITSTOP_SCALE_OPTIONS.map((opt) => (
             <OptionButton
               key={opt.label}
@@ -179,14 +186,14 @@ export const SettingsPanel: React.FC<{ hud: HudSnapshot; controller: GameControl
         />
       </SettingRow>
 
-      <div className="pt-2 border-t border-[#23262f] space-y-1.5">
-        <span className="text-xs text-[#c7c2b6]">Calidad gráfica</span>
+      <div className="pt-2.5 border-t border-[#2f2d29] space-y-1.5">
+        <span className="text-sm text-[#c7bfae]">Calidad gráfica</span>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label="Calidad gráfica">
           {GRAPHICS_QUALITY_OPTIONS.map((opt) => (
             <OptionButton
               key={opt.value}
               testId={`graphics-quality-${opt.value}`}
-              label={opt.label}
+              label={GRAPHICS_QUALITY_LABELS[opt.value]}
               active={hud.graphicsQuality === opt.value}
               onClick={() => controller.setGraphicsQuality(opt.value)}
             />

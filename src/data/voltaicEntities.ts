@@ -45,7 +45,7 @@ export const VOLTAIC_ENEMY_ARCHETYPES: readonly NewEnemyArchetypeDef[] = [
     roomCap: 2,
     codexSummary: 'Canaliza T3 (1.3s) una cúpula de estasis (130px) que frena disparos al 35% y los devuelve en salva T2.',
     codexThreat: 'Canal T3 (1.3s) de Cúpula de Estasis (130px) → salva devuelta T2',
-    codexCounterplay: 'Entra con Dash e interrumpe T3 (+12 MP, -1.5s CD [Q]/[C]) o detona riel/explosión para reflejar la salva contra enemigos.',
+    codexCounterplay: 'Entra con Dash e interrumpe T3 (+12 MP, 1,5 s menos de espera en [Q] y [C]) o detona riel/explosión para reflejar la salva contra enemigos.',
     associatedMaterials: 'Cronocristal y Condensador de Estasis',
   },
 ] as const;

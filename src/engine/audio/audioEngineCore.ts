@@ -387,6 +387,12 @@ export class AudioEngineCore {
     this.sequencer.syncTimerAfterStateChange(tempoChanged);
   }
 
+  /** The song of Amarra, as it sounds after `actsDone` acts. */
+  public playHomeMusic(actsDone: number, biome: BiomeId): void {
+    this.sequencer.setActsDone(actsDone);
+    this.setMusicState('home', biome);
+  }
+
   public startBossMusic(biome: BiomeId, phaseOrFlag: boolean | 1 | 2 | 3 = false): void {
     this.setMusicState('boss', biome, phaseOrFlag);
   }

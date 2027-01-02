@@ -136,7 +136,7 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
   const stealthEcho = isStealthEchoSceneCommId(active.id);
   const isEcho = active.speaker === 'echo' && !stealthEcho && !active.posesAs;
   const accentColor = stealthEcho ? UI_ROLE_HEX : speaker.accentColor;
-  const displayName = stealthEcho ? 'CANAL' : speaker.name;
+  const displayName = stealthEcho ? 'Canal' : speaker.name;
   const inBreathWindow = voiceStartedId !== active.id;
   const isKnocked = knockedCommId === active.id;
 
@@ -175,7 +175,7 @@ export const RadioCommsOverlay: React.FC<RadioCommsOverlayProps> = ({
             e.stopPropagation();
             controller.knockRadio();
           }}
-          className={`pointer-events-auto shrink-0 y2k-cut-sm w-7 h-7 flex items-center justify-center gap-[3px] border bg-[#090b10]/92 transition-opacity ${isKnocked ? 'opacity-40' : 'opacity-95 active:scale-95'}`}
+          className={`pointer-events-auto shrink-0 y2k-cut-sm w-7 h-7 flex items-center justify-center gap-[3px] border bg-[#0e0f11]/92 transition-opacity ${isKnocked ? 'opacity-40' : 'opacity-95 active:scale-95'}`}
           style={{ borderColor: accentColor }}
         >
           <span className="w-[2px] h-[10px]" style={{ backgroundColor: accentColor }} />

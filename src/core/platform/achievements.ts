@@ -37,12 +37,6 @@ export const ACHIEVEMENT_CATALOG: readonly AchievementDef[] = [
 
 export const ALL_ACHIEVEMENT_IDS: readonly AchievementId[] = ACHIEVEMENT_CATALOG.map((a) => a.id);
 
-const ACHIEVEMENT_SET: ReadonlySet<string> = new Set(ALL_ACHIEVEMENT_IDS);
-
-export function isAchievementId(value: string): value is AchievementId {
-  return ACHIEVEMENT_SET.has(value);
-}
-
 /** Computes all save-derived achievement IDs currently satisfied by `WorldSaveV2`. */
 export function evaluateWorldSaveAchievements(save: WorldSaveV2): AchievementId[] {
   const out: AchievementId[] = [];

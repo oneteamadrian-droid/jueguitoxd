@@ -154,5 +154,5 @@ export const HeroPreviewCanvas: React.FC<HeroPreviewCanvasProps> = ({ appearance
     raf = window.requestAnimationFrame(frame);
     return () => window.cancelAnimationFrame(raf);
   }, [appearance, width, height, weapon, bare, classId, facing]);
-  return <canvas ref={ref} style={{ width, height }} className={`block border border-[#4a4e59] ${className}`} aria-label="Vista previa de Tres" />;
+  return <canvas ref={ref} style={{ width, height }} className={`block border border-[#3a352c] ${className}`} aria-label="Vista previa de Tres" />;
 };

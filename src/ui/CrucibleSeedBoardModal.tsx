@@ -45,169 +45,157 @@ export const CrucibleSeedBoardModal: React.FC<CrucibleSeedBoardModalProps> = ({
   return (
     <CruciblePanelShell
       testId="crucible-seed-board-modal"
-      accent="violet"
+      accent="gold"
       maxWidthClass="max-w-4xl"
-      eyebrow="CRISIS DE LA GRIETA · CRISOL CUALITATIVO (0% INFLACIÓN DE HP)"
+      eyebrow="Crisis de la Grieta"
       title={
         <>
-          <span>Tablero del Crisol &amp; Semillas</span>
-          <span className="y2k-cut-sm px-2 py-0.5 bg-[#2a0a2e] border border-[#a855f7] font-mono text-[10px] text-[#f5d0fe]">
-            ◈ PRESIÓN {crucible.riftPressure}/5
-          </span>
-          <span className="y2k-cut-sm px-2 py-0.5 bg-[#0c1a27] border border-[#22d3ee] font-mono text-[10px] text-[#7dd3fc]">
-            ◎ NIVEL {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · PURIFICADOS {crucible.purifiedSectorsCount}
+          <span>Ensayos del Crisol</span>
+          <span className="text-[13px] font-normal text-[#c7bfae] font-mono-tabular">
+            Presión {crucible.riftPressure}/5 · Nivel {crucible.crucibleLevel}/{crucible.maxSelectableLevel} · Purificados {crucible.purifiedSectorsCount}
           </span>
         </>
       }
       onClose={onClose}
     >
-
-        {/* Shared Seed CRU-XXXX-XX + Daily Card */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* Shared Seed Box */}
-          <div className="bg-[#0d111d] border border-[#38bdf8]/50 p-3 flex flex-col gap-2">
-            <div className="font-mono text-[10px] uppercase text-[#38bdf8] font-bold">
-              ◎ SEMILLA COMPARTIDA (CRU-XXXX-XX)
-            </div>
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
-                value={seedInput}
-                disabled={isRemoteClient}
-                onChange={(e) => setSeedInput(e.target.value.toUpperCase())}
-                placeholder="CRU-XXXX-XX"
-                className="flex-1 bg-[#06080f] border border-white/20 px-2.5 py-1.5 font-mono text-xs text-[#f8fafc] tracking-wider uppercase"
-              />
-              <button
-                type="button"
-                onClick={handleCopySeed}
-                className="px-2.5 py-1.5 bg-[#10202b] border border-[#38bdf8]/80 font-mono text-[11px] font-bold text-[#7dd3fc] cursor-pointer"
-              >
-                {copied ? '✓ COPIADA' : '⎘ COPIAR'}
-              </button>
-            </div>
-            {!isRemoteClient && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onDispatch({ kind: 'crucible_set_seed', seedCode: seedInput })}
-                  className="px-2.5 py-1 bg-[#172554] hover:bg-[#1e3a8a] border border-[#38bdf8] font-mono text-[11px] font-bold text-[#e0f2fe] cursor-pointer"
-                >
-                  ✓ Aplicar Semilla
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onDispatch({ kind: 'crucible_reroll_seed' })}
-                  className="px-2.5 py-1 bg-[#141724] hover:bg-[#1e2235] border border-white/25 font-mono text-[11px] text-[#cbd5e1] cursor-pointer"
-                >
-                  ↻ Nueva CRU
-                </button>
-              </div>
-            )}
-            <div className="font-mono text-[10px] text-[#94a3b8]">
-              Semilla activa: <span className="text-[#fde047] font-bold">{crucible.seedCode}</span> · Sincronizada en Co-op desde el Host.
-            </div>
+      {/* Shared Seed + Daily Card */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Shared Seed Box */}
+        <div className="bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-2">
+          <div className="text-sm font-semibold text-[#c9973e]">
+            Semilla compartida
           </div>
-
-          {/* Daily UTC Card + Style Score */}
-          <div className="bg-[#180c24] border border-[#e879f9]/70 p-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="font-mono text-[10px] uppercase text-[#f0abfc] font-bold">
-                ♛ CRISOL DIARIO (UTC) · {dailyPreview.seedCode}
-              </div>
-              <span className="font-mono text-[10px] text-[#fde047] font-bold">
-                MEJOR ESTILO: {dailyBest}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
-              <span className="px-1.5 py-0.5 bg-[#2e1065] border border-[#c084fc] text-[#e9d5ff]">
-                Presión Fija: 3
-              </span>
-              <span className="px-1.5 py-0.5 bg-[#2e1065] border border-[#c084fc] text-[#e9d5ff]">
-                2 Sectores Corruptos
-              </span>
-              {dailyPreview.activeMutators.map((mId) => {
-                const m = CRUCIBLE_MUTATOR_MAP[mId];
-                return (
-                  <span key={mId} className="px-1.5 py-0.5 border font-bold" style={{ borderColor: m.accentColor, color: m.accentColor }}>
-                    {m.glyph} {m.shortName}
-                  </span>
-                );
-              })}
-            </div>
-            <div className="font-mono text-[10px] text-[#cbd5e1]">
-              Estilo actual: <span className="text-[#fde047] font-bold">{crucible.style.styleScore}</span>{' '}
-              (Parries {crucible.style.parries} · T3 {crucible.style.t3Interrupts} · Abismo {crucible.style.envPitKills} · Cat {crucible.style.catalysts})
-            </div>
-            {!isRemoteClient && (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={seedInput}
+              disabled={isRemoteClient}
+              onChange={(e) => setSeedInput(e.target.value.toUpperCase())}
+              placeholder="CRU-XXXX-XX"
+              className="flex-1 min-h-[44px] bg-[#0e0f11] border border-[#3a352c] focus:border-[#a47c43] px-3 py-1.5 font-mono-tabular text-sm text-[#ece3cf] outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleCopySeed}
+              className="y2k-btn-ghost min-h-[44px] px-3 text-sm font-medium cursor-pointer shrink-0"
+            >
+              {copied ? 'Copiada' : 'Copiar'}
+            </button>
+          </div>
+          {!isRemoteClient && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                data-testid="crucible-start-daily-button"
-                onClick={() => {
-                  onDispatch({ kind: 'crucible_start_daily', dateUtc: todayUtc });
-                  onClose();
-                }}
-                className="y2k-cut-sm px-3 py-1.5 bg-[#701a75] hover:bg-[#86198f] border border-[#f0abfc] font-mono text-xs font-bold uppercase text-[#fdf4ff] cursor-pointer"
+                onClick={() => onDispatch({ kind: 'crucible_set_seed', seedCode: seedInput })}
+                className="y2k-btn-primary min-h-[44px] px-3 text-sm font-medium cursor-pointer"
               >
-                ▶ Lanzar Diaria {todayUtc}
+                Aplicar semilla
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => onDispatch({ kind: 'crucible_reroll_seed' })}
+                className="y2k-btn-ghost min-h-[44px] px-3 text-sm cursor-pointer"
+              >
+                Otra semilla
+              </button>
+            </div>
+          )}
+          <div className="text-[13px] text-[#a39e93]">
+            Semilla activa: <span className="font-mono-tabular text-[#c9973e] font-semibold">{crucible.seedCode}</span> · Sincronizada en cooperativo desde quien hospeda.
           </div>
         </div>
 
-        {/* 6 Combinable Crucible Mutators */}
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-            <span className="uppercase font-bold text-[#fde047]">
-              6 MUTADORES DEL CRISOL ({crucible.crucibleLevel}/{crucible.maxSelectableLevel} ACTIVOS)
+        {/* Daily Card + Style Score */}
+        <div className="bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-sm font-semibold text-[#c9973e]">
+              Prueba diaria · <span className="font-mono-tabular">{dailyPreview.seedCode}</span>
+            </div>
+            <span className="text-[13px] text-[#a58a5c]">
+              Mejor marca: <span className="font-mono-tabular text-[#ece3cf] font-semibold">{dailyBest}</span>
             </span>
-            {!crucible.endgameUnlocked && (
-              <span className="text-[#fb923c]">
-                🔒 Niveles 1–2 libres · Niveles 3–6 y Sectores Corruptos al conquistar Región 1 o ≥ 14 entradas del Códice
-              </span>
+          </div>
+          <div className="text-[13px] text-[#c7bfae] leading-snug">
+            Presión fija 3 · 2 sectores corruptos
+            {dailyPreview.activeMutators.length > 0 && (
+              <> · {dailyPreview.activeMutators.map((mId) => CRUCIBLE_MUTATOR_MAP[mId].shortName).join(' · ')}</>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {CRUCIBLE_MUTATORS.map((m) => {
-              const active = crucible.activeMutators.includes(m.id);
-              const relicUnlocked = crucible.unlockedCrucibleRelics.includes(m.relicId);
-              const atCap = !active && crucible.crucibleLevel >= crucible.maxSelectableLevel;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={isRemoteClient}
-                  onClick={() => onDispatch({ kind: 'crucible_toggle_mutator', mutatorId: m.id })}
-                  className={`text-left p-2.5 border font-mono transition-all ${
-                    isRemoteClient ? 'cursor-default' : 'cursor-pointer hover:brightness-110'
-                  }`}
-                  style={{
-                    borderColor: active ? m.accentColor : atCap ? '#334155' : 'rgba(255,255,255,0.16)',
-                    backgroundColor: active ? 'rgba(30, 18, 46, 0.92)' : 'rgba(11, 14, 22, 0.88)',
-                    opacity: atCap && !active ? 0.65 : 1,
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-1 text-xs font-bold">
-                    <span style={{ color: m.accentColor }}>
-                      {m.glyph} {m.name}
-                    </span>
-                    <span className={`px-1.5 py-0.5 text-[9px] border ${active ? 'border-[#fde047] text-[#fde047]' : 'border-white/20 text-[#94a3b8]'}`}>
-                      {active ? '✓ ACTIVO' : atCap ? 'LÍMITE' : 'AÑADIR'}
-                    </span>
-                  </div>
-                  <div className="text-[10px] crucible-cost-line mt-1">▲ {m.hostileRule}</div>
-                  <div className="text-[10px] crucible-payoff-line mt-0.5">✦ {m.payoff}</div>
-                  <div className="text-[9px] mt-1 flex items-center justify-between text-[#c4b5fd]">
-                    <span>Trofeo: {m.relicName}</span>
-                    <span className={relicUnlocked ? 'text-[#fde047] font-bold' : 'text-[#94a3b8]'}>
-                      {relicUnlocked ? '♛ EN POOL + CÓDICE' : '◇ Purifica sector con este mutador'}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+          <div className="text-[13px] text-[#a39e93] leading-snug">
+            Estilo actual: <span className="font-mono-tabular text-[#ece3cf] font-semibold">{crucible.style.styleScore}</span>{' '}
+            (Paradas <span className="font-mono-tabular">{crucible.style.parries}</span> · Interrupciones <span className="font-mono-tabular">{crucible.style.t3Interrupts}</span> · Abismo <span className="font-mono-tabular">{crucible.style.envPitKills}</span> · Catalizadores <span className="font-mono-tabular">{crucible.style.catalysts}</span>)
           </div>
+          {!isRemoteClient && (
+            <button
+              type="button"
+              data-testid="crucible-start-daily-button"
+              onClick={() => {
+                onDispatch({ kind: 'crucible_start_daily', dateUtc: todayUtc });
+                onClose();
+              }}
+              className="y2k-btn-primary mt-auto min-h-[44px] px-3 py-1.5 text-sm font-semibold cursor-pointer"
+            >
+              Empezar diaria ({todayUtc})
+            </button>
+          )}
         </div>
+      </div>
+
+      {/* 6 Combinable Crucible Mutators */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+          <span className="font-semibold text-[#c9973e]">
+            Mutadores del Crisol (<span className="font-mono-tabular">{crucible.crucibleLevel}/{crucible.maxSelectableLevel}</span> activos)
+          </span>
+          {!crucible.endgameUnlocked && (
+            <span className="text-[#a39e93]">
+              Niveles 1 y 2 abiertos · Niveles 3 a 6 y sectores corruptos al conquistar la región 1 o reunir 14 entradas del códice.
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          {CRUCIBLE_MUTATORS.map((m) => {
+            const active = crucible.activeMutators.includes(m.id);
+            const relicUnlocked = crucible.unlockedCrucibleRelics.includes(m.relicId);
+            const atCap = !active && crucible.crucibleLevel >= crucible.maxSelectableLevel;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                disabled={isRemoteClient}
+                onClick={() => onDispatch({ kind: 'crucible_toggle_mutator', mutatorId: m.id })}
+                className={`text-left p-3 border transition-colors ${
+                  isRemoteClient ? 'cursor-default' : 'cursor-pointer'
+                } ${
+                  active
+                    ? 'bg-[#211b10] border-[#a47c43]'
+                    : 'bg-[#131416] border-[#2f2d29] hover:border-[#3a352c]'
+                }`}
+                style={{ opacity: atCap && !active ? 0.65 : 1 }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-[#ece3cf]">{m.name}</span>
+                  <span className={`text-[13px] ${active ? 'text-[#c9973e] font-medium' : 'text-[#a39e93]'}`}>
+                    {active ? 'Activo' : atCap ? 'Límite' : 'Añadir'}
+                  </span>
+                </div>
+                <div className="text-[13px] text-[#d9776c] border-l-2 border-[#d9776c] pl-2 mt-1.5 leading-snug">
+                  {m.hostileRule}
+                </div>
+                <div className="text-[13px] text-[#c9973e] border-l-2 border-[#a47c43] pl-2 mt-1 leading-snug">
+                  {m.payoff}
+                </div>
+                <div className="text-[13px] mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[#a39e93]">
+                  <span>Trofeo: {m.relicName}</span>
+                  <span className={relicUnlocked ? 'text-[#c9973e] font-medium' : 'text-[#a39e93]'}>
+                    {relicUnlocked ? 'Anotado en el códice' : 'Purifica un sector con este mutador'}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </CruciblePanelShell>
   );
 };

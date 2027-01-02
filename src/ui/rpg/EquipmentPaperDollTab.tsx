@@ -25,12 +25,12 @@ interface EquipmentPaperDollTabProps {
 }
 
 const STAT_LABELS: ReadonlyArray<{ key: keyof Required<EquipmentStatMods>; label: string }> = [
-  { key: 'damagePct', label: 'DAÑO' },
-  { key: 'fireRatePct', label: 'CADENCIA' },
-  { key: 'critChance', label: 'CRÍTICO' },
-  { key: 'cdrPct', label: 'CDR [Q]' },
-  { key: 'mitigationPct', label: 'MITIG.' },
-  { key: 'moveSpeedPct', label: 'VELOC.' },
+  { key: 'damagePct', label: 'Daño' },
+  { key: 'fireRatePct', label: 'Cadencia' },
+  { key: 'critChance', label: 'Crítico' },
+  { key: 'cdrPct', label: 'Recarga [Q]' },
+  { key: 'mitigationPct', label: 'Mitigación' },
+  { key: 'moveSpeedPct', label: 'Velocidad' },
 ];
 
 function fmtPct(v: number): string {
@@ -39,17 +39,19 @@ function fmtPct(v: number): string {
 }
 
 function SocketPips({ max, sockets }: { max: number; sockets: ReadonlyArray<string | null> }) {
-  if (max <= 0) return <span className="text-[9px] text-[#5e6270]">0 ◇</span>;
+  if (max <= 0) return <span className="text-[13px] text-[#a39e93]">Sin ranuras</span>;
+  const filled = sockets.filter(Boolean).length;
   return (
-    <span className="inline-flex items-center gap-0.5 text-[10px]" title="Ranuras de Runas (Herrero)">
-      {Array.from({ length: max }, (_, idx) => (
-        <span key={idx} className={sockets[idx] ? 'text-[#c9973e]' : 'text-[#6a6f7e]'}>{sockets[idx] ? '◆' : '◇'}</span>
-      ))}
+    <span
+      className={`text-[13px] font-mono-tabular ${filled > 0 ? 'text-[#c9973e]' : 'text-[#a39e93]'}`}
+      title="Ranuras de runas en la forja"
+    >
+      {filled}/{max} runas
     </span>
   );
 }
 
-/** Y2K Persistent 8-Slot Equipment Paper Doll + Inventory & Comparison Panel (Phase 4.6A). */
+/** Persistent 8-slot equipment panel with inventory and side-by-side comparison. */
 export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ equipment, onEquipGear, onUnequipGear, onOpenBlacksmith }) => {
   const [slotFilter, setSlotFilter] = useState<EquipmentSlot | 'all'>('all');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
@@ -85,31 +87,37 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
 
   const mods = equipment.modifiers;
   const summaryStats = [
-    { label: 'DMG', val: mods.damagePct }, { label: 'CAD', val: mods.fireRatePct },
-    { label: 'CRÍT', val: mods.critChanceBonus }, { label: 'CDR', val: mods.cdrPct },
-    { label: 'MIT', val: mods.mitigationPct }, { label: 'VEL', val: mods.moveSpeedPct },
+    { label: 'Daño', val: mods.damagePct },
+    { label: 'Cadencia', val: mods.fireRatePct },
+    { label: 'Crítico', val: mods.critChanceBonus },
+    { label: 'Recarga', val: mods.cdrPct },
+    { label: 'Mitigación', val: mods.mitigationPct },
+    { label: 'Velocidad', val: mods.moveSpeedPct },
   ];
   const activeTags = Object.entries(mods.tagCounts).filter(([, c]) => (c ?? 0) > 0);
 
   return (
     <div data-testid="equipment-paperdoll-tab" className="flex flex-col flex-1 overflow-hidden">
-      <div className="px-3.5 py-2 border-b border-[#2c303a] bg-[#0e1017] flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="px-1.5 py-0.5 bg-[#191c26] border border-[#c9973e]/70 text-[#e5dfd2] font-bold">
-            EQUIPO {mods.equippedCount}/8 · INV {equipment.gearInventory.length}/{EQUIPMENT_BALANCE.maxInventorySize}
+      <div className="px-4 py-2.5 border-b border-[#2f2d29] bg-[#131416] flex flex-wrap items-center justify-between gap-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-semibold text-[#ece3cf] font-mono-tabular">
+            Equipo {mods.equippedCount}/8, bolsa {equipment.gearInventory.length}/{EQUIPMENT_BALANCE.maxInventorySize}
           </span>
           {summaryStats.map((s) => (
-            <span key={s.label} className="px-1.5 py-0.5 bg-[#12141c] border border-[#2c303a] text-[#c7c2b6] tabular-nums">
-              {s.label} <strong className={s.val > 0 ? 'text-[#2ea893]' : s.val < 0 ? 'text-[#f43f5e]' : 'text-[#8d887d]'}>{fmtPct(s.val)}</strong>
+            <span key={s.label} className="text-[#a39e93] font-mono-tabular">
+              {s.label}{' '}
+              <strong className={s.val > 0 ? 'text-[#c9973e]' : s.val < 0 ? 'text-[#d9776c]' : 'text-[#a39e93]'}>
+                {fmtPct(s.val)}
+              </strong>
             </span>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {activeTags.map(([tag, count]) => {
             const meta = EQUIPMENT_TAG_META[tag as keyof typeof EQUIPMENT_TAG_META];
             return meta ? (
-              <span key={tag} className="px-1.5 py-0.5 border bg-[#0b0c10] font-bold" style={{ borderColor: `${meta.color}66`, color: meta.color }}>
-                {meta.label} ×{count}
+              <span key={tag} className="font-semibold" style={{ color: meta.color }}>
+                {meta.label} x{count}
               </span>
             ) : null;
           })}
@@ -118,21 +126,21 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
               type="button"
               data-testid="open-paperdoll-blacksmith"
               onClick={onOpenBlacksmith}
-              className="y2k-cut-sm min-h-[36px] px-2.5 py-1 border border-[#fb923c]/85 bg-[#24150a] hover:bg-[#fb923c] hover:text-[#060609] text-[#fb923c] font-bold uppercase tracking-wider cursor-pointer"
+              className="y2k-btn-primary min-h-[44px] px-3 text-[13px] font-semibold cursor-pointer"
             >
-              ⚒ HERRERO ({equipment.craftMaterials.slag_shard ?? 0} Esc.)
+              La forja ({equipment.craftMaterials.slag_shard ?? 0} de escoria)
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
-        <section className="lg:col-span-5 p-3.5 flex flex-col gap-2">
-          <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-            <span>01 // RANURAS DE DESPLIEGUE (8)</span>
-            <span className="text-[#8d887d]">CLIC PARA FILTRAR</span>
+      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#2f2d29] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
+        <section className="lg:col-span-5 p-4 flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="font-semibold text-[#c9973e]">Ranuras de equipo</span>
+            <span className="text-[13px] text-[#a39e93]">Pulsa para filtrar</span>
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {EQUIPMENT_SLOTS.map((slot) => {
               const slotMeta = EQUIPMENT_SLOT_META[slot];
               const uid = equipment.equippedGear[slot];
@@ -151,22 +159,25 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
                   data-testid={`gear-slot-${slot}`}
                   onClick={toggleSlot}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSlot(); } }}
-                  className="y2k-cut-sm p-2 border flex flex-col gap-1 transition-colors cursor-pointer text-left"
-                  style={{ borderColor: slotFilter === slot ? '#e5dfd2' : rar ? rar.border : '#2f3340', backgroundColor: rar ? rar.bgTint : '#0d0f14' }}
+                  className="y2k-cut-sm p-2.5 border flex flex-col gap-1 transition-colors cursor-pointer text-left"
+                  style={{
+                    borderColor: slotFilter === slot ? '#a47c43' : rar ? rar.border : '#2f2d29',
+                    backgroundColor: slotFilter === slot ? '#1a1a1b' : '#131416',
+                  }}
                 >
-                  <div className="flex items-center justify-between gap-1 font-mono text-[9px] font-bold uppercase">
-                    <span className="text-[#c9973e] truncate">{slotMeta.glyph} {slotMeta.shortLabel}</span>
-                    {item ? <SocketPips max={item.maxSockets} sockets={item.sockets} /> : <span className="text-[#5e6270]">VACÍA</span>}
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[13px]">
+                    <span className="text-[#a58a5c] font-semibold">{slotMeta.label}</span>
+                    {item ? <SocketPips max={item.maxSockets} sockets={item.sockets} /> : <span className="text-[#a39e93]">Vacía</span>}
                   </div>
                   {item && tpl && rar ? (
                     <>
-                      <div className="font-display font-bold text-[11px] uppercase leading-tight truncate" style={{ color: rar.color }}>
+                      <div className="font-display font-semibold text-sm leading-snug" style={{ color: rar.color }}>
                         {formatEquipmentInstanceTitle(item)}
                       </div>
-                      <div className="flex items-center justify-between gap-1 mt-0.5">
-                        <div className="flex flex-wrap gap-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 mt-1">
+                        <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[13px]">
                           {item.tags.slice(0, 2).map((t) => (
-                            <span key={t} className="px-1 bg-[#090a0e] border border-[#2f3340] font-mono text-[8px] uppercase" style={{ color: EQUIPMENT_TAG_META[t].color }}>
+                            <span key={t} style={{ color: EQUIPMENT_TAG_META[t].color }}>
                               {EQUIPMENT_TAG_META[t].label}
                             </span>
                           ))}
@@ -176,13 +187,15 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
                             type="button"
                             data-testid={`unequip-${slot}`}
                             onClick={(e) => { e.stopPropagation(); onUnequipGear(slot); }}
-                            className="px-1.5 py-0.5 bg-[#1b1416] border border-[#f43f5e]/60 hover:border-[#f43f5e] text-[#fda4af] font-mono text-[8px] font-bold uppercase cursor-pointer shrink-0"
-                          >Quitar</button>
+                            className="min-h-[44px] px-2.5 bg-[#1a1212] border border-[#d9776c]/60 hover:border-[#d9776c] text-[#d9776c] hover:text-[#ece3cf] text-[13px] font-semibold cursor-pointer shrink-0"
+                          >
+                            Quitar
+                          </button>
                         )}
                       </div>
                     </>
                   ) : (
-                    <div className="font-mono text-[9px] text-[#7a766d] leading-snug line-clamp-2">{slotMeta.roleDesc}</div>
+                    <div className="text-[13px] text-[#a39e93] leading-snug">{slotMeta.roleDesc}</div>
                   )}
                 </div>
               );
@@ -190,20 +203,32 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
           </div>
         </section>
 
-        <section className="lg:col-span-7 p-3.5 flex flex-col gap-2.5 overflow-hidden">
-          <div className="flex flex-wrap items-center gap-1 font-mono text-[9px] font-bold uppercase">
+        <section className="lg:col-span-7 p-4 flex flex-col gap-3 overflow-hidden">
+          <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
             <button
               type="button"
               onClick={() => setSlotFilter('all')}
-              className={`px-2 py-1 border cursor-pointer ${slotFilter === 'all' ? 'border-[#c9973e] bg-[#211b10] text-[#e5dfd2]' : 'border-[#2c303a] bg-[#0e1016] text-[#8d887d]'}`}
-            >TODO ({equipment.gearInventory.length})</button>
+              className={`min-h-[44px] px-2.5 border cursor-pointer ${
+                slotFilter === 'all'
+                  ? 'border-[#a47c43] bg-[#1a1a1b] text-[#ece3cf] font-semibold'
+                  : 'border-[#2f2d29] bg-[#131416] text-[#a39e93] hover:text-[#ece3cf]'
+              }`}
+            >
+              Todo ({equipment.gearInventory.length})
+            </button>
             {EQUIPMENT_SLOTS.map((slot) => (
               <button
                 key={slot}
                 type="button"
                 onClick={() => setSlotFilter(slot)}
-                className={`px-1.5 py-1 border cursor-pointer ${slotFilter === slot ? 'border-[#c9973e] bg-[#211b10] text-[#e5dfd2]' : 'border-[#2c303a] bg-[#0e1016] text-[#8d887d]'}`}
-              >{EQUIPMENT_SLOT_META[slot].shortLabel}</button>
+                className={`min-h-[44px] px-2.5 border cursor-pointer ${
+                  slotFilter === slot
+                    ? 'border-[#a47c43] bg-[#1a1a1b] text-[#ece3cf] font-semibold'
+                    : 'border-[#2f2d29] bg-[#131416] text-[#a39e93] hover:text-[#ece3cf]'
+                }`}
+              >
+                {EQUIPMENT_SLOT_META[slot].label}
+              </button>
             ))}
           </div>
 
@@ -218,28 +243,43 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
                   data-testid={`gear-item-${item.uid}`}
                   onClick={() => setSelectedUid(item.uid)}
                   onMouseEnter={() => setSelectedUid(item.uid)}
-                  className="y2k-cut-sm px-2.5 py-1.5 border flex items-center justify-between gap-2 cursor-pointer transition-colors"
-                  style={{ borderColor: isSelected ? '#e5dfd2' : equippedSlot ? '#c9973e' : '#2e323d', backgroundColor: isSelected ? '#171a24' : '#0f1118' }}
+                  className="y2k-cut-sm px-3 py-2 border flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-colors"
+                  style={{
+                    borderColor: isSelected ? '#a47c43' : equippedSlot ? '#6b5a3a' : '#2f2d29',
+                    backgroundColor: isSelected ? '#1a1a1b' : '#131416',
+                  }}
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px]">
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: rar.color }} />
-                      <span className="font-display font-bold text-xs uppercase truncate" style={{ color: rar.color }}>{formatEquipmentInstanceTitle(item)}</span>
-                      <span className="px-1 border border-[#323642] text-[8px] text-[#9b968a] shrink-0">{EQUIPMENT_SLOT_META[item.slot].shortLabel}</span>
+                      <span className="font-display font-semibold text-sm" style={{ color: rar.color }}>
+                        {formatEquipmentInstanceTitle(item)}
+                      </span>
+                      <span className="text-[#a39e93]">{EQUIPMENT_SLOT_META[item.slot].label}</span>
                       <SocketPips max={item.maxSockets} sockets={item.sockets} />
                     </div>
-                    <div className="flex flex-wrap items-center gap-1 mt-0.5 font-mono text-[9px]">
-                      {item.tags.map((t) => <span key={t} style={{ color: EQUIPMENT_TAG_META[t].color }}>#{EQUIPMENT_TAG_META[t].label}</span>)}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[13px]">
+                      {item.tags.map((t) => (
+                        <span key={t} style={{ color: EQUIPMENT_TAG_META[t].color }}>
+                          {EQUIPMENT_TAG_META[t].label}
+                        </span>
+                      ))}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {equippedSlot && (
                       <>
-                        <span className="px-1.5 py-0.5 bg-[#211b10] border border-[#c9973e] font-mono text-[8px] font-bold text-[#fde047]">
-                          EQUIPADO ({EQUIPMENT_SLOT_META[equippedSlot].shortLabel})
+                        <span className="text-[13px] font-semibold text-[#c9973e]">
+                          Equipado ({EQUIPMENT_SLOT_META[equippedSlot].label})
                         </span>
                         {onUnequipGear && (
-                          <button type="button" onClick={(e) => { e.stopPropagation(); onUnequipGear(equippedSlot); }} className="px-2 py-1 border border-[#f43f5e]/60 hover:border-[#f43f5e] text-[#fda4af] font-mono text-[9px] font-bold uppercase cursor-pointer">Quitar</button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onUnequipGear(equippedSlot); }}
+                            className="min-h-[44px] px-2.5 border border-[#d9776c]/60 hover:border-[#d9776c] bg-[#1a1212] text-[#d9776c] hover:text-[#ece3cf] text-[13px] font-semibold cursor-pointer"
+                          >
+                            Quitar
+                          </button>
                         )}
                       </>
                     )}
@@ -254,8 +294,16 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
                             disabled={!onEquipGear || inOther || inThis}
                             data-testid={`equip-${item.uid}-${rSlot}`}
                             onClick={(e) => { e.stopPropagation(); onEquipGear?.(item.uid, rSlot); }}
-                            className={`px-1.5 py-1 border font-mono text-[9px] font-bold uppercase ${inThis ? 'border-[#c9973e] bg-[#211b10] text-[#fde047] cursor-default' : inOther ? 'border-[#2c303a] bg-[#0b0c10] text-[#4e525d] cursor-not-allowed' : 'border-[#2ea893] bg-[#0d1917] text-[#34d399] hover:bg-[#132925] cursor-pointer'}`}
-                          >{idx === 0 ? 'A-I' : 'A-II'}</button>
+                            className={`min-h-[44px] px-2.5 text-[13px] font-semibold ${
+                              inThis
+                                ? 'border border-[#a47c43] bg-[#1a1a1b] text-[#c9973e] cursor-default'
+                                : inOther
+                                  ? 'y2k-btn-ghost opacity-40 cursor-not-allowed'
+                                  : 'y2k-btn-primary cursor-pointer'
+                            }`}
+                          >
+                            {idx === 0 ? 'Anillo I' : 'Anillo II'}
+                          </button>
                         );
                       })
                     ) : !equippedSlot && (
@@ -264,8 +312,10 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
                         disabled={!onEquipGear}
                         data-testid={`equip-${item.uid}`}
                         onClick={(e) => { e.stopPropagation(); onEquipGear?.(item.uid, item.slot); }}
-                        className="px-2.5 py-1 border border-[#2ea893] bg-[#0d1917] hover:bg-[#132925] text-[#34d399] font-mono text-[9px] font-bold uppercase cursor-pointer"
-                      >Equipar</button>
+                        className="y2k-btn-primary min-h-[44px] px-3 text-[13px] font-semibold cursor-pointer"
+                      >
+                        Equipar
+                      </button>
                     )}
                   </div>
                 </div>
@@ -274,50 +324,68 @@ export const EquipmentPaperDollTab: React.FC<EquipmentPaperDollTabProps> = ({ eq
           </div>
 
           {selectedItem && comparison && (
-            <div data-testid="gear-comparison-panel" className="y2k-cut-sm border border-[#343846] bg-[#0b0d13] p-2.5 flex flex-col gap-1.5 mt-auto font-mono text-[10px]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display font-bold text-xs uppercase text-[#e5dfd2] truncate">INSPECCIÓN // {formatEquipmentInstanceTitle(selectedItem)}</span>
-                <span className="text-[9px] text-[#c9973e] shrink-0">
-                  Ranuras Herrero: {selectedItem.maxSockets} ◇ ({comparison.socketDiff >= 0 ? `+${comparison.socketDiff}` : comparison.socketDiff})
+            <div data-testid="gear-comparison-panel" className="border-t border-[#2f2d29] pt-3 flex flex-col gap-2 mt-auto text-[13px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-display font-semibold text-sm text-[#ece3cf]">
+                  {formatEquipmentInstanceTitle(selectedItem)}
+                </span>
+                <span className="text-[13px] text-[#c9973e] font-mono-tabular shrink-0">
+                  Ranuras: {selectedItem.maxSockets} ({comparison.socketDiff >= 0 ? `+${comparison.socketDiff}` : comparison.socketDiff})
                 </span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 text-[9px]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-[13px]">
                 {STAT_LABELS.map(({ key, label }) => {
                   const delta = comparison.deltas[key];
                   return (
-                    <div key={key} className="bg-[#11131b] border border-[#262a35] px-1.5 py-1 flex justify-between tabular-nums">
-                      <span className="text-[#8d887d]">{label}</span>
-                      <span className={delta > 0 ? 'text-[#2ea893] font-bold' : delta < 0 ? 'text-[#f43f5e] font-bold' : 'text-[#6c6f7a]'}>{fmtPct(delta)}</span>
+                    <div key={key} className="flex justify-between gap-2">
+                      <span className="text-[#a39e93]">{label}</span>
+                      <span className={`font-mono-tabular ${delta > 0 ? 'text-[#c9973e] font-semibold' : delta < 0 ? 'text-[#d9776c] font-semibold' : 'text-[#a39e93]'}`}>
+                        {fmtPct(delta)}
+                      </span>
                     </div>
                   );
                 })}
               </div>
               {(comparison.gainedTags.length > 0 || comparison.lostTags.length > 0) && (
-                <div className="flex flex-wrap gap-1.5 text-[9px]">
-                  {comparison.gainedTags.map((t) => <span key={`+${t}`} className="px-1 bg-[#0d1917] border border-[#2ea893]/70 text-[#34d399]">+{EQUIPMENT_TAG_META[t].label}</span>)}
-                  {comparison.lostTags.map((t) => <span key={`-${t}`} className="px-1 bg-[#210c13] border border-[#f43f5e]/70 text-[#fda4af]">-{EQUIPMENT_TAG_META[t].label}</span>)}
+                <div className="flex flex-wrap gap-2 text-[13px]">
+                  {comparison.gainedTags.map((t) => (
+                    <span key={`+${t}`} className="text-[#c9973e] font-semibold">+{EQUIPMENT_TAG_META[t].label}</span>
+                  ))}
+                  {comparison.lostTags.map((t) => (
+                    <span key={`-${t}`} className="text-[#d9776c] font-semibold">-{EQUIPMENT_TAG_META[t].label}</span>
+                  ))}
                 </div>
               )}
               {comparison.candidateTriggerDesc && (
-                <div className="text-[10px] text-[#d6d1c4] leading-snug"><strong className="text-[#38bdf8]">EFECTO:</strong> {comparison.candidateTriggerDesc}</div>
+                <div className="text-[13px] text-[#c7bfae] leading-snug">
+                  <strong className="text-[#c9973e] font-semibold">Efecto:</strong> {comparison.candidateTriggerDesc}
+                </div>
               )}
               {currentInSlot && currentInSlot.uid !== selectedItem.uid && comparison.currentTriggerDesc && (
-                <div className="text-[9px] text-[#8d887d] leading-snug"><strong>REEMPLAZA:</strong> {formatEquipmentInstanceTitle(currentInSlot)} — {comparison.currentTriggerDesc}</div>
+                <div className="text-[13px] text-[#a39e93] leading-snug">
+                  <strong className="text-[#ece3cf] font-semibold">Sustituye a:</strong> {formatEquipmentInstanceTitle(currentInSlot)} — {comparison.currentTriggerDesc}
+                </div>
               )}
               {selectedItem.affixes.map((afId) => {
                 const af = EQUIPMENT_AFFIX_MAP[afId];
-                return af ? <div key={afId} className="text-[9px] text-[#c9973e]">◆ {af.name}: {af.shortDesc}</div> : null;
+                return af ? (
+                  <div key={afId} className="text-[13px] text-[#a58a5c]">
+                    {af.name}: {af.shortDesc}
+                  </div>
+                ) : null;
               })}
               {selectedItem.sockets.map((sock, idx) => {
                 const rune = isRuneId(sock) ? RUNE_MAP[sock] : null;
                 return rune ? (
-                  <div key={`${sock}_${idx}`} className="text-[9px]" style={{ color: rune.accentColor }}>
-                    {rune.glyph} RUNA: {rune.name} — {rune.ruleSummary}
+                  <div key={`${sock}_${idx}`} className="text-[13px]" style={{ color: rune.accentColor }}>
+                    Runa: {rune.name} — {rune.ruleSummary}
                   </div>
                 ) : null;
               })}
               {EQUIPMENT_TEMPLATE_MAP[selectedItem.templateId]?.tradeoffNote && (
-                <div className="text-[9px] text-[#fb7185]">⚠ {EQUIPMENT_TEMPLATE_MAP[selectedItem.templateId]?.tradeoffNote}</div>
+                <div className="text-[13px] text-[#d9776c]">
+                  Contrapartida: {EQUIPMENT_TEMPLATE_MAP[selectedItem.templateId]?.tradeoffNote}
+                </div>
               )}
             </div>
           )}

@@ -141,19 +141,19 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
   {
     id: 'starter_base_weapon', name: 'Carabina de Cadete Mk.I', slot: 'base_weapon', rarity: 'common', weight: 40,
     glyph: '⌖', accentColor: '#94a3b8', weaponId: 'flick', tags: ['rebote', 'critico'], mods: { fireRatePct: 0.04 },
-    trigger: { event: 'onFire', effectKind: 'ricochet_shard', cooldownSec: 1.4, chance: 1, value: 18, tag: 'rebote', description: 'Cada ráfaga sostenida (1.4s CD) dispara una esquirla que rebota.' },
+    trigger: { event: 'onFire', effectKind: 'ricochet_shard', cooldownSec: 1.4, chance: 1, value: 18, tag: 'rebote', description: 'Cada ráfaga sostenida (cada 1,4 s) dispara una esquirla que rebota.' },
     summary: 'Equilibrada; lanza esquirlas de rebote periódicas.',
   },
   {
     id: 'wpn_voltaic_carbine', name: 'Descargador de Bobina', slot: 'base_weapon', rarity: 'rare', weight: 22,
     glyph: '⚡', accentColor: '#38bdf8', weaponId: 'plasma', tags: ['rayo', 'rebote'], mods: { damagePct: 0.06, fireRatePct: 0.05 },
-    trigger: { event: 'onHit', effectKind: 'volt_chain', cooldownSec: 0.9, chance: 0.45, value: 24, radius: 190, tag: 'rayo', description: 'Al impactar (45%, 0.9s CD) salta un arco eléctrico a 2 objetivos.' },
+    trigger: { event: 'onHit', effectKind: 'volt_chain', cooldownSec: 0.9, chance: 0.45, value: 24, radius: 190, tag: 'rayo', description: 'Al impactar (45%, cada 0,9 s) salta un arco eléctrico a 2 objetivos.' },
     summary: 'Despliega Arco Voltaico de salida con cadenas secundarias.',
   },
   {
     id: 'wpn_cryo_arbalest', name: 'Ballesta Criogénica', slot: 'base_weapon', rarity: 'epic', weight: 14,
     glyph: '❄', accentColor: '#7dd3fc', weaponId: 'cryo_bow', tags: ['escarcha', 'critico'], mods: { critChance: 0.06, damagePct: 0.08, moveSpeedPct: -0.03 },
-    trigger: { event: 'onHit', effectKind: 'frost_nova', cooldownSec: 1.6, chance: 0.5, value: 22, radius: 95, durationSec: 2.0, tag: 'escarcha', description: 'Impactos críticos o cargados liberan nova gélida (1.6s CD).' },
+    trigger: { event: 'onHit', effectKind: 'frost_nova', cooldownSec: 1.6, chance: 0.5, value: 22, radius: 95, durationSec: 2.0, tag: 'escarcha', description: 'Impactos críticos o cargados liberan nova gélida (cada 1,6 s).' },
     summary: 'Despliega Arco de Escarcha y congela en área; peso reduce movilidad -3%.',
     tradeoffNote: '-3% velocidad por chasis criogénico pesado',
   },
@@ -174,7 +174,7 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
   {
     id: 'helm_thermal_visor', name: 'Visor de Escoria Termal', slot: 'helmet', rarity: 'rare', weight: 22,
     glyph: '🜂', accentColor: '#f97316', tags: ['fuego', 'critico'], mods: { critChance: 0.05, damagePct: 0.05 },
-    trigger: { event: 'onHit', effectKind: 'burn_detonate', cooldownSec: 1.5, chance: 0.55, value: 28, radius: 96, tag: 'fuego', description: 'Críticos sobre quemados detonan explosión ígnea (1.5s CD).' },
+    trigger: { event: 'onHit', effectKind: 'burn_detonate', cooldownSec: 1.5, chance: 0.55, value: 28, radius: 96, tag: 'fuego', description: 'Críticos sobre quemados detonan explosión ígnea (cada 1,5 s).' },
     summary: 'Convierte críticos contra enemigos quemados en detonaciones de área.',
   },
   {
@@ -188,7 +188,7 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
   {
     id: 'starter_armor', name: 'Coraza de Chatarra Remachada', slot: 'armor', rarity: 'common', weight: 38,
     glyph: '⬡', accentColor: '#94a3b8', tags: ['defensa'], mods: { mitigationPct: 0.06 },
-    trigger: { event: 'onDamageTaken', effectKind: 'counter_shockwave', cooldownSec: 4.5, chance: 1, value: 26, radius: 130, tag: 'defensa', description: 'Al recibir daño emite onda de choque repulsiva de 26 daño (4.5s CD).' },
+    trigger: { event: 'onDamageTaken', effectKind: 'counter_shockwave', cooldownSec: 4.5, chance: 1, value: 26, radius: 130, tag: 'defensa', description: 'Al recibir daño emite onda de choque repulsiva de 26 daño (cada 4,5 s).' },
     summary: 'Mitigación ligera y pulso defensivo al recibir impacto.',
   },
   {
@@ -227,26 +227,26 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
   {
     id: 'starter_ring_1', name: 'Anillo de Chispa Estática', slot: 'ring_1', rarity: 'common', weight: 38,
     glyph: '◎', accentColor: '#22d3ee', tags: ['rayo'], mods: { fireRatePct: 0.04 },
-    trigger: { event: 'onFire', effectKind: 'volt_chain', cooldownSec: 1.8, chance: 0.3, value: 18, radius: 165, tag: 'rayo', description: 'Cada ciertos disparos descarga un arco estático (1.8s CD).' },
+    trigger: { event: 'onFire', effectKind: 'volt_chain', cooldownSec: 1.8, chance: 0.3, value: 18, radius: 165, tag: 'rayo', description: 'Cada ciertos disparos descarga un arco estático (cada 1,8 s).' },
     summary: 'Catalizador voltaico de entrada para cadenas de corto alcance.',
   },
   {
     id: 'ring_pyre_band', name: 'Sortija de Brasa Viva', slot: 'ring_1', rarity: 'rare', weight: 21,
     glyph: '🜂', accentColor: '#f97316', tags: ['fuego', 'rebote'], mods: { damagePct: 0.06, critChance: 0.03 },
-    trigger: { event: 'onFire', effectKind: 'ember_cone', cooldownSec: 1.4, chance: 0.45, value: 22, tag: 'fuego', description: 'Al disparar (45%, 1.4s CD) proyecta 2 ascuas incendiarias.' },
+    trigger: { event: 'onFire', effectKind: 'ember_cone', cooldownSec: 1.4, chance: 0.45, value: 22, tag: 'fuego', description: 'Al disparar (45%, cada 1,4 s) proyecta 2 ascuas incendiarias.' },
     summary: 'Añade proyectiles incendiarios que aplican Quemadura al contacto.',
   },
   {
     id: 'ring_volt_dynamo', name: 'Aro Dínamo de Alto Voltaje', slot: 'ring_1', rarity: 'epic', weight: 12,
     glyph: '⚡', accentColor: '#38bdf8', tags: ['rayo', 'critico'], mods: { fireRatePct: 0.08, critChance: 0.04 },
-    trigger: { event: 'onKill', effectKind: 'volt_chain', cooldownSec: 0.8, chance: 1, value: 34, radius: 220, tag: 'rayo', description: 'Cada baja desata un rayo en cadena de 34 daño (0.8s CD).' },
+    trigger: { event: 'onKill', effectKind: 'volt_chain', cooldownSec: 0.8, chance: 1, value: 34, radius: 220, tag: 'rayo', description: 'Cada baja desata un rayo en cadena de 34 daño (cada 0,8 s).' },
     summary: 'Explota bajas limpias encadenando arcos de alto voltaje.',
   },
   // ---- RING_2 (3) ----
   {
     id: 'ring_viper_signet', name: 'Sello de Víbora Industrial', slot: 'ring_2', rarity: 'uncommon', weight: 28,
     glyph: '◈', accentColor: '#84cc16', tags: ['veneno'], mods: { damagePct: 0.05 },
-    trigger: { event: 'onHit', effectKind: 'venom_cloud', cooldownSec: 2.2, chance: 0.35, value: 16, radius: 85, durationSec: 3.0, tag: 'veneno', description: 'Al impactar (35%, 2.2s CD) siembra un charco tóxico bajo el objetivo.' },
+    trigger: { event: 'onHit', effectKind: 'venom_cloud', cooldownSec: 2.2, chance: 0.35, value: 16, radius: 85, durationSec: 3.0, tag: 'veneno', description: 'Al impactar (35%, cada 2,2 s) siembra un charco tóxico bajo el objetivo.' },
     summary: 'Esparce toxinas corrosivas bajo blancos persistentes.',
   },
   {
@@ -259,7 +259,7 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
   {
     id: 'ring_ricochet_gyro', name: 'Giroscopio de Rebote', slot: 'ring_2', rarity: 'epic', weight: 12,
     glyph: '↺', accentColor: '#fde047', tags: ['rebote', 'dash'], mods: { fireRatePct: 0.06, moveSpeedPct: 0.04 },
-    trigger: { event: 'onHit', effectKind: 'ricochet_shard', cooldownSec: 1.1, chance: 0.5, value: 26, tag: 'rebote', description: 'Impactos (50%, 1.1s CD) fragmentan en 1 disco rebotante.' },
+    trigger: { event: 'onHit', effectKind: 'ricochet_shard', cooldownSec: 1.1, chance: 0.5, value: 26, tag: 'rebote', description: 'Impactos (50%, cada 1,1 s) fragmentan en 1 disco rebotante.' },
     summary: 'Multiplica rebotes en salas estrechas con pilares y muros.',
   },
   // ---- AMULET (3) ----
@@ -278,7 +278,7 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
   {
     id: 'amulet_sigil_heart', name: 'Corazón del Cónclave', slot: 'amulet', rarity: 'epic', weight: 11,
     glyph: '◈', accentColor: '#c084fc', tags: ['rayo', 'fuego'], mods: { cdrPct: 0.1, damagePct: 0.06 },
-    trigger: { event: 'onKill', effectKind: 'mana_surge', cooldownSec: 1.0, chance: 1, value: 14, tag: 'rayo', description: 'Cada baja restaura +14 MP y reduce 0.6s el CD de [Q] (1s CD).' },
+    trigger: { event: 'onKill', effectKind: 'mana_surge', cooldownSec: 1.0, chance: 1, value: 14, tag: 'rayo', description: 'Cada baja restaura +14 MP y reduce 0.6s el CD de [Q] (cada 1 s).' },
     summary: 'Alimentador agresivo de habilidades para builds elementales.',
   },
   // ---- MAJOR_RELIC (3) ----
@@ -320,7 +320,7 @@ export const EQUIPMENT_AFFIXES: readonly EquipmentAffixDef[] = [
   { id: 'af_bastion', name: 'Blindado', slot: 'armor', allowedSlots: ['helmet', 'armor', 'major_relic'], rarity: 'uncommon', weight: 20, tags: ['defensa'], mods: { mitigationPct: 0.04, moveSpeedPct: -0.02 }, shortDesc: '+4% Mitigación · -2% Vel', tradeoffNote: '-2% velocidad' },
   { id: 'af_chrono_haste', name: 'Cronal', slot: 'amulet', allowedSlots: ['amulet', 'helmet', 'boots'], rarity: 'rare', weight: 16, tags: ['dash'], mods: { cdrPct: 0.05 }, trigger: { event: 'onRoomClear', effectKind: 'parry_tempo', cooldownSec: 3.0, chance: 1, value: 0.8, tag: 'dash', description: 'Al limpiar sala recorta 0.8s el CD de [Q].' }, shortDesc: '+5% CDR · Recorta [Q] al limpiar' },
   { id: 'af_overclock', name: 'Sobrecargado', slot: 'any', allowedSlots: ['base_weapon', ...RING_SLOTS, 'amulet'], rarity: 'epic', weight: 13, tags: ['rayo', 'critico'], mods: { fireRatePct: 0.06, mitigationPct: -0.03 }, shortDesc: '+6% Cadencia · -3% Mitigación', tradeoffNote: '-3% mitigación' },
-  { id: 'af_siphon_mana', name: 'Sifón Arcano', slot: 'amulet', allowedSlots: ['amulet', ...RING_SLOTS, 'helmet'], rarity: 'rare', weight: 16, tags: ['defensa'], mods: { cdrPct: 0.04 }, trigger: { event: 'onKill', effectKind: 'mana_surge', cooldownSec: 1.6, chance: 1, value: 10, tag: 'defensa', description: '+10 MP al matar (1.6s CD).' }, shortDesc: '+4% CDR · +10 MP por baja' },
+  { id: 'af_siphon_mana', name: 'Sifón Arcano', slot: 'amulet', allowedSlots: ['amulet', ...RING_SLOTS, 'helmet'], rarity: 'rare', weight: 16, tags: ['defensa'], mods: { cdrPct: 0.04 }, trigger: { event: 'onKill', effectKind: 'mana_surge', cooldownSec: 1.6, chance: 1, value: 10, tag: 'defensa', description: '+10 MP al matar (cada 1,6 s).' }, shortDesc: '+4% CDR · +10 MP por baja' },
   { id: 'af_counter_pulse', name: 'Reactivo', slot: 'armor', allowedSlots: ['armor', 'boots'], rarity: 'rare', weight: 16, tags: ['defensa', 'rayo'], mods: { mitigationPct: 0.03 }, trigger: { event: 'onDamageTaken', effectKind: 'counter_shockwave', cooldownSec: 3.2, chance: 1, value: 24, radius: 130, tag: 'defensa', description: 'Pulso de contraataque al recibir golpe.' }, shortDesc: '+Defensa · Contraataque al daño' },
   { id: 'af_glass_edge', name: 'Filo Fractal', slot: 'major_relic', allowedSlots: ['base_weapon', 'major_relic', ...RING_SLOTS], rarity: 'legendary', weight: 10, tags: ['sigilo', 'critico'], mods: { damagePct: 0.08, critChance: 0.04, mitigationPct: -0.06 }, shortDesc: '+8% Daño +4% Crít · -6% Mitigación', tradeoffNote: '-6% mitigación' },
   { id: 'af_predator_mark', name: 'Rastreador', slot: 'helmet', allowedSlots: ['helmet', 'amulet'], rarity: 'rare', weight: 15, tags: ['critico', 'sigilo'], mods: { critChance: 0.03 }, trigger: { event: 'onRoomEnter', effectKind: 'mark_prey', cooldownSec: 3.0, chance: 1, value: 1, durationSec: 4.0, tag: 'critico', description: 'Marca un blanco prioritario al entrar.' }, shortDesc: '+Crít · Marca objetivo inicial' },

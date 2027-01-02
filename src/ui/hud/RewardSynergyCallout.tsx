@@ -22,16 +22,16 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
   if (!hasContent) return null;
 
   return (
-    <div data-testid="reward-synergy-callout" className={`${compact ? 'mt-2 space-y-1' : 'mb-3 space-y-1.5'} font-mono`}>
+    <div data-testid="reward-synergy-callout" className={`${compact ? 'mt-2 space-y-1.5' : 'mb-3 space-y-1.5'}`}>
       {/* Highest-priority alert: unlocks a Cross-Fantasy Catalyst (Tier 2+2) */}
       {callout.unlocksCatalysts.map((cat) => (
         <div
           key={cat.catalystId}
           data-testid="callout-catalyst-unlock"
-          className="y2k-cut-sm px-2 py-1 bg-[#1e1024] border border-l-4 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#fde68a]"
+          className="y2k-cut-sm px-2.5 py-1 bg-[#131416] border border-l-4 text-[13px] font-semibold text-[#c9973e]"
           style={{ borderColor: cat.color }}
         >
-          ✦ ACTIVA CATALIZADOR: {cat.name}
+          Activa catalizador: {cat.name}
         </div>
       ))}
 
@@ -40,16 +40,16 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
         <div
           key={`${u.fantasyId}-${u.tier}`}
           data-testid="callout-fantasy-tier-unlock"
-          className="px-2 py-1 bg-[#18140b] border border-l-4 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f8fafc]"
+          className="px-2.5 py-1 bg-[#131416] border border-l-4 text-[13px] font-semibold text-[#ece3cf]"
           style={{ borderColor: u.color }}
         >
-          ▲ {u.glyph} NIVEL {u.tier}: {u.name}
-          {u.tier === SYNERGY_TIER_THRESHOLDS[2] ? ' ★ CUMBRE' : ''}
+          Nivel {u.tier}: {u.name}
+          {u.tier === SYNERGY_TIER_THRESHOLDS[2] ? ' · Cumbre' : ''}
         </div>
       ))}
 
       {/* Fantasy tag chips & progress toward next threshold */}
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1.5">
         {callout.addedTags.map((tagId) => {
           const def = RUN_FANTASY_MAP[tagId];
           const prog = callout.advancesFantasies.find((a) => a.fantasyId === tagId);
@@ -58,14 +58,14 @@ export const RewardSynergyCallout: React.FC<RewardSynergyCalloutProps> = ({ call
             <span
               key={tagId}
               data-testid={isBuildMatch ? 'callout-fantasy-match' : undefined}
-              className={`px-1.5 py-0.5 border text-[9px] font-bold uppercase tracking-[0.1em] ${
-                isBuildMatch ? 'bg-[#171a24]' : 'bg-[#08090c]'
+              className={`px-2 py-0.5 border text-[13px] font-medium ${
+                isBuildMatch ? 'bg-[#1a1a1b]' : 'bg-[#0e0f11]'
               }`}
               style={{ borderColor: isBuildMatch ? def.accentColor : `${def.accentColor}99`, color: def.accentColor }}
             >
-              {def.glyph} {def.shortLabel}
+              {def.shortLabel}
               {prog ? ` ${prog.nextCount}/${prog.nextThreshold}` : ''}
-              {isBuildMatch ? ' · AFÍN' : ''}
+              {isBuildMatch ? ' · afín' : ''}
             </span>
           );
         })}

@@ -5,7 +5,6 @@
  * Pure static data (zero DOM or simulation imports).
  */
 import type { RelicDefinition } from './relicsCore';
-import type { CrucibleMutatorId, CrucibleRelicId } from './crucibleMutators';
 
 export const CRUCIBLE_RELICS: readonly RelicDefinition[] = [
   {
@@ -93,12 +92,3 @@ export const CRUCIBLE_RELICS: readonly RelicDefinition[] = [
     visualTrait: 'horns',
   },
 ] as const;
-
-export const CRUCIBLE_RELIC_TO_MUTATOR: Readonly<Record<CrucibleRelicId, CrucibleMutatorId>> = {
-  crucible_prisma_astillado: 'shattered_horizon',
-  crucible_valvula_crisol: 'thermal_pressure',
-  crucible_sello_vanguardia: 'elite_vanguard',
-  crucible_caliz_hambriento: 'blood_economy',
-  crucible_espejo_roto: 'mirror_protocol',
-  crucible_estandarte_saqueado: 'faction_warfare',
-};

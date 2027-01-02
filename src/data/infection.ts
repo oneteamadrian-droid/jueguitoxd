@@ -6,7 +6,6 @@
 import { isDescentRoom } from './descent';
 import { INTERLUDE_REFUGES, type InterludeRegionId } from './interludes';
 
-export const INFECTION_PHASES = ['reciente', 'mal_montado', 'fundido', 'monton'] as const;
 export type InfectionPhase = 1 | 2 | 3 | 4;
 
 /** What a Levantado is made of. */

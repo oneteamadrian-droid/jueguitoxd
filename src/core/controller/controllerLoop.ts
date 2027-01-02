@@ -31,6 +31,8 @@ import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
 import { isRainingOn } from '../../systems/corrosiveRain';
 import { stepDescentSound } from '../../systems/descentSound';
 import { stepForgeWhisper } from '../../systems/furnace';
+import { getCityHubState } from '../hub/cityHubState';
+import { hubAir, stepPlaceSounds } from './controllerPlaceSounds';
 import { stepFlashlight } from '../../systems/flashlightBeats';
 import { syncEchoNamesAudioFrame } from '../narrative/echoNamesCues';
 import { syncTruceAudioFrame } from '../narrative/truceCues';
@@ -277,6 +279,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   stepFlashlight(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   stepDescentSound(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   stepForgeWhisper(ctrl.world, ctrl.audio, realDt, phase === 'hub');
+  stepPlaceSounds(ctrl.world, ctrl.audio, realDt, phase === 'hub', phase === 'playing');
   const echoWavering = syncEchoNamesAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   if (phase === 'playing') {
     const me = ctrl.world.getLocalPlayer();
@@ -305,12 +308,13 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
 
   if ((phase === 'playing' || phase === 'hub') && !isBlockingSceneActive(ctrl.world)) {
     const atmo = ensureAtmosphereRuntime(ctrl.world);
+    const air = phase === 'hub' ? hubAir(getCityHubState(ctrl.world)?.evolutionTier ?? 0) : null;
     const maxCap = viewW <= 820 ? ATMOSPHERE_CONFIG.weatherPoolCapMobile : ATMOSPHERE_CONFIG.weatherPoolCapPc;
     ctrl.audio.updateAmbientAtmosphere({
       active: true,
       gradingId: phase === 'hub' ? 'bastion' : atmo.gradingId,
-      weatherKind: phase === 'hub' ? 'bastion_dust' : atmo.weatherKind,
-      weatherDensity: phase === 'hub' ? 0.25 : maxCap > 0 ? atmo.activeParticleCount / maxCap : 0,
+      weatherKind: air ? air.weatherKind : atmo.weatherKind,
+      weatherDensity: air ? air.weatherDensity : maxCap > 0 ? atmo.activeParticleCount / maxCap : 0,
       riftPressure: atmo.riftPressure,
       sheltered: !isRainingOn(ctrl.world, ctrl.world.getLocalPlayer()),
     });

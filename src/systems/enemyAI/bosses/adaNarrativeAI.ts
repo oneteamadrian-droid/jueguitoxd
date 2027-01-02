@@ -124,7 +124,6 @@ export const isAdaPhase3SilenceActive = (world: World): boolean =>
   Boolean(world.runtime.adaNarrative?.phase3SilenceActive);
 export const isAdaWaitingKaelBreath = (world: World): boolean =>
   world.runtime.adaNarrative?.phase3CycleState === 'waiting_breath' && (world.runtime.adaNarrative.phase3BreathWaitSec ?? 0) > 0;
-export const canRecognizeAda = (world: World): boolean => world.netRole !== 'client';
 export const isAdaInDefeatThreshold = (world: World, boss?: EnemyEntity | null): boolean =>
   Boolean(world.runtime.adaNarrative?.defeatThreshold && (!boss || world.runtime.adaNarrative.defeatThreshold.bossId === boss.id));
 /** Nothing decides for the player while the key to recognise is held: gear also strikes on its own. */

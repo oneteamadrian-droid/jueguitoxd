@@ -166,8 +166,8 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ hud, controller, cha
 
   return (
     <div data-testid="title-overlay" className="fixed inset-0 z-20 overflow-hidden bg-black select-none">
-      <MaraTableScene view={TITLE_ACT_VIEWS[menu.actId]} traces={traces} moving={!getReduceMotionPreference()} />
-      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/45 to-transparent" />
+      <MaraTableScene view={TITLE_ACT_VIEWS[menu.actId]} traces={traces} focus={selected} moving={!getReduceMotionPreference()} />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent to-50%" />
 
       <div
         className="absolute inset-y-0 left-0 flex flex-col justify-center gap-[5vh] py-4"

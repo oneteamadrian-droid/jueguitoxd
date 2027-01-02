@@ -66,14 +66,6 @@ export function isRiftPresentInRoom(world: World): boolean {
   return world.enemies.some((e) => e.echoName !== undefined || e.fallenEchoAllyId !== undefined);
 }
 
-/** True when Rift pre-warning cues (reversed rain, double-beat lamps, hushed radio) should be active. */
-export function isRiftPreWarningActive(world: World): boolean {
-  if (isSafeOrBossRoom(world)) return false;
-  if (isRiftPresentInRoom(world)) return true;
-  if (world.runtime.riftPreWarning) return true;
-  return hasAdjacentGrietaSector(world);
-}
-
 /** Structured pre-warning cue state consumed by lighting, audio (`playReversedRainPulse`), and radio. */
 export function getRiftPreWarningState(world: World): RiftPreWarningState {
   if (isSafeOrBossRoom(world)) return NO_RIFT_WARNING;

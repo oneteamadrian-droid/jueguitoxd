@@ -11,7 +11,8 @@ import {
   type AudioBusContext,
 } from '../engine/audio/audioUtils';
 import type { BiomeMusicProfile } from '../engine/audio/musicProfiles';
-import type { AudioDirectorSnapshot, AudioMusicState } from './audioStateDirector';
+import { homeThemeFor, playHomeStep } from '../engine/audio/homeTheme';
+import { AUDIO_ACT_IDS, type AudioDirectorSnapshot, type AudioMusicState } from './audioStateDirector';
 
 export type AdaptiveMusicTier = 'exploration' | 'combat' | 'climax';
 
@@ -233,7 +234,8 @@ export class AdaptiveMusicLayers {
     const root = scale[0];
 
     if (snap && this.isRefugeAudible()) {
-      this.scheduleRefugeMotifStep(s, barStep, snap);
+      // The same song as in Amarra. This clock is twice as fast as the waltz.
+      if (step % 2 === 0) playHomeStep(this.refugeBus, homeThemeFor(AUDIO_ACT_IDS.indexOf(snap.actId)), step / 2);
     }
 
     if (snap && snap.state === 'squad') {
@@ -378,24 +380,6 @@ export class AdaptiveMusicLayers {
     } else {
       // Crisp stick click closing the cadence
       playMusicNoise(bus, 0.022, 0.036, 3600, false);
-    }
-  }
-
-  /** Warm, safe act-specific refuge chord motif (`refuge` state). */
-  private scheduleRefugeMotifStep(s: number, barStep: number, snap: AudioDirectorSnapshot): void {
-    const motif = snap.refugeMotif;
-    const bus = this.refugeBus;
-    const [n0, n1, n2, n3] = motif.chordHz;
-    if (s === 0) {
-      playMusicPad(bus, n0, 2.5, 0.048, motif.filterHz);
-      playMusicPad(bus, n1, 2.5, 0.036, motif.filterHz * 1.1);
-    } else if (s === 16) {
-      playMusicPad(bus, n1, 2.5, 0.042, motif.filterHz);
-      playMusicPad(bus, n2, 2.5, 0.034, motif.filterHz * 1.15);
-    }
-    if (barStep === 0 || barStep === 6 || barStep === 12) {
-      const pick = barStep === 0 ? n0 : barStep === 6 ? n2 : n3;
-      playMusicTone(bus, pick * 2, 0.42, 'sine', 0.022, undefined, motif.filterHz * 1.6, true);
     }
   }
 

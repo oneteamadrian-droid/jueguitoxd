@@ -89,7 +89,7 @@ function buildSceneEffects(ctrl: GameController, state: ControllerState): SceneH
       }
       if (sceneId === 'maras_table_opening' || sceneId === 'post_death_wakeup' || sceneId === 'amarra_bed7') {
         if (ctrl.fsm.is('hub')) {
-          ctrl.audio.setMusicState?.('explore', ctrl.world.room.biomeId, false);
+          syncSoundtrack(ctrl);
         }
         ctrl.input.clearAll();
         ctrl.loop.resetAccumulator();

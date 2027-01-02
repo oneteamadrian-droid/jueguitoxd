@@ -96,7 +96,7 @@ test('zero hardcoded hex colors in hubResidents.ts and amarraPropsLayer.ts, and 
   assert.equal(hexRegex.test(residentsSrc), false, 'hubResidents.ts must contain zero hardcoded hex colors');
   assert.equal(hexRegex.test(propsSrc), false, 'amarraPropsLayer.ts must contain zero hardcoded hex colors');
   assert.equal(hubSrc.includes('npc.glyph'), false, 'cityHubDepth25D.ts must contain zero emoji-medallion rendering (npc.glyph)');
-  assert.equal(hubSrc.includes('drawHubResidentFigure'), true, 'cityHubDepth25D.ts must draw Hub NPCs via drawHubResidentFigure');
+  assert.equal(hubSrc.includes('appendNeighbours'), true, 'cityHubDepth25D.ts must put the neighbours in its queue');
   assert.equal(hubSrc.includes('drawAmarraLivingProps'), true, 'cityHubDepth25D.ts must call drawAmarraLivingProps');
 });
 

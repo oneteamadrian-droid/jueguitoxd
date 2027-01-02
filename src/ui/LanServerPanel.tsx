@@ -62,26 +62,26 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
     netInfo.lanAddresses.length > 0;
 
   return (
-    <div className="mb-3 border border-[#3a3e47] bg-[#08090c] p-2.5 text-xs font-mono">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[#dad5c7]">
-          SERVIDOR //{' '}
-          {serverStatus === 'checking' && <span className="text-[#c9973e]">comprobando…</span>}
+    <div className="mb-3 border border-[#2f2d29] bg-[#131416] p-3 text-[13px]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[#c7bfae]">
+          Servidor:{' '}
+          {serverStatus === 'checking' && <span className="text-[#a58a5c]">comprobando…</span>}
           {serverStatus === 'ok' && (
-            <span className="text-[#2ea893]" data-testid="server-ok">
-              conectado ✔ {connectedDisplay ?? '(este equipo)'}
+            <span className="text-[#c9973e] font-semibold" data-testid="server-ok">
+              conectado {connectedDisplay ?? '(este equipo)'}
             </span>
           )}
-          {serverStatus === 'down' && <span className="text-[#d92638]">sin conexión</span>}
+          {serverStatus === 'down' && <span className="text-[#d9776c] font-semibold">sin conexión</span>}
         </span>
         {sameOrigin && (
           <button
             type="button"
-            className="text-[#c9973e] underline cursor-pointer"
+            className="min-h-[44px] px-1 text-[13px] text-[#c9973e] underline cursor-pointer"
             onClick={onToggleUseOther}
             data-testid="toggle-other-server"
           >
-            {useOther ? 'usar este equipo' : 'unirse a IP LAN / otro servidor'}
+            {useOther ? 'usar este equipo' : 'unirse a IP LAN u otro servidor'}
           </button>
         )}
       </div>
@@ -89,12 +89,12 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
       {canToggleLan && mode === 'lan' && (
         <div
           data-testid="lan-host-toggle"
-          className="mt-2 flex items-center justify-between gap-2 border border-[#3a3e47] bg-[#101218] px-2.5 py-2"
+          className="mt-2.5 pt-2.5 border-t border-[#2f2d29] flex flex-wrap items-center justify-between gap-2"
         >
           <div className="min-w-0">
-            <div className="text-[10px] uppercase tracking-wider text-[#9b968a]">SERVIDOR LOCAL ELECTRON</div>
-            <div className={lanActive ? 'text-[#2ea893] font-bold' : 'text-[#c9973e]'}>
-              {lanActive ? 'HOST LAN ACTIVO (0.0.0.0)' : 'SOLO LOCAL (127.0.0.1)'}
+            <div className="text-[13px] text-[#a39e93]">Servidor local</div>
+            <div className={lanActive ? 'text-[#c9973e] font-semibold' : 'text-[#a58a5c]'}>
+              {lanActive ? 'Anfitrión LAN activo (0.0.0.0)' : 'Solo en este equipo (127.0.0.1)'}
             </div>
           </div>
           <button
@@ -104,7 +104,7 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
             className={btnGhostClass}
             data-testid="lan-host-switch"
           >
-            {lanToggleBusy ? 'Aplicando…' : lanActive ? 'Volver a solo local' : 'Activar host LAN'}
+            {lanToggleBusy ? 'Aplicando…' : lanActive ? 'Volver a solo local' : 'Activar anfitrión LAN'}
           </button>
         </div>
       )}
@@ -112,7 +112,7 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
       {(useOther || !sameOrigin) && (
         <>
           <form
-            className="mt-2 flex gap-2"
+            className="mt-2.5 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               onConnectServer(serverText);
@@ -121,7 +121,7 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
             <input
               className={`${inputClass} flex-1`}
               value={serverText}
-              placeholder="192.168.1.20:3000  o  mi-juego.onrender.com"
+              placeholder="192.168.1.20:3000 o mi-juego.onrender.com"
               onChange={(e) => onServerTextChange(e.target.value)}
               aria-label="Dirección del servidor"
               data-testid="server-address-input"
@@ -132,19 +132,19 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
               Conectar
             </button>
           </form>
-          <div className="mt-1.5 text-[11px] text-[#9b968a]">
-            Sin internet (LAN): escribe la IP:puerto privada que muestra el anfitrión (ej.{' '}
-            <span className="text-[#c9973e]">192.168.1.20:3000</span>).
+          <div className="mt-1.5 text-[13px] text-[#a39e93]">
+            Sin internet (LAN): escribe la IP y el puerto que muestra el anfitrión (por ejemplo,{' '}
+            <span className="font-mono-tabular text-[#c9973e]">192.168.1.20:3000</span>).
           </div>
         </>
       )}
 
-      {serverError && <div className="mt-2 text-[#d92638]">{serverError}</div>}
+      {serverError && <div className="mt-2 text-[#d9776c]">{serverError}</div>}
 
       {showLanAddresses && (
-        <div className="mt-2 text-[#9b968a] leading-relaxed" data-testid="lan-host-addresses">
+        <div className="mt-2.5 pt-2.5 border-t border-[#2f2d29] text-[#a39e93] leading-relaxed" data-testid="lan-host-addresses">
           Dirección LAN para invitados (sin internet):
-          <div className="mt-1 flex flex-wrap gap-1.5">
+          <div className="mt-1.5 flex flex-wrap gap-2">
             {netInfo.lanAddresses.map((addr) => {
               const url = `http://${addr}:${netInfo.port}`;
               return (
@@ -152,11 +152,11 @@ export const LanServerPanel: React.FC<LanServerPanelProps> = ({
                   key={addr}
                   type="button"
                   onClick={() => void copyAddress(url)}
-                  className="inline-flex items-center gap-1.5 border border-[#c9973e]/60 bg-[#17130b] px-2 py-1 text-[#c9973e] hover:bg-[#231d10] cursor-pointer"
+                  className="inline-flex items-center gap-2 min-h-[44px] border border-[#a47c43]/70 bg-[#1a1a1b] px-3 py-1 text-[#c9973e] hover:border-[#a47c43] cursor-pointer"
                   title="Copiar dirección LAN"
                 >
-                  <span className="select-all font-bold">{url}</span>
-                  <span className="text-[10px] text-[#dad5c7]">{copiedAddr === url ? '✔' : 'copiar'}</span>
+                  <span className="select-all font-mono-tabular font-semibold">{url}</span>
+                  <span className="text-[13px] text-[#c7bfae]">{copiedAddr === url ? 'Copiado' : 'Copiar'}</span>
                 </button>
               );
             })}

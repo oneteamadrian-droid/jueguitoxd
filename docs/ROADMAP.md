@@ -27,7 +27,7 @@ Orden de construcción. El diseño está en [docs/design](design/); el estado, e
 | — | **Compañeros y lluvia** (aparte de la cadena) | [Contrato](archive/ENTREGA_COMPANEROS.md): Nadir, Anhel y Goran Leal pelean contigo en los Actos 2 a 4 y la lluvia de Salinar quema al raso | Hecha, pendiente de que el dueño la juegue |
 | — | **Si caen, vuelven** (aparte de la cadena) | [Contrato](archive/ENTREGA_ECOS.md): Nadir y Anhel se pueden perder en el Acto 4 y, si caen, otro día vuelven como ecos que pelean a su manera | Hecha (#194 y siguiente), pendiente de que el dueño la juegue |
 | 12d | **Cinco finales y epílogo** | [Contrato](archive/ENTREGA_4_FINALES.md): cinco finales que se juegan, 28 láminas según lo que hiciste y una mesa en Amarra que se acuerda | Hecha: una prueba vive cada final entero, pendiente de que el dueño la juegue |
-| 12e | **Amarra, menú, interfaz, sonido y rendimiento** | Contrato propio; absorbe la consolidación C4 | Sin empeorar ninguna medida |
+| 12e | **Amarra, menú, interfaz, sonido y rendimiento** | [Contrato](archive/ENTREGA_5_AMARRA.md): menú pintado, Amarra con hora, clima, rutinas y esclusa, canción de refugio por acto, sonidos con sitio, una sola interfaz y la limpieza C4 | Hecha: tiempo por fotograma en Amarra y en sala medido antes y después |
 | 13 | Pulido | Dificultad, accesibilidad, táctil, cooperativo | Sin bajar de 60 FPS en la sala más cargada |
 
 Las entregas y reformas arquitectónicas siguen [AGENTS.md](../AGENTS.md). Cada cambio grande avanza por partes jugables y reversibles.

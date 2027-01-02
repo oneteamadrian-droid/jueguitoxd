@@ -191,7 +191,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
                 e.preventDefault();
                 controller.knockRadio();
               }}
-              className="y2k-cut-sm px-3.5 py-1.5 border font-mono text-[11px] uppercase tracking-[0.14em] flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-100 opacity-90"
+              className="y2k-cut-sm min-h-[44px] px-4 py-2 border text-sm font-semibold flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-100 opacity-90"
               style={{
                 backgroundColor: `${palette.world}ee`,
                 borderColor: PICKUP_ROLE_HEX,
@@ -203,7 +203,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
                 <span className="w-[2px] h-[10px]" style={{ backgroundColor: PICKUP_ROLE_HEX }} />
               </span>
               <span>
-                [T] / SELECT · {scene.knockPromptLabel ?? 'Contesta'}
+                [T] / Select · {scene.knockPromptLabel ?? 'Contesta'}
               </span>
             </button>
           )}
@@ -212,10 +212,10 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
         {/* Clean skippable cue (host/solo skips; guests watch as squad) */}
         <div
           data-testid="scene-skip-hint"
-          className="pointer-events-none fixed bottom-4 right-5 flex flex-col items-end gap-1 font-mono text-[10px] uppercase tracking-[0.16em]"
+          className="pointer-events-none fixed bottom-4 right-5 flex flex-col items-end gap-1 text-[13px]"
           style={{ color: `${palette.ui}99` }}
         >
-          <span>{canSkip ? '[ESC] / [START] / MANTÉN PARA OMITIR' : 'EL MANDO DECIDE...'}</span>
+          <span>{canSkip ? '[Esc] o mantén para omitir' : 'El mando decide...'}</span>
           {canSkip && (
             <div className="w-28 h-[2px] overflow-hidden" style={{ backgroundColor: `${palette.ui}26` }}>
               <div
@@ -256,7 +256,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
             onPointerUp={cancelHoldSkip}
             onPointerCancel={cancelHoldSkip}
             onPointerLeave={cancelHoldSkip}
-            className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border font-mono text-[9px] uppercase tracking-wider"
+            className="pointer-events-auto y2k-cut-sm px-2.5 py-1 border text-[13px]"
             style={{ backgroundColor: `${FIGURE_HEX.hollow}e0`, borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
           >
             Mantén para omitir {skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}
@@ -270,7 +270,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
   const stealthEcho = Boolean(line?.stealthEcho);
   const speaker = line ? RADIO_SPEAKERS[line.speaker] : RADIO_SPEAKERS.kael;
   const accentColor = stealthEcho ? UI_ROLE_HEX : speaker.accentColor;
-  const displayName = stealthEcho ? 'CANAL' : speaker.name;
+  const displayName = stealthEcho ? 'Canal' : speaker.name;
   const inBreathWindow = Boolean(line && voiceStartedLineId !== line.id);
 
   return (
@@ -328,7 +328,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
                   e.stopPropagation();
                   controller.knockRadio();
                 }}
-                className="pointer-events-auto shrink-0 y2k-cut-sm h-7 px-2 flex items-center justify-center gap-1.5 border font-mono text-[10px] uppercase tracking-wider cursor-pointer active:scale-95"
+                className="pointer-events-auto shrink-0 y2k-cut-sm min-h-[32px] px-2.5 py-1 flex items-center justify-center gap-1.5 border text-[13px] font-semibold cursor-pointer active:scale-95"
                 style={{ backgroundColor: `${FIGURE_HEX.hollow}eb`, borderColor: PICKUP_ROLE_HEX, color: UI_ROLE_HEX }}
               >
                 <span className="flex items-center gap-[2px]" aria-hidden="true">
@@ -352,7 +352,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
               e.stopPropagation();
               controller.knockRadio();
             }}
-            className="pointer-events-auto shrink-0 y2k-cut-sm h-7 px-2 flex items-center justify-center gap-1.5 border font-mono text-[10px] uppercase tracking-wider cursor-pointer active:scale-95"
+            className="pointer-events-auto shrink-0 y2k-cut-sm min-h-[32px] px-2.5 py-1 flex items-center justify-center gap-1.5 border text-[13px] font-semibold cursor-pointer active:scale-95"
             style={{ backgroundColor: `${FIGURE_HEX.hollow}eb`, borderColor: PICKUP_ROLE_HEX, color: UI_ROLE_HEX }}
           >
             <span className="flex items-center gap-[2px]" aria-hidden="true">
@@ -376,10 +376,10 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
             onPointerUp={cancelHoldSkip}
             onPointerCancel={cancelHoldSkip}
             onPointerLeave={cancelHoldSkip}
-            className="pointer-events-auto y2k-cut-sm px-2 py-0.5 border font-mono text-[9px] uppercase tracking-wider"
+            className="pointer-events-auto y2k-cut-sm px-2.5 py-1 border text-[13px]"
             style={{ backgroundColor: `${FIGURE_HEX.hollow}e0`, borderColor: `${palette.ui}55`, color: `${palette.ui}bb` }}
           >
-            {isFramingMode && !mobileLayout.isTouchMode ? '[ESC] Omitir' : `Mantén para omitir ${skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}`}
+            {isFramingMode && !mobileLayout.isTouchMode ? '[Esc] Omitir' : `Mantén para omitir ${skipHoldProgress > 0 ? `${Math.round(skipHoldProgress * 100)}%` : ''}`}
           </button>
         )}
       </div>

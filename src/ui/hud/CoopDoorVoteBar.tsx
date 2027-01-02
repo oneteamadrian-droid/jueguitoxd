@@ -8,18 +8,18 @@ export const CoopDoorVoteBar: React.FC<{ hud: HudSnapshot; onVoteDoor: (doorId: 
   return (
     <div
       data-testid="coop-door-vote-bar"
-      className="pointer-events-auto y2k-cut-sm px-2.5 py-1.5 bg-[#0e1017]/95 border border-[#fde047] flex flex-wrap items-center justify-center gap-1.5 font-mono text-[10px]"
+      className="pointer-events-auto y2k-cut-sm px-3 py-1.5 bg-[#0e0f11]/95 border border-[#a47c43] flex flex-wrap items-center justify-center gap-2 text-[13px]"
     >
-      <span className="font-bold text-[#fde047]">Votad la puerta ({Math.ceil(vote.timeLeftSec)} s):</span>
+      <span className="font-semibold text-[#c9973e] tabular-nums">Votad la puerta ({Math.ceil(vote.timeLeftSec)} s):</span>
       {vote.options.map((opt) => (
         <button
           key={opt.id}
           type="button"
           onClick={() => onVoteDoor(opt.id)}
-          className="px-1.5 py-0.5 bg-[#171a24] hover:bg-[#232838] border font-bold text-[#e5dfd2] cursor-pointer"
+          className="px-2.5 py-1 bg-[#131416] hover:bg-[#1a1a1b] border font-medium text-[#ece3cf] cursor-pointer"
           style={{ borderColor: opt.accentColor }}
         >
-          {opt.glyph} {opt.votes}
+          {opt.label} <span className="tabular-nums text-[#c7bfae]">({opt.votes})</span>
         </button>
       ))}
     </div>

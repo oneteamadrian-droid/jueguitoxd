@@ -255,7 +255,7 @@ export function startClientHub(ctrl: GameController, state: ControllerState, see
   state.cameraSnapPending = true;
   snapCameraToLocal(ctrl);
   ctrl.fsm.forceSet('hub');
-  ctrl.audio.setMusicState('explore', w.room.biomeId, false);
+  syncSoundtrack(ctrl);
   blurActiveElement();
   emitHudNow(ctrl, state);
 }
@@ -410,10 +410,8 @@ function clientSetPhase(ctrl: GameController, state: ControllerState, next: HudS
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
     ctrl.audio.playDefeat();
     recordFinishedRun(ctrl, state);
-  } else if (next === 'playing') {
+  } else if (next === 'playing' || next === 'hub') {
     syncSoundtrack(ctrl);
-  } else if (next === 'hub') {
-    ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
   } else if (next === 'upgrade') {
     ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
   }
@@ -595,6 +593,8 @@ export function clientFixedUpdate(ctrl: GameController, state: ControllerState, 
 
   if (ctrl.fsm.is('playing')) tickRoomMachine(w, dt);
   const hub = ctrl.fsm.is('hub') ? getCityHubState(w) : null;
+  // The host does not send the hour of the hub: the neighbours of each machine keep their own.
+  if (hub) hub.clock += dt;
   if (hub && noteNearStation(hub, w.getLocalPlayer())) emitHudNow(ctrl, state);
 
   const phase = ctrl.fsm.phase;

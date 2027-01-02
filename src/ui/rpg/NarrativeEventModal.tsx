@@ -23,174 +23,144 @@ export const NarrativeEventModal: React.FC<NarrativeEventModalProps> = ({
   onDismiss,
 }) => {
   const ev = hud.activeNarrativeEvent;
-  const accent = ev?.accentColor ?? '#c9973e';
+  const rawEyebrow = ev?.eyebrow ?? 'Encuentro';
+  const eyebrowParts = rawEyebrow.split(/\/{2}/);
+  const eyebrowText = eyebrowParts.length > 1 ? eyebrowParts[eyebrowParts.length - 1].trim() || 'Encuentro' : rawEyebrow;
 
   return (
     <div
       data-testid="narrative-event-modal"
-      className="fixed inset-0 z-30 flex flex-col items-center justify-start bg-[#060609]/84 backdrop-blur-[2px] select-none modal-backdrop-scroll"
+      className="fixed inset-0 z-30 flex flex-col items-center justify-start bg-[#05060b]/84 select-none modal-backdrop-scroll"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-      <div
-        className="y2k-frame y2k-frame-reticle w-full max-w-4xl bg-[#0b0c10]/98 border-2 p-4 sm:p-5 flex flex-col gap-4 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll"
-        style={{ borderColor: accent }}
-      >
-        {/* Cabecera del Evento */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#2c303a] pb-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-11 h-11 shrink-0 flex items-center justify-center border bg-[#07080b] text-xl font-bold"
-              style={{ borderColor: accent, color: accent }}
-            >
-              {ev?.glyph ?? '?'}
-            </div>
-            <div className="min-w-0">
-              <div className="y2k-label text-[10px] font-bold tracking-[0.18em]" style={{ color: accent }}>
-                {ev?.eyebrow ?? 'EVENTO // ENCUENTRO'}
-              </div>
-              <h2 className="font-display font-extrabold text-lg sm:text-xl uppercase tracking-[0.1em] text-[#e5dfd2] truncate">
-                {ev?.title ?? 'Encuentro Oculto'}
+        <div className="crucible-modal-shell w-full max-w-4xl p-4 sm:p-5 flex flex-col gap-4 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#2f2d29] pb-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] text-[#c9973e]">{eyebrowText}</div>
+              <h2 className="m-0 font-display font-semibold text-xl sm:text-2xl text-[#ece3cf] mt-0.5">
+                {ev?.title ?? 'Encuentro oculto'}
               </h2>
             </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0 text-sm">
+              <span className="text-[#c9973e] font-semibold font-mono-tabular">
+                {hud.gold} de oro
+              </span>
+              <span className="text-[#ece3cf] font-semibold font-mono-tabular">
+                {hud.hp}/{hud.maxHp} de vida
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 font-mono text-[11px]">
-            <span className="px-2 py-1 bg-[#14161e] border border-[#3a3e47] text-[#c9973e] font-bold">
-              {hud.gold} AU
-            </span>
-            <span className="px-2 py-1 bg-[#14161e] border border-[#3a3e47] text-[#e5dfd2] font-bold">
-              {hud.hp}/{hud.maxHp} HP
-            </span>
-          </div>
-        </div>
+          <p className="m-0 text-sm text-[#c7bfae] leading-relaxed border-l-2 border-[#a47c43] pl-3.5 py-1">
+            {ev?.prompt ?? 'Un altar olvidado espera una decisión antes de continuar.'}
+          </p>
 
-        {/* Prosa Grimdark (2-3 líneas) */}
-        <p className="font-mono text-xs sm:text-sm text-[#d6d1c4] leading-relaxed bg-[#101218] border-l-2 px-3.5 py-2.5" style={{ borderLeftColor: accent }}>
-          {ev?.prompt ?? 'Un altar olvidado espera una decisión antes de continuar la expedición.'}
-        </p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {choices.map((opt) => {
+              const check = opt.attributeCheck;
+              const cantAffordGold = Boolean(opt.goldCost && hud.gold < opt.goldCost);
+              const lowHp = Boolean(opt.minHp && hud.hp < opt.minHp);
+              const blocked = Boolean(opt.disabledReason || (check && !check.passed) || cantAffordGold || lowHp);
+              const factionEntries = opt.factionDeltas
+                ? (Object.entries(opt.factionDeltas) as Array<[RpgFactionId, number]>).filter(([, d]) => d !== 0)
+                : [];
 
-        {/* Opciones */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {choices.map((opt) => {
-            const check = opt.attributeCheck;
-            const cantAffordGold = Boolean(opt.goldCost && hud.gold < opt.goldCost);
-            const lowHp = Boolean(opt.minHp && hud.hp < opt.minHp);
-            const blocked = Boolean(opt.disabledReason || (check && !check.passed) || cantAffordGold || lowHp);
-            const cardAccent = opt.accentColor ?? accent;
-            const factionEntries = opt.factionDeltas
-              ? (Object.entries(opt.factionDeltas) as Array<[RpgFactionId, number]>).filter(([, d]) => d !== 0)
-              : [];
-
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                disabled={blocked}
-                data-testid={`event-choice-${opt.id}`}
-                onClick={() => onSelect(opt.id)}
-                className={`y2k-cut-sm text-left p-3.5 border flex flex-col justify-between gap-2.5 transition-all ${
-                  blocked
-                    ? 'bg-[#0c0d11]/70 border-[#2b2e37] opacity-60 cursor-not-allowed'
-                    : 'bg-[#11131b] hover:bg-[#191d28] border-[#424754] hover:border-[#e5dfd2] cursor-pointer'
-                }`}
-                style={!blocked ? { borderTopColor: cardAccent, borderTopWidth: 3 } : undefined}
-              >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-display font-bold text-sm uppercase tracking-wide text-[#e5dfd2] leading-snug">
-                      <span className="mr-1.5" style={{ color: cardAccent }}>
-                        {opt.glyph ?? '◈'}
-                      </span>
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={blocked}
+                  data-testid={`event-choice-${opt.id}`}
+                  onClick={() => onSelect(opt.id)}
+                  className={`y2k-card text-left p-3.5 flex flex-col justify-between gap-2.5 min-h-[44px] ${
+                    blocked
+                      ? 'opacity-55 border-[#2f2d29] cursor-not-allowed'
+                      : 'border-[#3a352c] hover:border-[#a47c43] cursor-pointer'
+                  }`}
+                >
+                  <div className="flex flex-col gap-2">
+                    <span className="font-display font-semibold text-base text-[#ece3cf] leading-snug">
                       {opt.title}
                     </span>
+
+                    {check && (
+                      <div
+                        className={`text-[13px] font-semibold ${
+                          check.passed ? 'text-[#c9973e]' : 'text-[#d9776c]'
+                        }`}
+                      >
+                        {RPG_ATTRIBUTE_META[check.attr].name} {check.current}/{check.min} —{' '}
+                        {check.passed ? 'Superada' : 'Insuficiente'}
+                      </div>
+                    )}
+
+                    {(opt.goldCost || opt.minHp) && (
+                      <div className="flex flex-wrap gap-3 text-[13px] font-semibold">
+                        {opt.goldCost ? (
+                          <span className={`font-mono-tabular ${cantAffordGold ? 'text-[#d9776c]' : 'text-[#c9973e]'}`}>
+                            Coste: {opt.goldCost} de oro
+                          </span>
+                        ) : null}
+                        {opt.minHp ? (
+                          <span className={`font-mono-tabular ${lowHp ? 'text-[#d9776c]' : 'text-[#a39e93]'}`}>
+                            Mínimo {opt.minHp} de vida
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
+
+                    <p className="m-0 text-[13px] text-[#c7bfae] leading-snug">{opt.summary}</p>
                   </div>
 
-                  {/* Prueba de atributo */}
-                  {check && (
-                    <div
-                      className={`inline-flex items-center gap-1.5 self-start px-2 py-0.5 border font-mono text-[10px] font-bold uppercase ${
-                        check.passed
-                          ? 'bg-[#0e2620] border-[#2ea893] text-[#34d399]'
-                          : 'bg-[#251014] border-[#d92638] text-[#fb7185]'
-                      }`}
-                    >
-                      <span>
-                        [{RPG_ATTRIBUTE_META[check.attr].shortCode} {check.current}/{check.min}]
-                      </span>
-                      <span>{check.passed ? 'PRUEBA SUPERADA' : 'ATRIBUTO INSUFICIENTE'}</span>
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-1.5 pt-2 border-t border-[#2f2d29] text-[13px]">
+                    {opt.buffText && <div className="text-[#c9973e] font-semibold">+ {opt.buffText}</div>}
+                    {opt.nerfText && <div className="text-[#d9776c]">- {opt.nerfText}</div>}
 
-                  {/* Coste de oro / HP si aplica */}
-                  {(opt.goldCost || opt.minHp) && (
-                    <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold">
-                      {opt.goldCost ? (
-                        <span className={cantAffordGold ? 'text-[#fb7185]' : 'text-[#c9973e]'}>
-                          COSTE: {opt.goldCost} AU
-                        </span>
-                      ) : null}
-                      {opt.minHp ? (
-                        <span className={lowHp ? 'text-[#fb7185]' : 'text-[#a39e93]'}>
-                          MÍN. {opt.minHp} HP
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
+                    {factionEntries.length > 0 && (
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-0.5">
+                        {factionEntries.map(([fId, delta]) => {
+                          const fm = RPG_FACTION_META[fId];
+                          return (
+                            <span
+                              key={fId}
+                              className={`text-[13px] font-semibold ${
+                                delta > 0 ? 'text-[#c9973e]' : 'text-[#d9776c]'
+                              }`}
+                            >
+                              {delta > 0 ? `+${delta}` : delta} {fm.shortName}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
 
-                  <p className="font-mono text-[11px] text-[#b5b0a4] leading-snug">{opt.summary}</p>
-                </div>
+                    {blocked && opt.disabledReason && (
+                      <div className="mt-1 text-[13px] font-semibold text-[#d9776c]">
+                        No disponible: {opt.disabledReason}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
 
-                <div className="flex flex-col gap-1.5 pt-2 border-t border-[#262a34] font-mono text-[10px]">
-                  {opt.buffText && <div className="text-[#34d399] font-bold">+ {opt.buffText}</div>}
-                  {opt.nerfText && <div className="text-[#fb7185]">- {opt.nerfText}</div>}
-
-                  {/* Consecuencias de Facción */}
-                  {factionEntries.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-0.5">
-                      {factionEntries.map(([fId, delta]) => {
-                        const fm = RPG_FACTION_META[fId];
-                        return (
-                          <span
-                            key={fId}
-                            className={`px-1.5 py-0.5 border text-[9px] font-bold ${
-                              delta > 0
-                                ? 'bg-[#121e1b] border-[#2ea893]/70 text-[#34d399]'
-                                : 'bg-[#211115] border-[#d92638]/70 text-[#fb7185]'
-                            }`}
-                          >
-                            {fm.glyph} {delta > 0 ? `+${delta}` : delta} {fm.shortName}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {blocked && opt.disabledReason && (
-                    <div className="mt-1 px-2 py-0.5 bg-[#1e1014] border border-[#d92638]/80 text-[#fb7185] font-bold uppercase text-center">
-                      BLOQUEADO · {opt.disabledReason}
-                    </div>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#2f2d29] text-[13px]">
+            <span className="text-[#a39e93] font-mono-tabular">
+              Fuerza {hud.rpg?.attributes.strength ?? 0}, Destreza {hud.rpg?.attributes.dexterity ?? 0}, Intelecto{' '}
+              {hud.rpg?.attributes.intellect ?? 0}, Vigor {hud.rpg?.attributes.vigor ?? 0}, Suerte{' '}
+              {hud.rpg?.attributes.luck ?? 0}
+            </span>
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="y2k-btn-ghost min-h-[44px] px-4 text-sm font-semibold cursor-pointer"
+            >
+              Retirarse sin actuar
+            </button>
+          </div>
         </div>
-
-        {/* Pie: salir sin actuar si todas las opciones son indeseables */}
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#262a34] font-mono text-[11px]">
-          <span className="text-[#8d887d]">
-            Atributos actuales: FUE {hud.rpg?.attributes.strength ?? 0} · DES {hud.rpg?.attributes.dexterity ?? 0} · INT{' '}
-            {hud.rpg?.attributes.intellect ?? 0} · VIG {hud.rpg?.attributes.vigor ?? 0} · SUE {hud.rpg?.attributes.luck ?? 0}
-          </span>
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="y2k-cut-sm px-3 py-1.5 bg-[#161922] hover:bg-[#222634] border border-[#4a4e59] text-[#dad5c7] font-bold uppercase tracking-wider cursor-pointer"
-          >
-            Retirarse sin actuar
-          </button>
-        </div>
-      </div>
       </div>
     </div>
   );

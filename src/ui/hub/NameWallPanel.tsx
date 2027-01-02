@@ -21,7 +21,6 @@ import {
   type NameWallMontesNote,
 } from '../../data/amarraScenes';
 import { ECHO_NAME_LIST, type EchoNameDef, type EchoNameId } from '../../data/echoNames';
-import { PICKUP_ROLE_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 
 export { consumeNewlyRestedForWall, markEchoNameRestedThisSession, resetNameWallSessionForTest };
 
@@ -118,25 +117,22 @@ export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStro
                 data-testid={`name-wall-slot-${def.id}`}
                 data-wall-state="rested"
                 data-etching={isEtching ? 'true' : 'false'}
-                className="min-h-[82px] bg-[#0b0e14] border px-4 py-3 flex flex-col justify-center gap-1.5"
-                style={{ borderColor: isEtching ? PICKUP_ROLE_HEX : 'rgba(207, 214, 224, 0.32)' }}
+                className={`min-h-[82px] bg-[#131416] border px-4 py-3 flex flex-col justify-center gap-1.5 ${
+                  isEtching ? 'border-[#a47c43]' : 'border-[#3a352c]'
+                }`}
               >
-                <div
-                  className="font-display font-bold text-base tracking-[0.08em] uppercase leading-tight"
-                  style={{ color: UI_ROLE_HEX }}
-                >
+                <div className="font-display font-semibold text-base text-[#ece3cf] leading-tight">
                   {displayedName}
                   {isEtching && (
                     <span
                       aria-hidden="true"
-                      className="inline-block w-[2px] h-[14px] ml-1 align-middle"
-                      style={{ backgroundColor: PICKUP_ROLE_HEX }}
+                      className="inline-block w-[2px] h-[14px] ml-1 align-middle bg-[#c9973e]"
                     />
                   )}
                 </div>
                 <div
-                  className="font-mono text-xs italic leading-snug transition-opacity duration-500"
-                  style={{ color: '#a8b0bc', opacity: lineVisible ? 1 : 0 }}
+                  className="text-[13px] italic text-[#c7bfae] leading-snug transition-opacity duration-500"
+                  style={{ opacity: lineVisible ? 1 : 0 }}
                 >
                   {def.recognition}
                 </div>
@@ -150,24 +146,11 @@ export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStro
                 key={def.id}
                 data-testid={`name-wall-slot-${def.id}`}
                 data-wall-state="known"
-                className="min-h-[82px] bg-[#0a0c11] border border-[#232836] px-4 py-3 flex items-center justify-start"
+                className="min-h-[82px] bg-[#0e0f11] border border-[#2f2d29] px-4 py-3 flex items-center justify-start"
               >
-                <div
-                  className="inline-flex items-center gap-2.5 bg-[#151820] border px-3 py-1.5 shadow-inner"
-                  style={{ borderColor: PICKUP_ROLE_HEX }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: PICKUP_ROLE_HEX }}
-                  />
-                  <span
-                    className="font-mono text-xs font-bold uppercase tracking-[0.12em]"
-                    style={{ color: PICKUP_ROLE_HEX }}
-                  >
-                    {def.name}
-                  </span>
-                </div>
+                <span className="inline-flex items-center bg-[#1a1a1b] border border-[#a47c43] px-3 py-1.5 text-sm font-semibold text-[#c9973e]">
+                  {def.name}
+                </span>
               </div>
             );
           }
@@ -178,7 +161,7 @@ export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStro
               data-testid={`name-wall-slot-${def.id}`}
               data-wall-state="unknown"
               aria-hidden="true"
-              className="min-h-[82px] bg-[#090b10] border border-[#1a1f2b] px-4 py-3"
+              className="min-h-[82px] bg-[#0e0f11] border border-[#2f2d29] px-4 py-3"
             />
           );
         })}
@@ -187,19 +170,14 @@ export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStro
           <div
             data-testid="name-wall-slot-elvira_montes"
             data-wall-state="relieved"
-            className="min-h-[82px] bg-[#0b0e14] border px-4 py-3 flex flex-col justify-center gap-1"
-            style={{ borderColor: 'rgba(207, 214, 224, 0.36)' }}
+            className="min-h-[82px] bg-[#131416] border border-[#3a352c] px-4 py-3 flex flex-col justify-center gap-1"
           >
-            <div
-              className="font-display font-bold text-base tracking-[0.08em] uppercase leading-tight"
-              style={{ color: UI_ROLE_HEX }}
-            >
+            <div className="font-display font-semibold text-base text-[#ece3cf] leading-tight">
               {extras.montesRelievedNote.name}
             </div>
             <div
               data-testid="name-wall-montes-pencil"
-              className="font-mono text-xs italic tracking-[0.14em]"
-              style={{ color: '#9ca3af' }}
+              className="text-[13px] italic text-[#a39e93]"
             >
               {extras.montesRelievedNote.pencilNote}
             </div>
@@ -211,19 +189,12 @@ export const NameWallPanel: React.FC<NameWallPanelProps> = ({ memory, onEtchStro
             key={civ.id}
             data-testid={`name-wall-slot-civilian-${civ.id}`}
             data-wall-state="civilian"
-            className="min-h-[82px] bg-[#0b0e14] border px-4 py-3 flex flex-col justify-center gap-1.5"
-            style={{ borderColor: 'rgba(207, 214, 224, 0.24)' }}
+            className="min-h-[82px] bg-[#131416] border border-[#3a352c] px-4 py-3 flex flex-col justify-center gap-1.5"
           >
-            <div
-              className="font-display font-bold text-base tracking-[0.08em] uppercase leading-tight"
-              style={{ color: UI_ROLE_HEX }}
-            >
+            <div className="font-display font-semibold text-base text-[#ece3cf] leading-tight">
               {civ.name}
             </div>
-            <div
-              className="font-mono text-xs italic leading-snug"
-              style={{ color: '#a8b0bc' }}
-            >
+            <div className="text-[13px] italic text-[#c7bfae] leading-snug">
               {civ.detail}
             </div>
           </div>

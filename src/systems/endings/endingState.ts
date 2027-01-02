@@ -69,11 +69,9 @@ export const makeActor = (id: EndingPersonId, at: Vec2, over: Partial<EndingActo
   id, x: at.x, y: at.y, facing: 0, walked: 0, moving: false, seated: false, shown: 1, down: false, dead: false, shot: 0, toX: 0, toY: 0, hp: 1, bleed: 0, cool: 0, post: null, ...over,
 });
 
-export const getEnding = (world: World): EndingState | null => world.runtime.ending;
 export const isEndingOn = (world: World): boolean => world.runtime.ending !== null;
 /** Nobody shoots at the table. */
 export const isEndingUnarmed = (world: World): boolean => world.runtime.ending !== null && world.runtime.ending.id !== 'lastwatch';
-export const isEpilogueOn = (world: World): boolean => (world.runtime.ending?.plate ?? -1) >= 0;
 
 export function nextStep(st: EndingState): void {
   st.step += 1;

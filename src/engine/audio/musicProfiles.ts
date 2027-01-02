@@ -1,7 +1,7 @@
 import type { BiomeId } from '../../core/types';
 
-/** In `scene` the sequencer keeps quiet: a written scene plays its own music from its cues. */
-export type MusicMode = 'title' | 'explore' | 'combat' | 'boss' | 'paused' | 'scene';
+/** `home` is the song of Amarra (`homeTheme.ts`). In `scene` the sequencer keeps quiet: a written scene plays its own music from its cues. */
+export type MusicMode = 'title' | 'home' | 'explore' | 'combat' | 'boss' | 'paused' | 'scene';
 
 export interface BiomeMusicProfile {
   scale: number[];
@@ -72,15 +72,6 @@ export const BIOME_MUSIC_PROFILES: Record<BiomeId, BiomeMusicProfile> = {
   },
 };
 
-export const TITLE_CHIME_STEPS: Record<number, number> = {
-  0: 7,
-  6: 4,
-  12: 5,
-  18: 2,
-  24: 7,
-  28: 6,
-};
-
 export function computeMusicStepMs(
   mode: MusicMode,
   biome: BiomeId,
@@ -106,6 +97,7 @@ export function computeTargetMusicGain(
 ): number {
   if (muted || musicMuted) return 0.0001;
   if (mode === 'title') return 0.62;
+  if (mode === 'home') return 0.7;
   if (mode === 'paused') return 0.28;
   return 0.8;
 }

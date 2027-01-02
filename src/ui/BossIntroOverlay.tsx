@@ -19,23 +19,13 @@ const BossPortraitSvg: React.FC<{ biomeId: BiomeId; primary: string; secondary: 
       className="w-28 h-28 sm:w-36 sm:h-36 shrink-0"
       aria-hidden="true"
     >
-      {/* Marco octogonal brutalista con tinta negra */}
+      {/* Outer ink frame */}
       <polygon
         points="16,6 164,6 174,16 174,164 164,174 16,174 6,164 6,16"
-        fill="#08090c"
+        fill="#0e0f11"
         stroke={primary}
         strokeWidth="3"
       />
-      <polygon
-        points="24,14 156,14 166,24 166,156 156,166 24,166 14,156 14,24"
-        fill="none"
-        stroke={secondary}
-        strokeOpacity="0.55"
-        strokeWidth="1.2"
-      />
-      {/* Subtle cross-hair registration lines */}
-      <line x1="90" y1="14" x2="90" y2="166" stroke="#e5dfd2" strokeOpacity="0.1" strokeWidth="1" />
-      <line x1="14" y1="90" x2="166" y2="90" stroke="#e5dfd2" strokeOpacity="0.1" strokeWidth="1" />
 
       {biomeId === 'tech' && (
         <g transform="translate(90,90)">
@@ -112,20 +102,19 @@ export const BossIntroOverlay: React.FC<BossIntroOverlayProps> = ({
           onSkip();
         }
       }}
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer bg-[#060609]/95 y2k-scanlines"
+      className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden select-none cursor-pointer bg-[#060609]/95"
     >
-      {/* Barras cinematográficas brutalistas */}
-      <div className="fixed inset-x-0 top-0 h-9 sm:h-14 bg-[#060609] border-b border-[#4a4e59] flex items-center justify-between px-5 text-[10px] sm:text-xs font-mono uppercase tracking-[0.26em] text-[#9b968a]" style={{ paddingTop: 'var(--safe-top)' }}>
-        <span>SEC E{stageNumber} // ENCUENTRO DE JEFE</span>
+      {/* Top and bottom letterbox bars */}
+      <div className="fixed inset-x-0 top-0 min-h-[40px] sm:min-h-[52px] bg-[#0e0f11] border-b border-[#2f2d29] flex flex-wrap items-center justify-between gap-2 px-5 py-2 text-[13px] sm:text-sm text-[#a39e93]" style={{ paddingTop: 'max(8px, var(--safe-top))' }}>
+        <span>Etapa {stageNumber} · Jefe</span>
         <span style={{ color: boss.accentColor }}>{aestheticLabel}</span>
       </div>
 
-      {/* Placa central de dossier táctico */}
+      {/* Central boss plate */}
       <div
-        className="w-full py-4 sm:py-9 px-4 sm:px-10 border-y-2 bg-[#0e1015] flex items-center justify-center relative"
+        className="w-full py-5 sm:py-9 px-4 sm:px-10 border-y bg-[#0e0f11] flex items-center justify-center relative"
         style={{
           borderColor: boss.accentColor,
-          boxShadow: '0 12px 0 #060609',
         }}
       >
         <div className="w-full max-w-3xl flex flex-col sm:flex-row items-center justify-center gap-5 sm:gap-8 text-center sm:text-left">
@@ -137,49 +126,44 @@ export const BossIntroOverlay: React.FC<BossIntroOverlayProps> = ({
 
           <div className="flex flex-col items-center sm:items-start">
             <div
-              className="text-xs font-mono font-bold uppercase tracking-[0.3em] mb-1.5"
+              className="text-[13px] font-semibold mb-1.5"
               style={{ color: boss.sigilColor }}
             >
-              AMENAZA CLASE OMEGA //
+              Jefe de etapa
             </div>
 
-            <h1 className="font-display font-bold text-3xl sm:text-5xl uppercase tracking-[0.04em] text-[#e5dfd2] leading-none mb-2.5">
+            <h1 className="font-display font-semibold text-3xl sm:text-5xl text-[#ece3cf] leading-tight mb-2">
               {boss.name}
             </h1>
 
-            <div
-              className="h-[3px] w-32 mb-2.5"
-              style={{ backgroundColor: boss.accentColor }}
-            />
-
-            <p className="font-mono text-xs sm:text-sm uppercase tracking-[0.18em] text-[#dad5c7]">
+            <p className="text-sm text-[#c7bfae] m-0">
               {boss.subtitle}
             </p>
 
             {boss.taunt && (
-              <p className="mt-2 font-mono text-xs italic text-[#9b968a] border-l-2 pl-2.5" style={{ borderColor: boss.sigilColor }}>
+              <p className="mt-2.5 text-[13px] italic text-[#a39e93] border-l-2 pl-2.5 m-0" style={{ borderColor: boss.sigilColor }}>
                 “{boss.taunt}”
               </p>
             )}
 
-            <div className="mt-3.5 flex items-center gap-3 text-[11px] font-mono-tabular uppercase tracking-wider text-[#9b968a]">
-              <span className="text-[#e5dfd2]">HP {boss.maxHp}</span>
+            <div className="mt-3.5 flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-[13px] tabular-nums text-[#a39e93]">
+              <span className="text-[#ece3cf]">Vida {boss.maxHp}</span>
               {boss.maxShield > 0 && (
                 <>
-                  <span>//</span>
-                  <span className="text-[#dad5c7]">ESC {boss.maxShield}</span>
+                  <span>·</span>
+                  <span className="text-[#c7bfae]">Escudo {boss.maxShield}</span>
                 </>
               )}
-              <span>//</span>
-              <span style={{ color: boss.sigilColor }}>3 FASES · 66% / 33%</span>
+              <span>·</span>
+              <span style={{ color: boss.sigilColor }}>3 fases</span>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 h-10 sm:h-14 bg-[#060609] border-t border-[#4a4e59] flex items-center justify-center px-5">
-        <span className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#9b968a]">
-          CLIC O [ESPACIO] PARA ENTRAR AL COMBATE
+      <div className="fixed inset-x-0 bottom-0 min-h-[44px] sm:min-h-[52px] bg-[#0e0f11] border-t border-[#2f2d29] flex items-center justify-center px-5 py-2">
+        <span className="text-[13px] text-[#a39e93]">
+          Clic o [Espacio] para entrar al combate
         </span>
       </div>
     </div>

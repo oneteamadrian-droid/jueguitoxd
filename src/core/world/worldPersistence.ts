@@ -161,31 +161,6 @@ export function sanitizeBloomQuality(raw: unknown, isMobile = false): BloomQuali
   return isMobile ? 'low' : 'high';
 }
 
-export function readBloomQualityPref(isMobileOverride?: boolean): BloomQuality {
-  const isMobile = isMobileOverride ?? isMobileViewportForDefaults();
-  if (typeof window === 'undefined') return sanitizeBloomQuality(null, isMobile);
-  try {
-    const raw = window.localStorage.getItem(BLOOM_QUALITY_KEY);
-    if (raw === null && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return 'off';
-    }
-    return sanitizeBloomQuality(raw, isMobile);
-  } catch {
-    return sanitizeBloomQuality(null, isMobile);
-  }
-}
-
-export function writeBloomQualityPref(quality: BloomQuality): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const clean = sanitizeBloomQuality(quality);
-    window.localStorage.setItem(BLOOM_QUALITY_KEY, clean);
-    window.localStorage.setItem(GRAPHICS_QUALITY_KEY, clean);
-  } catch {
-    // Ignore storage quota errors in restricted sandboxes.
-  }
-}
-
 export function sanitizeVolume(raw: unknown, fallback: number): number {
   const safeFallback = Number.isFinite(fallback) ? Math.max(0, Math.min(1, fallback)) : 0.85;
   if (raw === null || raw === undefined || raw === '' || typeof raw === 'boolean') return safeFallback;

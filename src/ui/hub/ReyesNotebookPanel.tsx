@@ -141,7 +141,7 @@ export const ReyesNotebookPanel: React.FC<ReyesNotebookPanelProps> = ({
             type="button"
             data-testid="reyes-notebook-pencil"
             onClick={takePencil}
-            className="y2k-btn-primary min-h-[44px] px-4 py-2 text-sm font-bold cursor-pointer"
+            className="y2k-btn-primary min-h-[44px] px-4 py-2 text-sm font-semibold cursor-pointer"
           >
             {TEXTS.pencil}
           </button>
@@ -157,7 +157,7 @@ export const ReyesNotebookPanel: React.FC<ReyesNotebookPanelProps> = ({
           </button>
         )}
         {isLastLoose && loose < REYES_NOTEBOOK_PAGES.length && (
-          <p className="ml-auto text-sm italic text-[#b5afa2]">{TEXTS.stuck}</p>
+          <p className="ml-auto text-sm italic text-[#c7bfae]">{TEXTS.stuck}</p>
         )}
       </div>
     </div>

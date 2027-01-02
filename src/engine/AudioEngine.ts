@@ -63,6 +63,7 @@ import {
   type RadioKnockMode,
 } from './audio/sfxRadioComms';
 import { playEndingSfx, type EndingSound } from './audio/sfxEndings';
+import { playPlaceSfx, type PlaceSound } from './audio/sfxPlaces';
 import { playDialCue, playRadioSetEnd, RadioStatic, type RadioSetEnd } from './audio/sfxRadioDial';
 import type { DialCue } from '../systems/radioDial';
 import {
@@ -317,6 +318,10 @@ export class AudioEngine extends AudioEngineCore {
     const play = (): void => void this.withBus('ambient', `ending_${sound}`, () => playEndingSfx(this.bus, sound, weight));
     if (worldX === undefined) play();
     else this.atWorldX(worldX, play);
+  }
+  /** No voice group: one cough or one hammer is many voices, and `controllerPlaceSounds` already spaces them out. */
+  public playPlace(sound: PlaceSound, worldX: number, gain = 1, seed?: number): void {
+    this.atWorldX(worldX, () => this.withBus('ambient', null, () => playPlaceSfx(this.bus, sound, gain, seed)));
   }
   public playDinnerOver(): void { this.withBus('ambient', 'dinner_over', () => playDinnerOverSfx(this.bus)); }
   public playLampLever(worldX: number): void {

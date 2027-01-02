@@ -1,7 +1,7 @@
 /** What the soldiers of the front set up: tents, radios, crates, lamps and the graves of their own. */
 import type { FurnaceFate } from '../../../data/furnace';
 import { FIGURE_HEX, PROP_GLOW_HEX, PROP_HEX } from '../../../data/visualPalette';
-import { BRASS, BRICK, CANVAS, CANVAS_DARK, CLOTH, COPPER, FLAME_GLOW, HOLE, INK, IRON, IRON_DARK, OLIVE, PAPER, RUST, STONE_DARK, WOOD, WOOD_DARK, box, crate, flame, lantern, prop, sandbags, shell, slab, type PropLook } from './propKit';
+import { BRASS, BRICK, CANVAS, CANVAS_DARK, CLOTH, COPPER, FLAME_GLOW, HOLE, INK, IRON, IRON_DARK, OLIVE, PAPER, RUST, STONE_DARK, WOOD, WOOD_DARK, box, crate, flame, lantern, prop, shell, slab, type PropLook } from './propKit';
 
 /** Ridge tent with its bedroll, a fire with a kettle on a tripod, and a crate to sit on. */
 export const CAMP = prop<PropLook>('camp', 84, FLAME_GLOW, (pen, m) => {
@@ -250,10 +250,3 @@ export const WALL_LAMP = prop<PropLook>('wall_lamp', 26, FLAME_GLOW, (pen) => {
   pen.flat(PROP_GLOW_HEX.flame, [-8, -15, 8, -15, 6, -6, -6, -6]);
   pen.dot(PROP_GLOW_HEX.flameCore, 0, -11, 3.4, 2.6);
 }, { width: 50, height: 50, originX: 25, originY: 36 });
-
-/** Bags stacked two high. */
-export const SANDBAGS = prop<PropLook>('sandbags', 26, [], (pen) => {
-  sandbags(pen, -31, -9, 4);
-  sandbags(pen, -24, -17, 3);
-  sandbags(pen, -32, 0, 4);
-});

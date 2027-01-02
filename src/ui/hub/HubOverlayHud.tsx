@@ -184,13 +184,13 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
           paddingRight: 'max(12px, var(--safe-right))',
         }}
       >
-        <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[320px]">
-          <div className="bg-[#101318]/88 border border-[#343a46] border-l-2 border-l-[#e09f3e] px-3 py-1.5 flex items-center gap-2.5">
+        <div className="pointer-events-auto flex flex-col gap-1.5 max-w-[340px]">
+          <div className="bg-[#0e0f11]/92 border border-[#3a352c] px-3 py-2 flex items-center gap-2.5">
             <div className="min-w-0">
-              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#e09f3e]">
+              <div className="text-[13px] text-[#c9973e]">
                 Amarra · Jornada {dayNumber}{hub.activeRouteLabel ? ` · ${hub.activeRouteLabel}` : ''}
               </div>
-              <div className="font-display font-bold text-sm uppercase tracking-[0.04em] text-[#e5dfd2] leading-tight">
+              <div className="font-display font-semibold text-[15px] text-[#ece3cf] leading-tight">
                 Acto {hub.selectedActRoman}: {hub.selectedActName}
               </div>
             </div>
@@ -199,15 +199,15 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
                 type="button"
                 data-testid="open-crossroads-banner-button"
                 onClick={() => openModal('crossroads')}
-                className="min-h-[44px] px-2.5 py-1 bg-[#221a0d] hover:bg-[#2d2312] border border-[#e09f3e] text-[#f3cf86] font-mono text-[10px] font-bold uppercase cursor-pointer shrink-0"
+                className="y2k-btn-primary min-h-[44px] px-3 py-1 text-[13px] font-medium cursor-pointer shrink-0"
               >
-                ✦ Juramento
+                Juramento
               </button>
             )}
           </div>
 
           {hud.decisions?.hubDialogueLine && !activeBeat && (
-            <div className="bg-[#101318]/90 border border-[#3a404c] border-l-2 border-l-[#c9973e] px-2.5 py-1 font-mono text-[11px] text-[#e5dfd2]">
+            <div className="bg-[#0e0f11]/92 border border-[#2f2d29] px-3 py-1.5 text-[13px] text-[#ece3cf]">
               {hud.decisions.hubDialogueLine}
             </div>
           )}
@@ -227,11 +227,12 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             data-testid="hub-camp-drawer-toggle"
             aria-expanded={drawerOpen}
             onClick={() => { setActiveBeat(null); setDrawerOpen((open) => !open); }}
-            className="min-h-[44px] px-3.5 py-1.5 bg-[#101318]/90 hover:bg-[#171c25] border border-[#3a414f] hover:border-[#e09f3e] text-[#e5dfd2] font-mono text-xs uppercase tracking-[0.12em] cursor-pointer flex items-center gap-2 transition-colors"
+            className={`min-h-[44px] px-3.5 py-1.5 bg-[#0e0f11]/92 hover:bg-[#1a1a1b] border hover:border-[#a47c43] text-[#ece3cf] text-sm font-medium cursor-pointer flex items-center gap-2 transition-colors ${
+              campAttention ? 'border-[#a47c43]' : 'border-[#3a352c]'
+            }`}
           >
             <span>Campamento</span>
-            {!isTouchMode && <span className="text-[10px] text-[#8d887e]">[Tab]</span>}
-            {campAttention && <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#e09f3e]" />}
+            {!isTouchMode && <span className="text-[13px] text-[#a39e93]">[Tab]</span>}
           </button>
         </div>
       </div>
@@ -239,22 +240,22 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
       {showDummyTelemetry && modal === 'none' && !drawerOpen && !activeBeat && (
         <div
           data-testid="hub-dummy-telemetry"
-          className="pointer-events-none fixed right-3 top-[74px] z-20 bg-[#101318]/92 border border-[#3a414f] border-l-2 border-l-[#e09f3e] px-3 py-2 font-mono text-[10px] text-left max-w-[235px] hidden sm:block"
+          className="pointer-events-none fixed right-3 top-[74px] z-20 bg-[#0e0f11]/94 border border-[#3a352c] px-3 py-2 text-[13px] text-left max-w-[280px] hidden sm:block"
         >
-          <div className="text-[#e09f3e] font-bold uppercase">MANIQUÍ ({dummy.mode.toUpperCase()}) · RUNAS {dummy.activeRuneCount}</div>
-          <div className="text-[#e5dfd2] font-bold text-xs tabular-nums mt-0.5">
-            DPS {dummy.dps} · ÚLT {dummy.lastHit}{dummy.lastHitWasClamped ? ' (14%)' : ''} · CRÍT {dummy.critRatePct}%
+          <div className="text-[#c9973e] font-medium">Maniquí · Runas: {dummy.activeRuneCount}</div>
+          <div className="text-[#ece3cf] font-semibold font-mono-tabular mt-0.5">
+            Daño/s {dummy.dps} · Último {dummy.lastHit}{dummy.lastHitWasClamped ? ' (14%)' : ''} · Crítico {dummy.critRatePct}%
           </div>
-          {dummy.activeDoctrineNames.length > 0 && <div className="text-[#b8b1a4] truncate mt-0.5">{dummy.activeDoctrineNames.slice(0, 2).join(' · ')}</div>}
-          {dummy.activeStatuses.length > 0 && <div className="text-[#93b5c6] mt-0.5">Estados: {dummy.activeStatuses.join(' · ')}</div>}
+          {dummy.activeDoctrineNames.length > 0 && <div className="text-[#c7bfae] mt-0.5">{dummy.activeDoctrineNames.slice(0, 2).join(' · ')}</div>}
+          {dummy.activeStatuses.length > 0 && <div className="text-[#a58a5c] mt-0.5">Estados: {dummy.activeStatuses.join(' · ')}</div>}
         </div>
       )}
 
       {activeBeat && modal === 'none' && !drawerOpen && (
         <div className="pointer-events-none fixed inset-x-0 z-20 flex justify-center px-3" style={{ bottom: isTouchMode ? '134px' : '24px' }}>
-          <div data-testid="hub-amarra-beat-card" className="pointer-events-auto w-full max-w-lg bg-[#101318]/95 border border-[#3a414f] border-l-2 border-l-[#e09f3e] px-4 py-3 text-left flex flex-col gap-2 shadow-2xl">
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#e09f3e]">{activeBeat.title}</div>
-            <div className="space-y-1 text-sm text-[#e5dfd2] leading-relaxed">
+          <div data-testid="hub-amarra-beat-card" className="pointer-events-auto w-full max-w-lg bg-[#0e0f11]/96 border border-[#3a352c] px-4 py-3 text-left flex flex-col gap-2 shadow-2xl">
+            <div className="text-[13px] font-medium text-[#c9973e]">{activeBeat.title}</div>
+            <div className="space-y-1 text-sm text-[#ece3cf] leading-relaxed">
               {activeBeat.lines.map((line) => <p key={line} className="m-0">{line}</p>)}
             </div>
             <div className="flex justify-end">
@@ -262,9 +263,9 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
                 type="button"
                 data-testid="dismiss-amarra-beat-button"
                 onClick={dismissBeat}
-                className="min-h-[44px] px-3 py-1 bg-[#181d26] hover:bg-[#222936] border border-[#3a414f] text-[#d6d0c4] font-mono text-xs uppercase tracking-[0.1em] cursor-pointer"
+                className="y2k-btn-ghost min-h-[44px] px-3 py-1 text-sm cursor-pointer"
               >
-                Seguir [Esc]
+                Seguir
               </button>
             </div>
           </div>
@@ -277,15 +278,14 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             type="button"
             data-testid="hub-station-interact-prompt"
             onClick={() => controller.interactHubStation(near.id)}
-            className="pointer-events-auto min-h-[48px] px-4 py-2 bg-[#101318]/94 border flex items-center gap-3 cursor-pointer"
-            style={{ borderColor: near.accentColor }}
+            className="pointer-events-auto min-h-[48px] px-4 py-2 bg-[#0e0f11]/95 border border-[#a47c43] flex items-center gap-3 cursor-pointer"
           >
-            <span className="px-2 py-0.5 font-mono text-xs font-extrabold text-[#060609]" style={{ backgroundColor: near.accentColor }}>
-              {isTouchMode ? 'TOCAR' : 'E'}
+            <span className="px-2 py-0.5 text-[13px] font-semibold bg-[#33270f] border border-[#a47c43] text-[#ece3cf]">
+              {isTouchMode ? 'Tocar' : '[E]'}
             </span>
             <div className="text-left">
-              <div className="font-display font-bold text-sm uppercase text-[#e5dfd2] leading-tight">{near.name}</div>
-              <div className="font-mono text-[10px] text-[#b5afa2]">
+              <div className="font-display font-semibold text-sm text-[#ece3cf] leading-tight">{near.name}</div>
+              <div className="text-[13px] text-[#c7bfae]">
                 {near.id === 'expedition_portal' && hub.portal.totalPlayers > 1
                   ? `Escuadra lista: ${hub.portal.readySlots.length}/${hub.portal.totalPlayers}${hub.portal.countdownSec > 0 ? ` (${hub.portal.countdownSec}s)` : ''}`
                   : near.actionHint}

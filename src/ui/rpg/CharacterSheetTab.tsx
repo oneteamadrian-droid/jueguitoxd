@@ -29,37 +29,35 @@ export const CharacterSheetTab: React.FC<CharacterSheetTabProps> = ({
   const xpPct = Math.min(100, Math.round((rpg.xp / Math.max(1, rpg.xpToNext)) * 100));
 
   return (
-    <div data-testid="character-sheet-tab" className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#2c303a] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
-      {/* Columna 1: Nivel, XP, 5 Atributos (+ botones) y Bonos Activos */}
-      <section className="p-3.5 flex flex-col gap-3">
-        <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-          <span>01 // NIVEL {rpg.level} · EXPEDICIONARIO</span>
+    <div data-testid="character-sheet-tab" className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-[#2f2d29] overflow-y-auto safe-overlay-scroll flex-1 min-h-0">
+      {/* Column 1: Level, XP, 5 Attributes and Active Bonuses */}
+      <section className="p-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-[#c9973e]">
+          <span>Nivel {rpg.level}</span>
           {rpg.unspentPoints > 0 && (
-            <span className="px-1.5 py-0.5 bg-[#c9973e] text-[#060609] font-extrabold animate-pulse">
-              +{rpg.unspentPoints} PTS
+            <span className="px-2 py-0.5 border border-[#a47c43] bg-[#1a1a1b] text-[#c9973e] text-[13px] font-semibold font-mono-tabular">
+              +{rpg.unspentPoints} {rpg.unspentPoints === 1 ? 'punto' : 'puntos'}
             </span>
           )}
         </div>
 
-        {/* Barra de XP */}
-        <div className="y2k-cut-sm bg-[#0f1117] border border-[#323642] p-2.5">
-          <div className="flex items-center justify-between font-mono text-[11px] font-bold">
-            <span className="text-[#e5dfd2]">NIVEL {rpg.level}</span>
-            <span className="text-[#c9973e] tabular-nums">
-              {rpg.xp} / {rpg.xpToNext} XP
+        <div className="pb-3 border-b border-[#2f2d29]">
+          <div className="flex items-center justify-between text-[13px]">
+            <span className="text-[#ece3cf] font-semibold">Experiencia</span>
+            <span className="text-[#c9973e] font-mono-tabular">
+              {rpg.xp} / {rpg.xpToNext}
             </span>
           </div>
-          <div className="h-2 mt-1.5 bg-[#1b1e28] border border-[#2f3340] overflow-hidden">
+          <div className="h-2 mt-1.5 bg-[#1a1a1b] border border-[#2f2d29] overflow-hidden">
             <div className="h-full bg-[#c9973e] transition-all" style={{ width: `${xpPct}%` }} />
           </div>
-          <div className="mt-1 flex justify-between font-mono text-[9px] text-[#8d887d]">
-            <span>XP TOTAL: {rpg.totalXp.toLocaleString()}</span>
-            <span>+2 PTS DE ATRIBUTO / NIVEL</span>
+          <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-[13px] text-[#a39e93]">
+            <span className="font-mono-tabular">Total: {rpg.totalXp.toLocaleString()}</span>
+            <span>2 puntos por nivel</span>
           </div>
         </div>
 
-        {/* 5 Atributos con botones + */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col divide-y divide-[#2f2d29]">
           {RPG_ATTRIBUTE_IDS.map((attrId) => {
             const meta = RPG_ATTRIBUTE_META[attrId];
             const val = rpg.attributes[attrId] ?? 0;
@@ -67,18 +65,14 @@ export const CharacterSheetTab: React.FC<CharacterSheetTabProps> = ({
             return (
               <div
                 key={attrId}
-                className="y2k-cut-sm bg-[#101218] border border-[#2e323d] px-2.5 py-2 flex items-center justify-between gap-2"
+                className="py-2 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 font-mono text-xs font-bold">
-                    <span style={{ color: meta.accentColor }}>{meta.glyph}</span>
-                    <span className="text-[#e5dfd2] uppercase">{meta.name}</span>
-                    <span className="text-[10px] text-[#8d887d]">[{meta.shortCode}]</span>
-                  </div>
-                  <div className="font-mono text-[10px] text-[#9b968a] truncate">{meta.summary}</div>
+                  <div className="text-sm font-semibold text-[#ece3cf]">{meta.name}</div>
+                  <div className="text-[13px] text-[#a39e93] leading-snug">{meta.summary}</div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono font-extrabold text-sm tabular-nums text-[#e5dfd2] w-6 text-right">
+                  <span className="font-mono-tabular font-semibold text-base text-[#ece3cf] min-w-[24px] text-right">
                     {val}
                   </span>
                   <button
@@ -86,10 +80,8 @@ export const CharacterSheetTab: React.FC<CharacterSheetTabProps> = ({
                     disabled={!canSpend}
                     data-testid={`alloc-attr-${attrId}`}
                     onClick={() => onAllocateAttribute(attrId)}
-                    className={`w-7 h-7 flex items-center justify-center border font-mono text-sm font-extrabold transition-colors ${
-                      canSpend
-                        ? 'bg-[#211b10] border-[#c9973e] text-[#fde047] hover:bg-[#c9973e] hover:text-[#060609] cursor-pointer'
-                        : 'bg-[#12141a] border-[#2c303a] text-[#4e525d] cursor-not-allowed'
+                    className={`min-w-[44px] min-h-[44px] flex items-center justify-center text-base font-semibold ${
+                      canSpend ? 'y2k-btn-primary cursor-pointer' : 'y2k-btn-ghost opacity-40 cursor-not-allowed'
                     }`}
                   >
                     +
@@ -100,115 +92,103 @@ export const CharacterSheetTab: React.FC<CharacterSheetTabProps> = ({
           })}
         </div>
 
-        {/* Tabla compacta de bonos activos (curva con rendimientos decrecientes) */}
-        <div className="y2k-cut-sm bg-[#0d0f15] border border-[#2c303a] p-2.5">
-          <div className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#8d887d] mb-1.5">
-            BONOS ACTIVOS (SOFT-CAP ANTI-SNOWBALL)
+        <div className="pt-2 border-t border-[#2f2d29]">
+          <div className="text-sm font-semibold text-[#a58a5c] mb-2">
+            Bonificaciones activas
           </div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10px]">
-            <div className="flex justify-between"><span className="text-[#9b968a]">Daño / Melee</span><span className="text-[#e5dfd2]">+{rpg.bonuses.baseDamagePct}% / +{rpg.bonuses.meleeDamagePct}%</span></div>
-            <div className="flex justify-between"><span className="text-[#9b968a]">Cad. / Vel.</span><span className="text-[#38bdf8]">+{rpg.bonuses.fireRatePct}% / +{rpg.bonuses.moveSpeedPct}%</span></div>
-            <div className="flex justify-between"><span className="text-[#9b968a]">Crítico</span><span className="text-[#fde047]">+{rpg.bonuses.critChancePct}%</span></div>
-            <div className="flex justify-between"><span className="text-[#9b968a]">Maná / Elem.</span><span className="text-[#c084fc]">+{rpg.bonuses.maxManaBonus} / +{rpg.bonuses.elementalPotencyPct}%</span></div>
-            <div className="flex justify-between"><span className="text-[#9b968a]">Vida Máx.</span><span className="text-[#34d399]">+{rpg.bonuses.maxHpBonus} HP</span></div>
-            <div className="flex justify-between"><span className="text-[#9b968a]">Oro / Secretos</span><span className="text-[#c9973e]">+{rpg.bonuses.goldBonusPct}% / +{rpg.bonuses.secretChancePct}%</span></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
+            <div className="flex justify-between gap-2"><span className="text-[#a39e93]">Daño / Espada</span><span className="font-mono-tabular text-[#ece3cf]">+{rpg.bonuses.baseDamagePct}% / +{rpg.bonuses.meleeDamagePct}%</span></div>
+            <div className="flex justify-between gap-2"><span className="text-[#a39e93]">Cadencia / Veloc.</span><span className="font-mono-tabular text-[#ece3cf]">+{rpg.bonuses.fireRatePct}% / +{rpg.bonuses.moveSpeedPct}%</span></div>
+            <div className="flex justify-between gap-2"><span className="text-[#a39e93]">Crítico</span><span className="font-mono-tabular text-[#c9973e]">+{rpg.bonuses.critChancePct}%</span></div>
+            <div className="flex justify-between gap-2"><span className="text-[#a39e93]">Maná / Elemental</span><span className="font-mono-tabular text-[#ece3cf]">+{rpg.bonuses.maxManaBonus} / +{rpg.bonuses.elementalPotencyPct}%</span></div>
+            <div className="flex justify-between gap-2"><span className="text-[#a39e93]">Vida máxima</span><span className="font-mono-tabular text-[#c9973e]">+{rpg.bonuses.maxHpBonus}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-[#a39e93]">Oro / Secretos</span><span className="font-mono-tabular text-[#c9973e]">+{rpg.bonuses.goldBonusPct}% / +{rpg.bonuses.secretChancePct}%</span></div>
           </div>
         </div>
       </section>
 
-      {/* Columna 2: 3 Facciones & Especializaciones Emergentes */}
-      <section className="p-3.5 flex flex-col gap-3">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-          02 // REPUTACIÓN DE FACCIONES (-100 A +100)
+      {/* Column 2: 3 Factions & Emergent Specializations */}
+      <section className="p-4 flex flex-col gap-3">
+        <div className="text-sm font-semibold text-[#c9973e]">
+          Reputación de facciones
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col divide-y divide-[#2f2d29]">
           {rpg.factions.map((fac) => {
             const pct = Math.max(0, Math.min(100, Math.round(((fac.reputation + 100) / 200) * 100)));
+            const repColor = fac.reputation > 0 ? '#c9973e' : fac.reputation < 0 ? '#d9776c' : '#a39e93';
             return (
-              <div key={fac.id} className="y2k-cut-sm bg-[#101218] border border-[#2f3340] p-2.5 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2 font-mono text-xs font-bold">
-                  <span className="text-[#e5dfd2] truncate">
-                    <span className="mr-1.5" style={{ color: fac.accentColor }}>{fac.glyph}</span>
-                    {fac.name}
-                  </span>
-                  <span
-                    className="px-1.5 py-0.5 text-[9px] uppercase border shrink-0"
-                    style={{ color: fac.rankColor, borderColor: fac.rankColor }}
-                  >
+              <div key={fac.id} className="py-2.5 first:pt-0 flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-[#ece3cf]">{fac.name}</span>
+                  <span className="text-[13px] font-mono-tabular" style={{ color: repColor }}>
                     {fac.rankLabel} ({fac.reputation > 0 ? `+${fac.reputation}` : fac.reputation})
                   </span>
                 </div>
-                <div className="relative h-1.5 bg-[#1b1e28] overflow-hidden">
-                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#5a5f6b]" />
-                  <div className="h-full transition-all" style={{ width: `${pct}%`, backgroundColor: fac.accentColor }} />
+                <div className="relative h-1.5 bg-[#1a1a1b] overflow-hidden">
+                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-[#3a352c]" />
+                  <div className="h-full transition-all" style={{ width: `${pct}%`, backgroundColor: repColor }} />
                 </div>
-                <div className="font-mono text-[10px] text-[#a39e93]">{fac.bonusLabel}</div>
+                <div className="text-[13px] text-[#c7bfae] leading-snug">{fac.bonusLabel}</div>
               </div>
             );
           })}
         </div>
 
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e] mt-1">
-          ESPECIALIZACIONES EMERGENTES ({rpg.activeSpecializations.length})
+        <div className="text-sm font-semibold text-[#c9973e] pt-2 border-t border-[#2f2d29]">
+          Especializaciones activas ({rpg.activeSpecializations.length})
         </div>
         {rpg.activeSpecializations.length === 0 ? (
-          <div className="y2k-cut-sm border border-dashed border-[#343843] bg-[#0e1015] p-2.5 font-mono text-[11px] text-[#8d887d]">
-            Sube atributos y combina reliquias/armas para activar estilos emergentes (Berserker, Arconte, Depredador, etc.).
+          <div className="text-[13px] text-[#a39e93] leading-relaxed">
+            Sube atributos y combina reliquias y armas para activar estilos propios.
           </div>
         ) : (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             {rpg.activeSpecializations.map((spec) => (
               <div
                 key={spec.id}
-                className="y2k-cut-sm bg-[#11131b] border px-2.5 py-2"
-                style={{ borderColor: spec.accentColor }}
+                className="y2k-cut-sm bg-[#131416] border border-[#3a352c] px-3 py-2"
               >
-                <div className="font-mono text-[11px] font-bold uppercase" style={{ color: spec.accentColor }}>
-                  {spec.glyph} {spec.name}
-                </div>
-                <div className="font-mono text-[10px] text-[#d6d1c4] mt-0.5">{spec.mechanicSummary}</div>
-                <div className="font-mono text-[9px] text-[#fb7185] mt-0.5">Compromiso: {spec.tradeoffSummary}</div>
+                <div className="text-sm font-semibold text-[#c9973e]">{spec.name}</div>
+                <div className="text-[13px] text-[#c7bfae] mt-0.5 leading-snug">{spec.mechanicSummary}</div>
+                <div className="text-[13px] text-[#d9776c] mt-0.5 leading-snug">Contrapartida: {spec.tradeoffSummary}</div>
               </div>
             ))}
           </div>
         )}
       </section>
 
-      {/* Columna 3: Maestrías de Armas (6 Familias) & Modificadores de Pulso [C] */}
-      <section className="p-3.5 flex flex-col gap-3">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e]">
-          03 // MAESTRÍAS DE ARMA (RANGO 0–5)
+      {/* Column 3: Weapon Masteries & Pulse [C] Modifiers */}
+      <section className="p-4 flex flex-col gap-3">
+        <div className="text-sm font-semibold text-[#c9973e]">
+          Maestrías de arma
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col divide-y divide-[#2f2d29]">
           {rpg.masteries.map((m) => {
             const pct = m.nextXp ? Math.min(100, Math.round((m.xp / m.nextXp) * 100)) : 100;
             return (
-              <div key={m.family} className="y2k-cut-sm bg-[#101218] border border-[#2c303a] px-2.5 py-1.5">
-                <div className="flex items-center justify-between font-mono text-[11px] font-bold">
-                  <span className="text-[#e5dfd2]">
-                    <span className="mr-1.5" style={{ color: m.accentColor }}>{m.glyph}</span>
-                    {m.name}
-                  </span>
-                  <span style={{ color: m.accentColor }}>R{m.rank}/5</span>
+              <div key={m.family} className="py-2 first:pt-0">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-[#ece3cf]">{m.name}</span>
+                  <span className="text-[13px] font-mono-tabular text-[#c9973e]">Rango {m.rank}/5</span>
                 </div>
-                <div className="h-1 my-1 bg-[#1b1e28] overflow-hidden">
-                  <div className="h-full" style={{ width: `${pct}%`, backgroundColor: m.accentColor }} />
+                <div className="h-1 my-1.5 bg-[#1a1a1b] overflow-hidden">
+                  <div className="h-full bg-[#c9973e]" style={{ width: `${pct}%` }} />
                 </div>
-                <div className="font-mono text-[9px] text-[#9b968a] truncate">{m.activePerk}</div>
+                <div className="text-[13px] text-[#a39e93] leading-snug">{m.activePerk}</div>
               </div>
             );
           })}
         </div>
 
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9973e] mt-1">
-          MODIFICADOR DE PULSO [C]
+        <div className="text-sm font-semibold text-[#c9973e] pt-2 border-t border-[#2f2d29]">
+          Modificador de pulso [C]
         </div>
         <div className="grid grid-cols-1 gap-1.5">
           {ABILITY_MOD_CATALOG.map((mod) => {
             const unlocked = rpg.unlockedAbilityMods.includes(mod.id);
             const selected = rpg.selectedAbilityMod === mod.id;
             const reqText = mod.unlockAttr
-              ? `Req. ${RPG_ATTRIBUTE_META[mod.unlockAttr.attr].shortCode} ≥ ${mod.unlockAttr.min}`
+              ? `Requiere ${RPG_ATTRIBUTE_META[mod.unlockAttr.attr].name} ${mod.unlockAttr.min}`
               : 'Base';
             return (
               <button
@@ -216,21 +196,23 @@ export const CharacterSheetTab: React.FC<CharacterSheetTabProps> = ({
                 type="button"
                 disabled={!unlocked}
                 onClick={() => onSelectAbilityMod(mod.id)}
-                className={`y2k-cut-sm text-left px-2.5 py-1.5 border font-mono transition-colors ${
+                className={`y2k-cut-sm min-h-[44px] text-left px-3 py-2 border transition-colors ${
                   selected
-                    ? 'bg-[#1c1a12] border-[#fde047] text-[#e5dfd2]'
+                    ? 'bg-[#1a1a1b] border-[#a47c43] text-[#ece3cf]'
                     : unlocked
-                      ? 'bg-[#101218] border-[#3a3e47] hover:border-[#e5dfd2] text-[#d6d1c4] cursor-pointer'
-                      : 'bg-[#0b0c10] border-[#242730] text-[#5e626e] cursor-not-allowed'
+                      ? 'bg-[#131416] border-[#2f2d29] hover:border-[#a58a5c] text-[#c7bfae] cursor-pointer'
+                      : 'bg-[#0e0f11] border-[#2f2d29] text-[#a39e93]/55 cursor-not-allowed'
                 }`}
               >
-                <div className="flex items-center justify-between text-[10px] font-bold">
-                  <span style={{ color: unlocked ? mod.accentColor : '#5e626e' }}>
-                    {mod.glyph} {mod.name}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className={`font-semibold ${selected ? 'text-[#c9973e]' : unlocked ? 'text-[#ece3cf]' : 'text-[#a39e93]/60'}`}>
+                    {mod.name}
                   </span>
-                  <span className="text-[9px]">{selected ? 'ACTIVO' : unlocked ? 'EQUIPAR' : reqText}</span>
+                  <span className={`text-[13px] ${selected ? 'text-[#c9973e]' : 'text-[#a39e93]'}`}>
+                    {selected ? 'Activo' : unlocked ? 'Equipar' : reqText}
+                  </span>
                 </div>
-                <div className="text-[9px] text-[#9b968a] mt-0.5 leading-snug">{mod.summary}</div>
+                <div className="text-[13px] text-[#a39e93] mt-0.5 leading-snug">{mod.summary}</div>
               </button>
             );
           })}

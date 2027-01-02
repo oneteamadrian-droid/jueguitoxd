@@ -137,11 +137,6 @@ function normalizeRegisteredRegionId(regionId: string): RegisteredRegionId {
   return regionId === VOLTAIC_SANCTUM_2_ID ? VOLTAIC_SANCTUM_2_ID : CRUCIBLE_REGION_1_ID;
 }
 
-/** Returns a lazily loaded region already resident in the in-memory cache, or `null`. */
-export function getCachedRegion(regionId: string): WorldRegionIR | null {
-  return loadedRegionCache.get(normalizeRegisteredRegionId(regionId)) ?? null;
-}
-
 /** Lazily imports & parses an LDtk region map chunk once and caches the resulting `WorldRegionIR` in memory. */
 export function loadRegionAsync(regionId: string): Promise<WorldRegionIR> {
   const id = normalizeRegisteredRegionId(regionId);

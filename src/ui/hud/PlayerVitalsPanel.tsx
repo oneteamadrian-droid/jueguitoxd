@@ -36,19 +36,18 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
   const heatHigh = heatPct >= 70;
 
   return (
-    <div className="flex flex-col gap-1.5 shrink-0 max-w-[172px] sm:max-w-[248px]">
+    <div className="flex flex-col gap-1.5 shrink-0 max-w-[220px] sm:max-w-[280px]">
       <div
         data-testid="player-vitals-panel"
         data-low-hp={lowHp ? 'true' : 'false'}
-        className={`y2k-frame y2k-frame-reticle crucible-frame flex flex-col gap-1.5 px-2.5 sm:px-3 py-2 ${
-          lowHp ? 'crucible-low-hp-frame border-[#e11d48]' : 'border-[#c89b54]/70'
+        className={`crucible-frame flex flex-col gap-1.5 px-2.5 sm:px-3 py-2 ${
+          lowHp ? 'crucible-low-hp-frame border-[#d92638]' : 'border-[#3a352c]'
         }`}
       >
-        {/* Segmentos de Salud: HP // con estela retardada 240ms */}
-        <div className="flex items-center gap-1.5">
-          <span className="y2k-label text-[9px] font-bold text-[#e11d48] w-11 shrink-0 flex items-center gap-1">
-            <span aria-hidden="true">{lowHp ? '⚠' : '♦'}</span>
-            <span>HP</span>
+        {/* Health segments with delayed damage trail */}
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] font-semibold text-[#d9776c] w-11 shrink-0">
+            Vida
           </span>
           <div className="flex items-center flex-wrap gap-0.5 sm:gap-1" aria-label={`Vida ${hp} de ${maxHp}`}>
             {hearts.map((idx) => {
@@ -59,8 +58,8 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
                   <polygon
                     points="9,1.5 16.5,6.5 13.5,16.5 4.5,16.5 1.5,6.5"
                     className="crucible-hp-pip-trail"
-                    fill={filled ? '#e11d48' : trailing ? '#f5c469' : '#131620'}
-                    stroke={filled ? '#f5ead6' : trailing ? '#fde68a' : '#4e5d73'}
+                    fill={filled ? '#d92638' : trailing ? '#c9973e' : '#131416'}
+                    stroke={filled ? '#ece3cf' : trailing ? '#a58a5c' : '#3a352c'}
                     strokeWidth="1.4"
                   />
                 </svg>
@@ -69,31 +68,30 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
           </div>
         </div>
 
-        {/* Maná Cian: MP // con brillo listo */}
-        <div className="flex items-center gap-1.5">
+        {/* Mana bar */}
+        <div className="flex items-center gap-2">
           <span
-            className={`y2k-label text-[9px] font-bold w-11 shrink-0 flex items-center gap-1 ${
-              lowManaFlash ? 'text-[#e11d48]' : 'text-[#22d3ee]'
+            className={`text-[13px] font-semibold w-11 shrink-0 ${
+              lowManaFlash ? 'text-[#d9776c]' : 'text-[#c7bfae]'
             }`}
           >
-            <span aria-hidden="true">⚡</span>
-            <span>MP</span>
+            Maná
           </span>
           <div
             className={`relative h-2 w-14 sm:w-24 overflow-hidden border shrink-0 ${
-              lowManaFlash ? 'bg-[#2a0c12] border-[#e11d48]' : 'bg-[#07090f] border-[#4e5d73]'
+              lowManaFlash ? 'bg-[#1a1a1b] border-[#d92638]' : 'bg-[#0e0f11] border-[#3a352c]'
             } ${mpReady ? 'crucible-mp-ready-shimmer' : ''}`}
           >
             <div
               className="h-full transition-[width] duration-75"
               style={{
                 width: `${manaPct}%`,
-                backgroundColor: lowManaFlash ? '#e11d48' : '#22d3ee',
+                backgroundColor: lowManaFlash ? '#d92638' : '#c7bfae',
               }}
             />
             <div className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_11px,rgba(6,6,9,0.72)_11px_12px)]" />
           </div>
-          <span className="font-mono-tabular text-[9px] font-bold text-[#e0f2fe] shrink-0">
+          <span className="tabular-nums text-[13px] font-semibold text-[#ece3cf] shrink-0">
             <span className="sm:hidden">{mana}</span>
             <span className="hidden sm:inline">
               {mana}/{maxMana}
@@ -101,64 +99,63 @@ export const PlayerVitalsPanel: React.FC<PlayerVitalsPanelProps> = React.memo(({
           </span>
         </div>
 
-        {/* Tira compacta de Calor con marca 70% */}
-        <div className="flex items-center gap-1.5" title="Calor de disparo (marca crítica 70%)">
+        {/* Trigger heat strip with 70% threshold mark */}
+        <div className="flex items-center gap-2" title="Calor de disparo (marca crítica al 70%)">
           <span
-            className={`y2k-label text-[9px] font-bold w-11 shrink-0 flex items-center gap-1 ${
-              heatHigh ? 'text-[#e11d48]' : 'text-[#c89b54]'
+            className={`text-[13px] font-semibold w-11 shrink-0 ${
+              heatHigh ? 'text-[#d9776c]' : 'text-[#a58a5c]'
             }`}
           >
-            <span aria-hidden="true">{heatHigh ? '▲' : '◈'}</span>
-            <span>CAL</span>
+            Calor
           </span>
-          <div className="relative h-1.5 w-14 sm:w-24 bg-[#07090f] border border-[#4e5d73]/80 overflow-hidden shrink-0">
+          <div className="relative h-1.5 w-14 sm:w-24 bg-[#0e0f11] border border-[#3a352c] overflow-hidden shrink-0">
             <div
               className="h-full transition-[width] duration-75"
               style={{
                 width: `${heatPct}%`,
-                backgroundColor: heatHigh ? '#e11d48' : heatPct >= 40 ? '#f59e0b' : '#c89b54',
+                backgroundColor: heatHigh ? '#d92638' : heatPct >= 40 ? '#c9973e' : '#a58a5c',
               }}
             />
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 w-[1.5px] bg-[#f8fafc]/85"
+              className="pointer-events-none absolute inset-y-0 w-[1.5px] bg-[#ece3cf]/85"
               style={{ left: '70%' }}
             />
           </div>
           <span
-            className={`hidden sm:inline font-mono-tabular text-[8px] font-bold uppercase tracking-wider ${
-              heatHigh ? 'text-[#fda4af]' : 'text-[#9b968a]'
+            className={`hidden sm:inline tabular-nums text-[13px] font-medium ${
+              heatHigh ? 'text-[#d9776c]' : 'text-[#a39e93]'
             }`}
           >
-            {heatPct > 0 ? `${heatPct}%` : dashReadyPct >= 0.99 ? 'DSH' : '--'}
+            {heatPct > 0 ? `${heatPct}%` : dashReadyPct >= 0.99 ? 'Listo' : '—'}
           </span>
         </div>
       </div>
 
-      {/* Estados elementales */}
+      {/* Elemental status effects */}
       {(playerFrozen || playerPoisoned) && (
-        <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider">
+        <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-semibold">
           {playerFrozen && (
-            <span className="y2k-cut-sm bg-[#0f1d1d] border border-[#2ea893] px-2 py-0.5 text-[#e5dfd2]">
-              CONGELADO
+            <span className="y2k-cut-sm bg-[#131416] border border-[#2ea893] px-2 py-0.5 text-[#ece3cf]">
+              Congelado
             </span>
           )}
           {playerPoisoned && (
-            <span className="y2k-cut-sm bg-[#1c2010] border border-[#b8cc2e] px-2 py-0.5 text-[#e5dfd2]">
-              ENVENENADO
+            <span className="y2k-cut-sm bg-[#131416] border border-[#d9776c] px-2 py-0.5 text-[#ece3cf]">
+              Envenenado
             </span>
           )}
         </div>
       )}
 
-      {/* Mascota compañera compacta */}
+      {/* Companion badge */}
       {pet && (
         <div
           data-testid="pet-badge"
           title={`${pet.name}: ${pet.abilityLabel}`}
-          className="y2k-cut-sm bg-[#0e1015]/90 border border-[#3d414b] border-l-2 border-l-[#c9973e] px-2 py-0.5 max-w-[162px] sm:max-w-[218px]"
+          className="y2k-cut-sm bg-[#0e0f11]/92 border border-[#2f2d29] border-l-2 border-l-[#a47c43] px-2.5 py-0.5 max-w-[200px] sm:max-w-[240px]"
         >
-          <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#e5dfd2] leading-tight truncate">
+          <div className="text-[13px] font-semibold text-[#ece3cf] leading-tight truncate">
             {pet.name}
           </div>
         </div>

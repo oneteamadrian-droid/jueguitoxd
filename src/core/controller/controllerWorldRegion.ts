@@ -130,7 +130,7 @@ export function enterAct2CrucibleCampaignFromHub(
     wr.act2OpeningTitle = opening.title;
     checkpointRoomEntry(ctrl, state);
   }
-  notify(state, `❖ ACTO II · ${opening.title.toUpperCase()} — ${opening.guideName}`);
+  notify(state, `Acto II · ${opening.title} · ${opening.guideName}`);
   emitHudNow(ctrl, state);
   sceneOnExpeditionStart(ctrl, state);
 }
@@ -152,7 +152,7 @@ export function enterAct3CitadelCampaignFromHub(
     wr.act3ConfidantId = confidant.confidantId;
     checkpointRoomEntry(ctrl, state);
   }
-  notify(state, `❖ ACTO III · ${act.name.toUpperCase()} — ${confidant.confidantName}`);
+  notify(state, `Acto III · ${act.name} · ${confidant.confidantName}`);
   emitHudNow(ctrl, state);
   sceneOnExpeditionStart(ctrl, state);
 }
@@ -177,7 +177,7 @@ export function enterAct4CenizasCampaignFromHub(
     wr.act4DepositoAlliesCount = deposito.arrivedAllies.length;
     checkpointRoomEntry(ctrl, state);
   }
-  notify(state, `❖ ACTO IV · ${opening.title.toUpperCase()} — ${opening.guideName}`);
+  notify(state, `Acto IV · ${opening.title} · ${opening.guideName}`);
   emitHudNow(ctrl, state);
   sceneOnExpeditionStart(ctrl, state);
 }
@@ -289,7 +289,7 @@ export function launchExpeditionFromHub(
 
   const act = getCampaignActById(launched.actId);
   const incDef = launched.incursionProfile ? INCURSION_PROFILE_MAP[launched.incursionProfile] : null;
-  notify(state, incDef ? `❖ INCURSIÓN: ${incDef.name.toUpperCase()}` : `❖ ACTO ${act.roman}: ${act.name.toUpperCase()}`);
+  notify(state, incDef ? `Incursión: ${incDef.name}` : `Acto ${act.roman}: ${act.name}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
   sceneOnExpeditionStart(ctrl, state);
@@ -360,7 +360,7 @@ export function enterWorldRegionInController(
     partySize: Math.max(1, ctrl.world.players.length),
   });
   syncSoundtrack(ctrl);
-  notify(state, `⛰ ${(region?.title ?? 'REGIÓN').toUpperCase()} · ${(sector?.name ?? wrState.activeSectorId).toUpperCase()}`);
+  notify(state, `${region?.title ?? 'Región'} · ${sector?.name ?? wrState.activeSectorId}`);
   blurActiveElement();
   emitHudNow(ctrl, state);
   // The radio opens the act, not the road to it.
@@ -414,7 +414,7 @@ export function stepWorldRegionInController(
     } else if (isCenizasRegionId(activeRegionId) && res.transitionedToSectorId === 'cenizas_l6_deposito') {
       const deposito = resolveDepositoAllies(getNarrativeMemory(), ctrl.world.runtime.worldRegion?.act4RouteId);
       if (ctrl.world.runtime.worldRegion) ctrl.world.runtime.worldRegion.act4DepositoAlliesCount = deposito.arrivedAllies.length;
-      notify(state, `❖ EL DEPÓSITO · ${deposito.summary}`);
+      notify(state, `El Depósito · ${deposito.summary}`);
     }
     checkpointRoomEntry(ctrl, state);
     syncSoundtrack(ctrl);

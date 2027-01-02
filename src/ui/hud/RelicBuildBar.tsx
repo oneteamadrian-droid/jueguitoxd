@@ -35,7 +35,7 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
   const totalPendingPts = unspentPoints + skillPointsAvailable;
 
   return (
-    <div className="flex items-center gap-1.5 self-start">
+    <div className="flex flex-wrap items-center gap-1.5 self-start">
       <button
         type="button"
         data-testid="relic-build-bar"
@@ -44,23 +44,21 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
           onToggleDrawer();
         }}
         aria-expanded={drawerOpen}
-        title="Abrir Inspector de Build, Personaje RPG, Habilidades y Ruta [TAB]"
-        className={`pointer-events-auto y2k-cut-sm inline-flex items-center gap-1.5 px-2.5 py-1 border font-mono text-[10px] font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+        title="Abrir equipo, personaje y habilidades [Tab]"
+        className={`pointer-events-auto y2k-cut-sm inline-flex items-center gap-1.5 px-2.5 py-1 border text-[13px] font-medium transition-colors cursor-pointer ${
           drawerOpen
-            ? 'bg-[#211b10] border-[#c89b54] text-[#e5dfd2]'
+            ? 'bg-[#1a1a1b] border-[#a47c43] text-[#ece3cf]'
             : totalPendingPts > 0
-              ? 'bg-[#1a160c]/95 border-[#f5c469] text-[#fde68a] hover:border-[#fde047]'
-              : 'bg-[#0b0d13]/92 border-[#4e5d73] text-[#dad5c7] hover:border-[#c89b54] hover:text-[#e5dfd2]'
+              ? 'bg-[#131416]/95 border-[#a47c43] text-[#c9973e] hover:bg-[#1a1a1b]'
+              : 'bg-[#0e0f11]/92 border-[#3a352c] text-[#c7bfae] hover:border-[#a47c43] hover:text-[#ece3cf]'
         }`}
       >
-        <span className="px-1 py-0.5 bg-[#1a1c22] border border-[#4a4e59] text-[9px] text-[#c9973e] leading-none">
-          TAB
-        </span>
-        <span className="tabular-nums">NVL {rpgLevel} · {totalRelicStacks}</span>
+        <span className="text-[#c9973e] font-semibold">[Tab]</span>
+        <span className="tabular-nums">Nivel {rpgLevel} · {totalRelicStacks}</span>
         {totalPendingPts > 0 && (
           <span
             data-testid="rpg-points-badge"
-            className="px-1 py-0.5 bg-[#c9973e] text-[#060609] text-[9px] font-extrabold leading-none animate-pulse"
+            className="px-1.5 py-0.5 bg-[#c9973e] text-[#0e0f11] text-[13px] font-semibold leading-none animate-pulse tabular-nums"
           >
             +{totalPendingPts}
           </span>
@@ -68,9 +66,9 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
         {totalSynergies > 0 && (
           <span
             data-testid="build-synergy-badge"
-            className="px-1 py-0.5 bg-[#c9973e]/20 border border-[#c9973e] text-[#fde047] text-[9px] leading-none tabular-nums"
+            className="text-[#c9973e] text-[13px] font-semibold leading-none tabular-nums"
           >
-            ✦{totalSynergies}
+            · {totalSynergies} {totalSynergies === 1 ? 'sinergia' : 'sinergias'}
           </span>
         )}
       </button>
@@ -83,11 +81,11 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
             e.currentTarget.blur();
             onToggleRouteMap();
           }}
-          title="Abrir Mapa de Ruta del Acto [M]"
-          className="pointer-events-auto y2k-cut-sm inline-flex items-center gap-1 px-2 py-1 bg-[#0e1015]/92 border border-[#4a4e59] hover:border-[#c9973e] text-[#dad5c7] hover:text-[#fde047] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+          title="Abrir mapa de ruta del acto [M]"
+          className="pointer-events-auto y2k-cut-sm inline-flex items-center gap-1 px-2.5 py-1 bg-[#0e0f11]/92 border border-[#3a352c] hover:border-[#a47c43] text-[#c7bfae] hover:text-[#ece3cf] text-[13px] font-medium cursor-pointer"
         >
-          <span className="text-[#c9973e]">[M]</span>
-          <span>RUTA</span>
+          <span className="text-[#c9973e] font-semibold">[M]</span>
+          <span>Ruta</span>
         </button>
       )}
 
@@ -99,11 +97,11 @@ export const RelicBuildBar: React.FC<RelicBuildBarProps> = React.memo(({
             e.currentTarget.blur();
             onTacticalPing();
           }}
-          title="Ping táctico [V]"
-          className="pointer-events-auto y2k-cut-sm inline-flex items-center gap-1 px-2 py-1 bg-[#0e1015]/92 border border-[#4a4e59] hover:border-[#c9973e] text-[#dad5c7] hover:text-[#fde047] font-mono text-[10px] font-bold uppercase tracking-wider cursor-pointer"
+          title="Señal táctica [V]"
+          className="pointer-events-auto y2k-cut-sm inline-flex items-center gap-1 px-2.5 py-1 bg-[#0e0f11]/92 border border-[#3a352c] hover:border-[#a47c43] text-[#c7bfae] hover:text-[#ece3cf] text-[13px] font-medium cursor-pointer"
         >
-          <span className="text-[#c9973e]">[V]</span>
-          <span>PING</span>
+          <span className="text-[#c9973e] font-semibold">[V]</span>
+          <span>Señal</span>
         </button>
       )}
     </div>

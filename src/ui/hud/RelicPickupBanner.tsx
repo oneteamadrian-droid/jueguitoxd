@@ -15,14 +15,14 @@ export const RelicPickupBanner: React.FC<RelicPickupBannerProps> = React.memo(({
   return (
     <div
       data-testid="relic-pickup-banner"
-      className="pointer-events-none y2k-frame max-w-full px-3 py-1 font-mono text-[10px] text-[#dad5c7] truncate"
+      className="pointer-events-none y2k-frame max-w-full px-3 py-1 text-[13px] text-[#c7bfae] text-center"
       style={{
         borderColor: banner.accentColor,
         borderLeftWidth: isSynergy ? '3px' : '1px',
         borderRightWidth: isSynergy ? '3px' : '1px',
       }}
     >
-      <span className="font-bold text-[11px] uppercase tracking-[0.12em]" style={{ color: banner.accentColor }}>
+      <span className="font-semibold" style={{ color: banner.accentColor }}>
         {banner.title}
       </span>{' '}
       {banner.subtitle}

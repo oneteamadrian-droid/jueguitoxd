@@ -115,6 +115,7 @@ function makeMinimalController(options?: {
     isMusicMuted: false,
     unlock: noop,
     setMusicState: noop,
+    playHomeMusic: noop,
     setBossMusicIntensity: noop,
     updateMixState: noop,
     updateAmbientAtmosphere: noop,

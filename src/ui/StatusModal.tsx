@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { loadPlayerName } from '../core/outfits';
 import type { HudSnapshot } from '../core/types';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
 import { getReduceMotionPreference } from '../systems/atmosphereAndCamera';
@@ -12,31 +13,67 @@ interface StatusModalProps {
   onReturnToHub?: () => void;
   onReturnToTitle: () => void;
   onOpenCodex: () => void;
-  /** The shared settings panel, shown while paused. */
+  /** The shared settings panel. In the pause it has a page of its own. */
   settings: React.ReactNode;
 }
 
+interface EntryProps {
+  label: string;
+  detail?: string;
+  testId?: string;
+  first?: boolean;
+  onClick: () => void;
+}
+
+/** One line of the menu, written like the ones of the title. */
+const Entry: React.FC<EntryProps> = ({ label, detail, testId, first, onClick }) => (
+  <button type="button" data-testid={testId} autoFocus={first} onClick={onClick} className={`menu-line ${first ? 'menu-line-first' : ''}`}>
+    <span className="block">{label}</span>
+    {detail && <span className="menu-line-detail">{detail}</span>}
+  </button>
+);
+
+/** What they will find on him: the plate he wrote his name on, and where. */
+const FallenPlate: React.FC<{ hud: HudSnapshot }> = ({ hud }) => (
+  <div data-testid="fallen-plate" className="dog-tag" aria-label="Tu placa">
+    <span className="dog-tag-hole" aria-hidden="true" />
+    <p className="dog-tag-name">{loadPlayerName().trim() || 'Tres'}</p>
+    <p>{hud.biomeName}</p>
+    <p>Sala {hud.roomInStage || 1}</p>
+  </div>
+);
+
 export const StatusModal: React.FC<StatusModalProps> = ({
-  hud,
-  onResume,
-  onSaveAndExit,
-  onRestart,
-  onReturnToHub,
-  onReturnToTitle,
-  onOpenCodex,
-  settings,
+  hud, onResume, onSaveAndExit, onRestart, onReturnToHub, onReturnToTitle, onOpenCodex, settings,
 }) => {
   const isGameOver = hud.phase === 'gameover';
+  const [inSettings, setInSettings] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
-  const onResumeRef = useRef(onResume);
-  onResumeRef.current = onResume;
+  const closeRef = useRef<() => void>(() => undefined);
+  closeRef.current = () => {
+    if (isGameOver) return;
+    if (inSettings) setInSettings(false);
+    else onResume();
+  };
   useEffect(() => registerModalNav({
-    id: isGameOver ? 'gameover-modal' : 'pause-modal',
+    id: isGameOver ? 'gameover-modal' : inSettings ? 'pause-settings' : 'pause-modal',
     getContainer: () => cardRef.current,
-    onClose: () => { if (!isGameOver) onResumeRef.current(); },
-  }), [isGameOver]);
-  // The panel lets the hero hit the floor first (`HERO_FALL_SEC`). It already works while it is not visible.
+    onClose: () => closeRef.current(),
+  }), [isGameOver, inSettings]);
+  // Escape leaves the page of settings before it leaves the pause.
+  useEffect(() => {
+    if (!inSettings) return;
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.code !== 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setInSettings(false);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [inSettings]);
+  // The screen lets the hero hit the floor first (`HERO_FALL_SEC`). It already works while it is not visible.
   useEffect(() => {
     if (!isGameOver || getReduceMotionPreference()) return;
     backdropRef.current?.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: 1200 });
@@ -48,152 +85,78 @@ export const StatusModal: React.FC<StatusModalProps> = ({
     <div
       ref={backdropRef}
       data-testid={isGameOver ? 'gameover-modal' : 'pause-modal'}
-      className="fixed inset-0 z-30 flex flex-col items-center justify-start select-none modal-backdrop-scroll bg-[#060609]/90 y2k-scanlines"
+      className={`fixed inset-0 z-30 select-none overflow-y-auto safe-overlay-scroll ${isGameOver ? 'fallen-backdrop' : 'pause-backdrop'}`}
     >
-      <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
       <div
         ref={cardRef}
         data-gamepad-nav-root="true"
-        className={`y2k-frame y2k-frame-reticle w-full max-w-md p-5 sm:p-6 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll ${
-          isGameOver ? 'border-[#d92638]' : 'border-[#5a5f6b]'
-        }`}
+        className="min-h-full flex flex-col justify-center gap-6 py-8 box-border"
+        style={{ paddingLeft: 'max(7.5vw, calc(var(--safe-left) + 20px))', paddingRight: 'max(24px, var(--safe-right))' }}
       >
-        <div
-          aria-hidden="true"
-          className={`y2k-hatch h-1.5 w-full mb-3 border-b border-[#060609] ${
-            isGameOver ? 'bg-[#d92638]/40' : 'bg-[#c9973e]/30'
-          }`}
-        />
-
-        <div className={`y2k-label text-[10px] font-bold mb-1 ${isGameOver ? 'text-[#d92638]' : 'text-[#c9973e]'}`}>
-          {isGameOver ? 'TERMINAL // FIN DE LA INCURSIÓN' : `PAUSA // ${hud.biomeName}`}
-        </div>
-
-        <h2 className="font-display font-bold text-3xl uppercase tracking-[0.06em] text-[#e5dfd2] mb-1">
-          {isGameOver ? 'Has Caído' : 'Pausa Táctica'}
-        </h2>
-
-        {isGameOver && hud.defeatReason && (
-          <p className="text-xs font-mono text-[#d92638] border-l-2 border-[#d92638] pl-2.5 py-0.5 mb-3">
-            {hud.defeatReason}
-          </p>
+        {isGameOver ? (
+          <header className="flex flex-col items-start gap-5">
+            <FallenPlate hud={hud} />
+            {hud.defeatReason && <p className="m-0 max-w-md text-[17px] text-[#c7bfae]">{hud.defeatReason}</p>}
+          </header>
+        ) : (
+          <header>
+            <h2 className="m-0 font-display text-[clamp(28px,6vh,46px)] tracking-[0.12em] leading-none text-[#ece3cf]">{inSettings ? 'Ajustes' : 'Pausa'}</h2>
+            {!inSettings && <p className="m-0 mt-2 text-[15px] text-[#a58a5c]">{hud.biomeName}</p>}
+          </header>
         )}
 
-        <div className="grid grid-cols-2 gap-2 my-4">
-          <div className="bg-[#08090c] border border-[#3a3e47] p-2.5">
-            <div className="y2k-label text-[9px] text-[#9b968a]">PTS // PUNTOS</div>
-            <div className="font-mono-tabular font-bold text-base text-[#e5dfd2] mt-0.5">
-              {hud.score.toLocaleString()}
-            </div>
+        {inSettings ? (
+          <div className="w-full max-w-md flex flex-col gap-3">
+            {settings}
+            <Entry label="Volver" testId="close-pause-settings" onClick={() => setInSettings(false)} />
           </div>
-          <div className="bg-[#08090c] border border-[#3a3e47] p-2.5">
-            <div className="y2k-label text-[9px] text-[#9b968a]">MAX // RÉCORD</div>
-            <div className="font-mono-tabular font-bold text-base text-[#c9973e] mt-0.5">
-              {hud.bestScore.toLocaleString()}
-            </div>
-          </div>
-          <div className="bg-[#08090c] border border-[#3a3e47] p-2.5">
-            <div className="y2k-label text-[9px] text-[#9b968a]">SEC // PROGRESO</div>
-            <div className="font-mono-tabular font-bold text-sm text-[#e5dfd2] mt-0.5">
-              E{hud.floorNumber} · Sala {hud.roomInStage || 1}
-            </div>
-          </div>
-          <div className="bg-[#08090c] border border-[#3a3e47] p-2.5">
-            <div className="y2k-label text-[9px] text-[#9b968a]">AU / MLD</div>
-            <div className="font-mono-tabular font-bold text-sm mt-0.5">
-              <span className="text-[#c9973e]">{hud.gold}</span>
-              <span className="text-[#5a5f6b]"> / </span>
-              <span className={hud.curses > 0 ? 'text-[#d92638]' : 'text-[#9b968a]'}>{hud.curses}</span>
-            </div>
-          </div>
-        </div>
-
-        {hud.appliedUpgrades.length > 0 && (
-          <div className="mb-4">
-            <div className="y2k-label text-[9px] text-[#9b968a] mb-1">RELIQUIAS Y PACTOS //</div>
-            <div className="text-xs font-mono text-[#dad5c7] bg-[#08090c] border border-[#3a3e47] p-2 leading-relaxed">
-              {hud.appliedUpgrades.join(' // ')}
-            </div>
-          </div>
-        )}
-
-        {!isGameOver && <div className="mb-4">{settings}</div>}
-
-        <div className="flex flex-col gap-2">
-          {!isGameOver && (
-            <button
-              type="button"
-              onClick={onResume}
-              className="y2k-btn-primary w-full min-h-[46px] font-display font-bold uppercase tracking-[0.14em] text-base cursor-pointer"
-            >
-              Reanudar Partida
-            </button>
-          )}
-
-          {canSaveAndExit && (
-            <button
-              type="button"
-              data-testid="save-and-exit-button"
-              onClick={onSaveAndExit}
-              className="y2k-btn-ghost w-full min-h-[46px] px-3 py-1.5 border-[#2ea893] bg-[#0b1917]/90 hover:bg-[#102623] text-[#e5dfd2] cursor-pointer flex flex-col items-center justify-center leading-tight"
-            >
-              <span className="font-display font-bold uppercase tracking-[0.14em] text-sm text-[#34d399]">
-                💾 Guardar y Salir
-              </span>
-              {roomHasLivingEnemies && (
-                <span className="text-[10px] font-mono text-[#fbbf24] mt-0.5">
-                  Se reanudará al inicio de esta sala
-                </span>
+        ) : (
+          <div className="flex flex-wrap items-start gap-x-20 gap-y-8">
+            <nav aria-label={isGameOver ? 'Has caído' : 'Pausa'} className="flex flex-col items-start">
+              {isGameOver ? (
+                <>
+                  {onReturnToHub && <Entry first label="Volver a Amarra" testId="return-to-hub-button" onClick={onReturnToHub} />}
+                  <Entry first={!onReturnToHub} label="Salir otra vez" detail="La misma salida, desde el principio" onClick={onRestart} />
+                </>
+              ) : (
+                <>
+                  <Entry first label="Seguir" onClick={onResume} />
+                  <Entry label="Ajustes" testId="open-pause-settings" onClick={() => setInSettings(true)} />
+                  {canSaveAndExit && (
+                    <Entry
+                      label="Guardar y salir"
+                      detail={roomHasLivingEnemies ? 'Volverás al principio de esta sala' : undefined}
+                      testId="save-and-exit-button"
+                      onClick={() => onSaveAndExit?.()}
+                    />
+                  )}
+                  {onReturnToHub && <Entry label="Volver a Amarra" testId="return-to-hub-button" onClick={onReturnToHub} />}
+                  <Entry label="Empezar la salida de nuevo" onClick={onRestart} />
+                </>
               )}
-            </button>
-          )}
+              <Entry label="Códice" onClick={onOpenCodex} />
+              <Entry label="Menú principal" onClick={onReturnToTitle} />
+              <div className="mt-4">
+                <ShareSeedButton
+                  seed={hud.seed}
+                  score={isGameOver ? hud.score : undefined}
+                  room={isGameOver ? hud.roomNumber : undefined}
+                  label={isGameOver ? 'Retar a alguien' : 'Compartir esta salida'}
+                />
+              </div>
+            </nav>
 
-          <button
-            type="button"
-            onClick={onOpenCodex}
-            className="y2k-btn-ghost w-full min-h-[42px] border-[#c9973e]/65 font-mono text-xs font-bold uppercase tracking-[0.14em] cursor-pointer"
-          >
-            ◈ Abrir Códice
-          </button>
-
-          {onReturnToHub && (
-            <button
-              type="button"
-              data-testid="return-to-hub-button"
-              onClick={onReturnToHub}
-              className={`w-full min-h-[46px] font-display font-bold uppercase tracking-[0.14em] text-base cursor-pointer ${
-                isGameOver ? 'y2k-btn-primary' : 'y2k-btn-ghost border-[#2ea893]/80'
-              }`}
-            >
-              Volver a Amarra
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={onRestart}
-            className="y2k-btn-ghost w-full min-h-[44px] font-display font-bold uppercase tracking-[0.14em] text-sm cursor-pointer"
-          >
-            {isGameOver ? 'Reintentar Directo' : 'Reiniciar Expedición'}
-          </button>
-
-          <ShareSeedButton
-            seed={hud.seed}
-            score={isGameOver ? hud.score : undefined}
-            room={isGameOver ? hud.roomNumber : undefined}
-            label={isGameOver ? 'Retar a Alguien' : 'Compartir Semilla'}
-            fullWidth
-          />
-
-          <button
-            type="button"
-            onClick={onReturnToTitle}
-            className="w-full min-h-[42px] bg-transparent hover:bg-[#171920] border border-transparent hover:border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2] font-mono text-xs font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer"
-          >
-            Volver al Menú Principal
-          </button>
-        </div>
-      </div>
+            <section aria-label="Lo que llevas" className="max-w-sm text-[15px] text-[#b5afa2]">
+              <h3 className="m-0 mb-2 text-[15px] font-normal text-[#a58a5c]">{isGameOver ? 'Lo que llevabas' : 'Lo que llevas'}</h3>
+              <p className="m-0">{hud.gold} de oro{hud.curses > 0 ? `, ${hud.curses === 1 ? 'una maldición' : `${hud.curses} maldiciones`}` : ''}</p>
+              {hud.appliedUpgrades.length > 0 && (
+                <ul className="m-0 mt-2 p-0 list-none columns-1 sm:columns-2 gap-x-8">
+                  {hud.appliedUpgrades.map((name, i) => <li key={`${name}-${i}`} className="py-0.5">{name}</li>)}
+                </ul>
+              )}
+            </section>
+          </div>
+        )}
       </div>
     </div>
   );

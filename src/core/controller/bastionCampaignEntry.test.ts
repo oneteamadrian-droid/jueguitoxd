@@ -75,6 +75,7 @@ function makeMockController(world: World, initialPhase: 'hub' | 'title' | 'playi
     audio: {
       unlock: () => undefined,
       setMusicState: () => undefined,
+      playHomeMusic: () => undefined,
       playPickup: () => undefined,
       playSynergyActivated: () => undefined,
       stopRadioAudio: () => undefined,

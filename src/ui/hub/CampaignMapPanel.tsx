@@ -70,21 +70,21 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
   return (
     <div className="flex flex-col gap-3 text-left">
       {/* Sub-navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2c303a] pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2f2d29] pb-2">
         <div className="flex flex-wrap gap-1.5">
           {([
-            ['atlas', '🗺 Atlas 5 Actos'],
-            ['decisions', `✦ Juramentos (${Object.keys(decisions).length})`],
-            ['log', `📖 Registro (${cs?.expeditionLog.length ?? 0})`],
+            ['atlas', 'Cinco actos'],
+            ['decisions', `Juramentos (${Object.keys(decisions).length})`],
+            ['log', `Registro (${cs?.expeditionLog.length ?? 0})`],
           ] as const).map(([id, label]) => (
             <button
               key={id}
               type="button"
               onClick={() => setSubTab(id)}
-              className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider border cursor-pointer ${
+              className={`y2k-cut-sm min-h-[44px] px-3 py-1.5 text-sm font-medium border cursor-pointer ${
                 subTab === id
-                  ? 'bg-[#0f2422] border-[#2ea893] text-[#e5dfd2]'
-                  : 'bg-[#0b0c10] border-[#3a3e47] text-[#9b968a] hover:text-[#e5dfd2]'
+                  ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf]'
+                  : 'bg-[#131416] border-[#2f2d29] text-[#a39e93] hover:text-[#ece3cf]'
               }`}
             >
               {label}
@@ -94,21 +94,23 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
         <button
           type="button"
           onClick={onOpenCodex}
-          className="y2k-cut-sm min-h-[44px] px-3 py-1.5 border border-[#c9973e]/80 bg-[#1a150b] text-[#c9973e] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer"
+          className="y2k-btn-ghost min-h-[44px] px-3 py-1.5 border-[#a47c43] text-[#c9973e] text-sm font-medium cursor-pointer"
         >
-          ◈ Bestiario / Códice
+          Bestiario y códice
         </button>
       </div>
 
       {subTab === 'atlas' && (
         <>
           {/* Global 5-Act World Map */}
-          <div className="relative bg-[#090b10] border border-[#2c303a] p-3 overflow-hidden">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#9b968a] mb-2">
-              <span>MAPA GLOBAL DE CAMPAÑA // {completedSet.size}/{CAMPAIGN_ACTS.length} ACTOS CONQUISTADOS</span>
-              <span className="text-[#38bdf8]">SEMILLA {hud.seed}</span>
+          <div className="relative bg-[#131416] border border-[#2f2d29] p-3 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#a39e93] mb-2">
+              <span>Mapa de campaña · {completedSet.size} de {CAMPAIGN_ACTS.length} actos completados</span>
+              <span className="text-[#c7bfae]">
+                Semilla <span className="font-mono-tabular text-[#ece3cf]">{hud.seed}</span>
+              </span>
             </div>
-            <div className="relative w-full h-[142px] bg-[#0c0f16] border border-[#222632]">
+            <div className="relative w-full h-[176px] bg-[#0e0f11]">
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none">
                 {CAMPAIGN_ACTS.slice(0, -1).map((act, idx) => {
                   const next = CAMPAIGN_ACTS[idx + 1];
@@ -120,7 +122,7 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                       y1={act.mapCoords.y}
                       x2={next.mapCoords.x}
                       y2={next.mapCoords.y}
-                      stroke={open ? act.accentColor : '#3a3e47'}
+                      stroke={open ? '#a47c43' : '#2f2d29'}
                       strokeWidth={open ? 1.4 : 0.9}
                       strokeDasharray={open ? undefined : '2 2'}
                     />
@@ -133,6 +135,7 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                 const cleared = completedSet.has(act.id);
                 const active = inspectedActId === act.id;
                 const isSelected = selectedActId === act.id;
+                const statusWord = isSelected ? 'Activo' : cleared ? 'Completado' : !unlocked ? 'Cerrado' : null;
                 return (
                   <button
                     key={act.id}
@@ -142,23 +145,28 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                       setInspectedActId(act.id);
                       if (unlocked) onSelectAct(act.id);
                     }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 min-h-[44px] min-w-[54px] px-2 py-1 border bg-[#0e0f11]/95 text-[13px] font-medium cursor-pointer transition-colors ${
+                      active
+                        ? 'border-[#a47c43] bg-[#211b10] z-10'
+                        : unlocked
+                          ? 'border-[#3a352c] hover:border-[#a47c43]'
+                          : 'border-[#2f2d29] opacity-75'
+                    }`}
                     style={{
                       left: `${act.mapCoords.x}%`,
                       top: `${act.mapCoords.y}%`,
-                      borderColor: active ? act.accentColor : unlocked ? '#5a5f6b' : '#262933',
                     }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] px-2 py-1 border-2 bg-[#0c0e14]/95 font-mono text-[10px] font-bold uppercase cursor-pointer transition-transform ${
-                      active ? 'scale-105 z-10' : 'opacity-90 hover:opacity-100'
-                    }`}
                   >
-                    <div style={{ color: unlocked ? act.accentColor : '#6d6a63' }}>
-                      {cleared ? '★' : unlocked ? act.roman : '🔒'}
+                    <div className={unlocked ? 'text-[#c9973e] font-semibold' : 'text-[#a39e93]'}>
+                      Acto {act.roman}
                     </div>
-                    <div className="text-[9px] text-[#e5dfd2] whitespace-nowrap hidden sm:block">
-                      {act.name.split(' ')[0]}
+                    <div className="text-[13px] text-[#ece3cf] whitespace-nowrap hidden sm:block leading-tight">
+                      {act.name.split(' ').find((w) => !['El', 'Territorio'].includes(w) && w.length > 3)}
                     </div>
-                    {isSelected && (
-                      <span className="block text-[8px] text-[#2ea893]">ACTIVO</span>
+                    {statusWord && (
+                      <span className={`block text-[13px] leading-tight ${isSelected || cleared ? 'text-[#a58a5c]' : 'text-[#a39e93]'}`}>
+                        {statusWord}
+                      </span>
                     )}
                   </button>
                 );
@@ -168,36 +176,36 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
 
           {/* Inspected Act Detail + Route Style Picker */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-            <div className="lg:col-span-5 bg-[#0b0d12] border border-[#323642] p-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold uppercase" style={{ color: inspectedAct.accentColor }}>
-                  ACTO {inspectedAct.roman} // {inspectedAct.biomeId.toUpperCase()}
+            <div className="lg:col-span-5 bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#c9973e]">
+                  Acto {inspectedAct.roman}
                 </span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 border border-[#3a3e47] text-[#e5dfd2]">
+                <span className="text-[13px] text-[#a58a5c]">
                   {completedSet.has(inspectedAct.id)
-                    ? 'CONQUISTADO'
+                    ? 'Completado'
                     : isInspectedUnlocked
-                      ? 'DESBLOQUEADO'
-                      : 'BLOQUEADO'}
+                      ? 'Disponible'
+                      : 'Bloqueado'}
                 </span>
               </div>
-              <h3 className="font-display font-bold text-lg uppercase text-[#e5dfd2] leading-tight">
+              <h3 className="m-0 font-display font-semibold text-lg text-[#ece3cf] leading-tight">
                 {inspectedAct.name}
               </h3>
-              <p className="text-xs text-[#b5afa2] leading-snug">{inspectedAct.loreHook}</p>
-              <div className="text-[11px] font-mono bg-[#08090d] border border-[#262934] p-2 space-y-1">
-                <div><span className="text-[#fbbf24]">Guardián:</span> {inspectedAct.guardianName}</div>
-                <div><span className="text-[#d92638]">Jefe de Cierre:</span> {inspectedAct.bossName}</div>
-                <div className="text-[#9b968a]">Amenaza: {inspectedAct.hostile.threatSummary}</div>
-                <div className="text-[#38bdf8]">Conflicto: {inspectedAct.factionConflict}</div>
+              <p className="m-0 text-sm text-[#c7bfae] leading-snug">{inspectedAct.loreHook}</p>
+              <div className="text-[13px] border-t border-[#2f2d29] pt-2 space-y-1 text-[#c7bfae]">
+                <div><span className="text-[#c9973e]">Guardián:</span> {inspectedAct.guardianName}</div>
+                <div><span className="text-[#d9776c]">Jefe final:</span> {inspectedAct.bossName}</div>
+                <div className="text-[#a39e93]">Amenaza: {inspectedAct.hostile.threatSummary}</div>
+                <div className="text-[#a58a5c]">Conflicto: {inspectedAct.factionConflict}</div>
               </div>
 
               {/* Route Style selector */}
-              <div className="pt-1">
-                <div className="font-mono text-[10px] text-[#9b968a] uppercase mb-1.5">
-                  ESTRATEGIA DE RUTA DE EXPEDICIÓN:
+              <div className="pt-2 border-t border-[#2f2d29]">
+                <div className="text-[13px] text-[#a39e93] mb-1.5">
+                  Estrategia de ruta
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {CAMPAIGN_ROUTE_STYLES.map((style) => {
                     const locked =
                       Boolean(style.requiresUnlock) &&
@@ -210,18 +218,18 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                         type="button"
                         disabled={locked}
                         onClick={() => onSelectRouteStyle(style.id)}
-                        className={`min-h-[44px] px-2 py-1.5 border text-left font-mono text-[10px] transition-colors ${
+                        className={`min-h-[44px] px-2.5 py-2 border text-left text-[13px] transition-colors ${
                           locked
-                            ? 'bg-[#08090c] border-[#232630] text-[#5e5c56] cursor-not-allowed'
+                            ? 'bg-[#0e0f11] border-[#2f2d29] text-[#a39e93]/55 cursor-not-allowed'
                             : active
-                              ? 'bg-[#171d26] border-[#2ea893] text-[#e5dfd2] cursor-pointer'
-                              : 'bg-[#0b0d13] border-[#323642] text-[#b5afa2] hover:border-[#5a5f6b] cursor-pointer'
+                              ? 'bg-[#211b10] border-[#a47c43] text-[#ece3cf] cursor-pointer'
+                              : 'bg-[#0e0f11] border-[#2f2d29] text-[#c7bfae] hover:border-[#3a352c] cursor-pointer'
                         }`}
                       >
-                        <div className="font-bold" style={{ color: locked ? '#5e5c56' : style.accentColor }}>
-                          {style.glyph} {style.label}
+                        <div className={`font-semibold ${locked ? 'text-[#a39e93]/60' : active ? 'text-[#c9973e]' : 'text-[#ece3cf]'}`}>
+                          {style.label}
                         </div>
-                        <div className="text-[9px] leading-tight mt-0.5 line-clamp-2">{style.summary}</div>
+                        <div className="text-[13px] text-[#a39e93] leading-snug mt-0.5">{style.summary}</div>
                       </button>
                     );
                   })}
@@ -230,37 +238,36 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
             </div>
 
             {/* 8-Phase Expedition Route Graph */}
-            <div className="lg:col-span-7 bg-[#0b0d12] border border-[#323642] p-3 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-bold text-[#2ea893] uppercase">
-                  RECORRIDO HACIA EL JEFE (8 TRAMOS · {actMap.nodes.length} NODOS)
+            <div className="lg:col-span-7 bg-[#131416] border border-[#2f2d29] p-3 flex flex-col gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] font-medium text-[#c9973e]">
+                  Recorrido hacia el jefe · 8 tramos, {actMap.nodes.length} puntos
                 </span>
                 {actMap.hasSecretRoute && (
-                  <span className="font-mono text-[10px] text-[#38bdf8]">◈ RUTA SECRETA ACTIVA</span>
+                  <span className="text-[13px] text-[#a58a5c]">Ruta secreta activa</span>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {CAMPAIGN_JOURNEY_PHASES.map((phase) => {
                   const layer = nodesByDepth[phase.depth] ?? [];
                   return (
-                    <div key={phase.depth} className="bg-[#08090d] border border-[#242834] p-2 flex flex-col gap-1">
-                      <div className="font-mono text-[9px] font-bold text-[#c9973e] uppercase">
-                        {phase.code}
+                    <div key={phase.depth} className="bg-[#0e0f11] border border-[#2f2d29] p-2.5 flex flex-col gap-1.5">
+                      <div className="text-[13px] text-[#a58a5c]">
+                        Tramo {phase.depth + 1}
                       </div>
-                      <div className="text-[10px] font-bold text-[#e5dfd2] leading-tight">{phase.title}</div>
-                      <div className="flex flex-col gap-1 mt-1">
+                      <div className="text-[13px] font-semibold text-[#ece3cf] leading-snug">{phase.title}</div>
+                      <div className="flex flex-col divide-y divide-[#2f2d29] mt-0.5">
                         {layer.map((node) => (
                           <div
                             key={node.id}
-                            className="px-1.5 py-1 border bg-[#0e1017] text-[10px] font-mono"
-                            style={{ borderColor: node.color }}
+                            className="py-1.5 first:pt-1 last:pb-0 text-[13px]"
                             title={`${node.label} — ${node.rewardHint}`}
                           >
-                            <div className="font-bold truncate" style={{ color: node.color }}>
-                              {node.glyph} {node.label}
+                            <div className="font-medium text-[#ece3cf] leading-snug">
+                              {node.label}
                             </div>
-                            <div className="text-[8px] text-[#9b968a] truncate">{node.rewardHint}</div>
+                            <div className="text-[13px] text-[#a39e93] leading-snug">{node.rewardHint}</div>
                           </div>
                         ))}
                       </div>
@@ -271,9 +278,9 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
 
               {/* Endgame Mastery Modifiers (post Act V) */}
               {endgameUnlocked && (
-                <div className="mt-1 pt-2 border-t border-[#2c303a]">
-                  <div className="font-mono text-[10px] font-bold text-[#fbbf24] uppercase mb-1.5">
-                    ★ MAESTRÍA DE CAMPAÑA (ENDGAME POST-ACTO V):
+                <div className="mt-1 pt-2 border-t border-[#2f2d29]">
+                  <div className="text-[13px] font-medium text-[#c9973e] mb-1.5">
+                    Maestría de campaña
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
                     {ENDGAME_MODIFIERS.map((mod) => {
@@ -283,16 +290,16 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                           key={mod.id}
                           type="button"
                           onClick={() => onToggleEndgameModifier(mod.id)}
-                          className={`min-h-[44px] p-2 border text-left font-mono text-[10px] cursor-pointer ${
+                          className={`min-h-[44px] p-2 border text-left text-[13px] cursor-pointer ${
                             on
-                              ? 'bg-[#261217] border-[#e11d48] text-[#e5dfd2]'
-                              : 'bg-[#090a0e] border-[#323642] text-[#9b968a]'
+                              ? 'bg-[#241414] border-[#d9776c] text-[#ece3cf]'
+                              : 'bg-[#0e0f11] border-[#2f2d29] text-[#a39e93] hover:border-[#3a352c]'
                           }`}
                         >
-                          <div className="font-bold" style={{ color: mod.accentColor }}>
-                            {mod.glyph} {mod.name} {on ? '[ON]' : ''}
+                          <div className={`font-semibold ${on ? 'text-[#d9776c]' : 'text-[#ece3cf]'}`}>
+                            {mod.name}{on ? ' · Activo' : ''}
                           </div>
-                          <div className="text-[9px] mt-0.5 leading-tight">{mod.tacticalRule}</div>
+                          <div className="text-[13px] text-[#c7bfae] mt-0.5 leading-snug">{mod.tacticalRule}</div>
                         </button>
                       );
                     })}
@@ -300,8 +307,8 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                 </div>
               )}
 
-              <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-mono text-[#9b968a]">
+              <div className="mt-auto pt-2 border-t border-[#2f2d29] flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[13px] text-[#a39e93]">
                   Antesala: {inspectedAct.bossAntechamberLore}
                 </span>
                 <button
@@ -312,13 +319,13 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
                     onSelectAct(inspectedAct.id);
                     onLaunchExpedition(inspectedAct.id);
                   }}
-                  className={`y2k-btn-primary min-h-[46px] px-4 py-2 font-display font-bold text-sm uppercase tracking-wider shrink-0 ${
+                  className={`y2k-btn-primary min-h-[46px] px-4 py-2 font-display font-semibold text-sm shrink-0 ${
                     isInspectedUnlocked ? 'cursor-pointer' : 'opacity-45 cursor-not-allowed'
                   }`}
                 >
                   {isInspectedUnlocked
-                    ? `Cruzar Portal · Acto ${inspectedAct.roman}`
-                    : 'Acto Bloqueado'}
+                    ? `Salir · Acto ${inspectedAct.roman}`
+                    : 'Acto bloqueado'}
                 </button>
               </div>
             </div>
@@ -329,22 +336,22 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
       {subTab === 'decisions' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {Object.keys(decisions).length === 0 ? (
-            <div className="col-span-full bg-[#0b0d12] border border-[#2c303a] p-4 font-mono text-xs text-[#9b968a]">
-              Aún no has sellado ningún Juramento de Campaña. Derrota al Jefe de cierre del Acto II para desbloquear tu primera Encrucijada persistente.
+            <div className="col-span-full bg-[#131416] border border-[#2f2d29] p-4 text-sm text-[#a39e93]">
+              Aún no has sellado ningún juramento de campaña. Derrota al jefe del acto II para abrir la primera encrucijada.
             </div>
           ) : (
             Object.entries(decisions).map(([crossId, optionId]) => {
               const opt = CROSSROADS_OPTION_MAP[optionId];
               if (!opt) return null;
               return (
-                <div key={crossId} className="bg-[#0b0d12] border p-3" style={{ borderColor: opt.accentColor }}>
-                  <div className="font-mono text-[10px] font-bold uppercase" style={{ color: opt.accentColor }}>
-                    {opt.glyph} JURAMENTO PERSISTENTE
+                <div key={crossId} className="bg-[#131416] border border-[#3a352c] p-3">
+                  <div className="text-[13px] font-medium text-[#c9973e]">
+                    Juramento permanente
                   </div>
-                  <div className="font-display font-bold text-base text-[#e5dfd2] uppercase mt-0.5">{opt.name}</div>
-                  <p className="text-xs text-[#dad5c7] mt-1">{opt.mechanicalTradeoff}</p>
-                  <p className="text-[11px] font-mono text-[#9b968a] mt-1">{opt.narrativeConsequence}</p>
-                  <div className="text-[10px] font-mono text-[#2ea893] mt-1.5">Mapa: {opt.mapEffectLabel}</div>
+                  <div className="font-display font-semibold text-base text-[#ece3cf] mt-0.5">{opt.name}</div>
+                  <p className="m-0 text-sm text-[#ece3cf] mt-1">{opt.mechanicalTradeoff}</p>
+                  <p className="m-0 text-[13px] text-[#c7bfae] mt-1">{opt.narrativeConsequence}</p>
+                  <div className="text-[13px] text-[#a58a5c] mt-1.5">Mapa: {opt.mapEffectLabel}</div>
                 </div>
               );
             })
@@ -355,24 +362,24 @@ export const CampaignMapPanel: React.FC<CampaignMapPanelProps> = ({
       {subTab === 'log' && (
         <div className="flex flex-col gap-2">
           {(cs?.expeditionLog.length ?? 0) === 0 ? (
-            <div className="bg-[#0b0d12] border border-[#2c303a] p-4 font-mono text-xs text-[#9b968a]">
-              Sin expediciones registradas todavía. Cruza el Portal de Amarra para escribir el primer capítulo.
+            <div className="bg-[#131416] border border-[#2f2d29] p-4 text-sm text-[#a39e93]">
+              Sin salidas registradas todavía. Cruza la esclusa de Amarra para escribir el primer registro.
             </div>
           ) : (
             cs!.expeditionLog.map((entry) => (
               <div
                 key={entry.id}
-                className="bg-[#0b0d12] border border-[#323642] p-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs"
+                className="bg-[#131416] border border-[#2f2d29] p-3 flex flex-wrap items-center justify-between gap-2 text-sm"
               >
                 <div>
-                  <span className={entry.outcome === 'victory' ? 'text-[#2ea893] font-bold' : 'text-[#d92638] font-bold'}>
-                    {entry.outcome === 'victory' ? '★ VICTORIA' : '☠ CAÍDA'}
+                  <span className={entry.outcome === 'victory' ? 'text-[#c9973e] font-semibold' : 'text-[#d9776c] font-semibold'}>
+                    {entry.outcome === 'victory' ? 'Victoria' : 'Caída'}
                   </span>{' '}
-                  <span className="text-[#e5dfd2] font-bold">{entry.actName}</span>{' '}
-                  <span className="text-[#9b968a]">({entry.seed})</span>
+                  <span className="text-[#ece3cf] font-semibold">{entry.actName}</span>{' '}
+                  <span className="text-[#a39e93] font-mono-tabular">({entry.seed})</span>
                 </div>
-                <div className="text-[11px] text-[#c9973e]">
-                  Salas: {entry.roomsCleared} · Bajas: {entry.kills} · {entry.score.toLocaleString()} pts
+                <div className="text-[13px] text-[#c7bfae] font-mono-tabular">
+                  Salas: {entry.roomsCleared} · Bajas: {entry.kills} · {entry.score.toLocaleString('es')} puntos
                 </div>
               </div>
             ))

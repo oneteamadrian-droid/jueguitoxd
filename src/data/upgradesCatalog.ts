@@ -126,78 +126,12 @@ export const CURSED_PACT_POOL: readonly UpgradeOption[] = [
   },
 ];
 
-export interface BlacksmithWeaponOfferSpec {
-  idPrefix: string;
-  titleSuffix: string;
-  summary: string;
-  costOffset: number;
-}
-
 export const BLACKSMITH_FORGE_PRICING = {
   baseCost: ECONOMY_BALANCE.blacksmithBaseCost,
   costPerLevel: ECONOMY_BALANCE.blacksmithLevelStep,
   overclockBaseCost: ECONOMY_BALANCE.blacksmithOverclockBase,
   maxOffers: 3,
 } as const;
-
-const BASE_BLACKSMITH_OFFERS: Partial<Record<WeaponId, BlacksmithWeaponOfferSpec>> = {
-  flick: {
-    idPrefix: 'forge-flick-cadence',
-    titleSuffix: 'Cañón Acelerado',
-    summary: 'Aumenta +22% la cadencia y +220 vel. de proyectil exclusivamente para Pulso Táctico.',
-    costOffset: 0,
-  },
-  shotgun: {
-    idPrefix: 'forge-shotgun-choke',
-    titleSuffix: 'Boca Estriada',
-    summary: 'Añade +2 perdigones por disparo y +25% daño exclusivamente a la Escopeta de Metralla.',
-    costOffset: 0,
-  },
-  sniper: {
-    idPrefix: 'forge-sniper-rail',
-    titleSuffix: 'Bobina Rompe-Escudos',
-    summary: '+30% daño de Rifle Riel, -18% recarga y daño x2 contra escudos de energía.',
-    costOffset: 0,
-  },
-  plasma: {
-    idPrefix: 'forge-plasma-tesla',
-    titleSuffix: 'Bifurcación Tesla',
-    summary: '+2 saltos de rayo adicionales y +28% daño exclusivamente para el Arco Voltaico.',
-    costOffset: 0,
-  },
-  rocket: {
-    idPrefix: 'forge-rocket-warhead',
-    titleSuffix: 'Ojiva Blindada',
-    summary: '+30% daño explosivo, +28px radio y elimina el daño propio del Lanzacohetes.',
-    costOffset: 0,
-  },
-  stinger: {
-    idPrefix: 'forge-stinger-compound',
-    titleSuffix: 'Aguijones Compuestos',
-    summary: 'Reduce las cargas para detonar a 4 aguijones y +26% daño explosivo de supercombinación.',
-    costOffset: 0,
-  },
-};
-
-export const BLACKSMITH_WEAPON_OFFERS: Record<WeaponId, BlacksmithWeaponOfferSpec> = WEAPON_LIST.reduce(
-  (acc, w) => {
-    acc[w.id] = BASE_BLACKSMITH_OFFERS[w.id] ?? {
-      idPrefix: `forge-${w.id}-attachment`,
-      titleSuffix: w.forgeAttachment,
-      summary: `Mejora dedicada para ${w.label} (+24%×rareza de daño y ajuste táctico).`,
-      costOffset: 0,
-    };
-    return acc;
-  },
-  {} as Record<WeaponId, BlacksmithWeaponOfferSpec>,
-);
-
-export const BLACKSMITH_SOLO_FLICK_OFFER: BlacksmithWeaponOfferSpec = {
-  idPrefix: 'forge-flick-core',
-  titleSuffix: 'Núcleo Sobrecalentado',
-  summary: '+32% daño de Pulso Táctico y +5 Maná extra recuperado en cada acierto.',
-  costOffset: 8,
-};
 
 const BASE_OVERCLOCK_MIN_CD: Partial<Record<WeaponId, number>> = {
   flick: 0.09,
