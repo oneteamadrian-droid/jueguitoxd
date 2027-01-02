@@ -63,6 +63,7 @@ import {
   type GateChoiceId,
 } from '../../systems/gateSceneSystem';
 import { skipCurrentScene, startControllerScene } from './controllerScenes';
+import { chooseWallName, skipPlate } from '../../systems/endings/endingRunner';
 
 export type DecisionActionPayload =
   | { kind: 'close_modal' }
@@ -92,6 +93,8 @@ export type DecisionActionPayload =
   | { kind: 'reset_onboarding' }
   | { kind: 'resolve_squad_breach'; choice: 'preserve' | 'sacrifice' | 'batteries' }
   | { kind: 'skip_scene' }
+  | { kind: 'turn_plate' }
+  | { kind: 'say_name'; name: string }
   | CrucibleDecisionAction;
 
 function finalizeModalChoice(ctrl: GameController, state: ControllerState, optionId: string): void {
@@ -278,6 +281,8 @@ export function dispatchDecisionAction(
     emitHudNow(ctrl, state);
     return { ok: true };
   }
+  if (action.kind === 'turn_plate') return { ok: skipPlate(ctrl.world) };
+  if (action.kind === 'say_name') return { ok: chooseWallName(ctrl.world, action.name) };
   if (action.kind === 'skip_scene') {
     if (ctrl.world.netRole === 'client') return { ok: false };
     return { ok: skipCurrentScene(ctrl) };

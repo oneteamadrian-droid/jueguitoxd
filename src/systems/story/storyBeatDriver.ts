@@ -8,6 +8,7 @@ import { hasStoryFact } from '../../core/narrative/storyFacts';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
 import type { PlayerEntity, Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
+import { isEndingHandNeeded } from '../endings/endingRunner';
 import { getActiveWorldRegion } from '../worldRegionRuntime';
 import { planRoutePiece, planTrailSpot } from '../roomTrail';
 import { ACT2_STORY_SCRIPT } from './act2StoryBeats';
@@ -223,6 +224,7 @@ export function isStoryOwnedNode(world: World, nodeId: string): boolean {
 
 /** While a mark that needs [E] is in reach, [E] is for it: it does not swing the blade or open a node. */
 export function isStoryInteractInReach(world: World, at: Vec2): boolean {
+  if (world.runtime.ending) return isEndingHandNeeded(world, at);
   return getStoryMarkers(world).some((m) => m.kind !== 'collect' && !m.locked && Math.hypot(at.x - m.x, at.y - m.y) <= STORY_HOLD_REACH);
 }
 

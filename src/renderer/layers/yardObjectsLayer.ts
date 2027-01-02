@@ -22,6 +22,7 @@ import { planLitter, planWallDecor, type PlacedDecor, type PlacedLitter } from '
 import { planRoomTraces, type PlacedTrace } from '../regionArt/roomTraces';
 import { appendBossTraceYSortItems } from './bossTraceLayer';
 import { appendFollowerYSortItems } from './followerLayer';
+import { appendEndingYSortItems } from './endingsLayer';
 import { appendInterludeYSortItems } from './interludeLayer';
 import { appendInfectionYSortItems } from './infectionLayer';
 import { appendTrailYSortItems } from './roomStoryLayer';
@@ -188,6 +189,7 @@ export function appendYardYSortItems(queue: YSortableItem[], world: World, secto
   appendBossTraceYSortItems(queue, world, sector, state, clock);
   appendFollowerYSortItems(queue, world);
   appendInterludeYSortItems(queue, world, sector, state, clock);
+  appendEndingYSortItems(queue, world, sector, state, clock);
   appendRoomMachineYSortItems(queue, world, clock);
   appendTrailYSortItems(queue, sector, state);
   const yard = REGION_YARDS[sector.id];

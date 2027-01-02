@@ -20,6 +20,8 @@ import { stepAct1GateStandoff } from '../../systems/gateSceneSystem';
 import { shouldOpenSquadBreachDecision } from '../../systems/squadAllySystem';
 import { settleSquadAllyBandage } from '../../systems/squadAllyWounds';
 import { syncCorpseAudioFrame } from '../narrative/corpseCues';
+import { syncEndingAudioFrame } from '../narrative/endingCues';
+import { getEndingCamera } from '../../systems/endings/endingRunner';
 import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
@@ -253,6 +255,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
   const { width: viewW, height: viewH } = ctrl.renderer.getViewportMetrics();
   ctrl.renderer.setLocalHitstopState?.(ctrl.loop.localHitstopTime, ctrl.loop.hitstopTargetId);
 
+  syncEndingAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncCorpseAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
   syncLampAudioFrame(ctrl.world, ctrl.audio, phase === 'playing');
   syncStalkAudioFrame(ctrl.world, ctrl.audio, realDt, phase === 'playing');
@@ -345,7 +348,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
         : 0;
     const punchOffset = phase === 'playing' ? evaluateElasticPunchOffset(atmo, realDt) : 0;
     const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
-    const sceneCam = getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
+    const sceneCam = getEndingCamera(ctrl.world, ctrl.camera.computeTargetZoom(viewW, viewH, true)) ?? getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
     const camTargetX = sceneCam
       ? camTarget.x + (sceneCam.targetX - camTarget.x) * sceneCam.weight
       : camTarget.x + doorLean.x;

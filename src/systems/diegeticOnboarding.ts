@@ -268,7 +268,7 @@ export function evaluateDiegeticOnboarding(
   storage?: RunSaveStorageLike | null,
 ): HudOnboardingCueSnapshot | null {
   const local = world.getLocalPlayer();
-  if (!local || local.hp <= 0) return null;
+  if (!local || local.hp <= 0 || world.runtime.ending) return null;
   const rt = ensureOnboardingRuntime(world);
   const save = getCachedWorldSaveV2(storage);
   let done = (save.onboardingDone ?? []).filter(isDiegeticCueId);
@@ -319,7 +319,7 @@ export function getActiveOnboardingCueSnapshot(
   storage?: RunSaveStorageLike | null,
 ): HudOnboardingCueSnapshot | null {
   const rt = world.runtime.onboarding;
-  if (!rt?.activeCueId) return null;
+  if (!rt?.activeCueId || world.runtime.ending) return null;
   const done = getCompletedOnboardingCues(storage);
   if (done.includes(rt.activeCueId)) return null;
   return buildCueSnapshot(rt.activeCueId);

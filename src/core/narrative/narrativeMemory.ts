@@ -95,6 +95,20 @@ export interface NarrativeMemory {
   amarraBed7Seen?: boolean;
   /** True when Teo stayed and watched Osvaldo Trillo's breath fail in Act 3 Los Nueve Minutos (silent on jokes until Act 5). Optional for legacy saves. */
   teoSilentUntilAct5?: boolean;
+  /** What the player wrote in the locker. Nobody says it until La Mesa. */
+  soldierName?: string;
+  /** Endings already lived (`EndingId`), in order. The last one is the `end.*` fact. */
+  endingsSeen?: string[];
+  /** Who did not come back from the door. It belongs to that ending: nobody is erased from the rest of the game. */
+  lastWatchFallen?: string[];
+  /** The only word of the last ending. */
+  rememberedName?: string;
+}
+
+export const SOLDIER_NAME_MAX = 16;
+/** Letters, digits, spaces and the marks of a name; empty when there is nothing left. */
+export function cleanSoldierName(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, SOLDIER_NAME_MAX).trim() : '';
 }
 
 export function createDefaultNarrativeMemory(): NarrativeMemory {
@@ -158,6 +172,10 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
   const amarraBellRung = typeof r.amarraBellRung === 'boolean' ? r.amarraBellRung : undefined;
   const amarraBed7Seen = typeof r.amarraBed7Seen === 'boolean' ? r.amarraBed7Seen : undefined;
   const teoSilentUntilAct5 = typeof r.teoSilentUntilAct5 === 'boolean' ? r.teoSilentUntilAct5 : undefined;
+  const soldierName = cleanSoldierName(r.soldierName);
+  const rememberedName = typeof r.rememberedName === 'string' ? r.rememberedName.slice(0, 40) : '';
+  const endingsSeen = stringList(r.endingsSeen);
+  const lastWatchFallen = stringList(r.lastWatchFallen);
   return {
     seenCommsIds: stringList(r.seenCommsIds),
     lastDeathCause: typeof r.lastDeathCause === 'string' && r.lastDeathCause.length > 0 ? r.lastDeathCause : null,
@@ -180,5 +198,9 @@ export function sanitizeNarrativeMemory(raw: unknown): NarrativeMemory {
     ...(amarraBellRung !== undefined ? { amarraBellRung } : {}),
     ...(amarraBed7Seen !== undefined ? { amarraBed7Seen } : {}),
     ...(teoSilentUntilAct5 !== undefined ? { teoSilentUntilAct5 } : {}),
+    ...(soldierName ? { soldierName } : {}),
+    ...(rememberedName ? { rememberedName } : {}),
+    ...(endingsSeen.length > 0 ? { endingsSeen } : {}),
+    ...(lastWatchFallen.length > 0 ? { lastWatchFallen } : {}),
   };
 }

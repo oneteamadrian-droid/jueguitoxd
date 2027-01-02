@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ENDING_SPOTS } from '../../data/endings';
 import { launchExpeditionFromHub } from '../../core/controller/controllerHubActions';
 import { interactWorldRegionInController } from '../../core/controller/controllerWorldRegion';
 import { applyRunSuspendSave, captureRunSuspendSave } from '../../core/save/runSaveSerializer';
@@ -11,6 +12,19 @@ import type { CampaignActId } from '../../data/campaignActs';
 import { getStoryMarkers } from './storyBeatDriver';
 import { isStoryTalking } from './storyLinePlayer';
 import { clearZones, has, listen, makeRig, place, region, tick, useMarker, walkAct, withFreshSaves, type Rig } from './storySceneRig.testkit';
+
+/** Three times the hand on the pendulum, and the plates turn alone. */
+function liveSilence(rig: Rig): void {
+  const { pendulum } = ENDING_SPOTS;
+  rig.ctrl.input.setVirtualInteract(true);
+  for (let s = 0; s < 260 && rig.world.runtime.ending; s++) {
+    if (rig.world.runtime.ending.step === 0) place(rig, pendulum.x, pendulum.y + 40);
+    tick(rig, 0.5);
+  }
+  rig.ctrl.input.setVirtualInteract(false);
+  tick(rig, 0.5);
+  assert.ok(has('end.silence.chosen'));
+}
 
 function finishAct(rig: Rig, actId: CampaignActId, archetype: string, recognise: boolean): void {
   clearZones(rig);
@@ -46,9 +60,11 @@ function finishAct(rig: Rig, actId: CampaignActId, archetype: string, recognise:
   assert.ok(ctrl.getSnapshot().storyVoice?.text, 'the closing words are on screen without a boss');
   listen(rig);
   tick(rig, 0.1);
-  const home = getStoryMarkers(world).find((m) => m.beatId === 'return_home');
+  // The last act does not go home by itself: one of its endings has to be lived.
+  const home = getStoryMarkers(world).find((m) => m.beatId === (actId === 'act_5_throne' ? 'ending_stop' : 'return_home'));
   assert.ok(home, `a way home · ${ctrl.fsm.phase} ${world.upgradeMode} ${isStoryTalking(world)} ${world.encounter.bossTauntTimer} ${world.encounter.bossTaunt}`);
   useMarker(rig, home);
+  if (actId === 'act_5_throne') liveSilence(rig);
   assert.ok(ctrl.fsm.is('hub'));
 }
 

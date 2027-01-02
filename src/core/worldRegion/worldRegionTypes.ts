@@ -8,6 +8,7 @@ import type { ArenaBossId } from '../../data/arenaBosses';
 import type { IncursionProfileId } from '../../data/incursionProfiles';
 import type { Act1FrontSaveState, FrontOwner } from '../save/bastionSaveTypes';
 import type { EncounterCompositionId } from '../../systems/encounterDirector';
+import type { NetEnding } from '../../systems/endings/endingState';
 import type { BastionEncounterKind, EncounterPacingState } from '../../systems/encounterPacingDirector';
 
 export const WORLD_REGION_TILE_SIZE = 64 as const;
@@ -278,6 +279,7 @@ export interface NetWorldRegionSnapshot {
   marks?: string[];
   /** Flight of the sluices: front of the water, what comes with it (x, y, facing) and the gates that are shut. */
   brine?: [waterX: number, x: number, y: number, facing: number, sluices: number];
+  ending?: NetEnding;
 }
 
 /** Read-only backend-agnostic visual state exposed by `IGameRenderer.getWorldRegionVisualState?()`. */

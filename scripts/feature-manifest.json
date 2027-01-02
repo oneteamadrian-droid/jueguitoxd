@@ -576,6 +576,15 @@
     { "feature": "act_trails", "file": "src/systems/roomTrail.ts", "symbol": "planTrailSpot" },
     { "feature": "route_room_scenes", "file": "src/systems/story/roomBeats.ts", "symbol": "ROOM_BEATS" },
     { "feature": "route_traces_in_rooms", "file": "src/renderer/regionArt/roomTraces.ts", "symbol": "planRoomTraces" },
-    { "feature": "room_life", "file": "src/renderer/layers/roomLifeLayer.ts", "symbol": "appendRoomLifeYSortItems" }
+    { "feature": "room_life", "file": "src/renderer/layers/roomLifeLayer.ts", "symbol": "appendRoomLifeYSortItems" },
+    { "feature": "five_endings", "file": "src/systems/endings/endingRunner.ts", "symbol": "tickEnding" },
+    { "feature": "ending_offers", "file": "src/systems/story/endingBeats.ts", "symbol": "ENDING_BEATS" },
+    { "feature": "ending_wire", "file": "src/systems/endings/endingState.ts", "symbol": "isNetEnding" },
+    { "feature": "names_at_peace", "file": "src/core/narrative/peaceLedger.ts", "symbol": "missingForTheCount" },
+    { "feature": "endings_in_the_room", "file": "src/renderer/layers/endingsLayer.ts", "symbol": "appendEndingYSortItems" },
+    { "feature": "epilogue_plates", "file": "src/systems/endings/epilogue.ts", "symbol": "composePlates" },
+    { "feature": "epilogue_paintings", "file": "src/renderer/epilogue/paintPlate.ts", "symbol": "PLATE_PAINTINGS" },
+    { "feature": "ending_overlay", "file": "src/ui/EndingOverlay.tsx", "symbol": "EndingOverlay" },
+    { "feature": "ending_mementos", "file": "src/renderer/figures/props/mementoProps.ts", "symbol": "MEMENTO_TABLE" }
   ]
 }

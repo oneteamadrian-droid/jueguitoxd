@@ -33,6 +33,7 @@ import type { Act1RoomsRunState } from '../../systems/act1RoomsSystem';
 import type { StoryRoomsRunState } from '../../systems/storyRoomPersistence';
 import type { TruceRunState } from '../../systems/truceState';
 import type { BrineState } from '../../systems/brineFlight';
+import type { EndingState } from '../../systems/endings/endingState';
 import type { FollowerState } from '../../systems/follower';
 import type { ReyesRunState } from '../../systems/reyesState';
 import type { YharaRunState } from '../../systems/yharaState';
@@ -156,6 +157,8 @@ export interface RunStateStore {
   /** What follows you in Acts 1 and 2. Null in co-op; not saved, only that it was heard and seen. */
   follower: FollowerState | null;
   brine: BrineState | null;
+  /** The ending being played in La Mesa. Never saved. */
+  ending: EndingState | null;
   /** Yhara Dal, from the moment Teru stands up until she leaves. Null otherwise and in runs saved before she existed. */
   yhara: YharaRunState | null;
   /** Living Marea squad unison, hesitation, surrender, and Anudado callout state for the current room. */
@@ -259,6 +262,7 @@ export function createRunStateStore(): RunStateStore {
     reyes: null,
     follower: null,
     brine: null,
+    ending: null,
     yhara: null,
     mareaMorale: null,
     movementFeelBySlot: {},
@@ -318,6 +322,7 @@ export function resetTransientRunStore(store: RunStateStore): void {
   store.truce = null;
   store.reyes = null;
   store.brine = null;
+  store.ending = null;
   store.yhara = null;
   store.mareaMorale = null;
   store.movementFeelBySlot = {};

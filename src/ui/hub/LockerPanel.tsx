@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import type { GameController } from '../../core/GameController';
+import { SOLDIER_NAME_MAX } from '../../core/narrative/narrativeMemory';
+import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { summarizeAppearance } from '../../core/character';
 import type { HudSnapshot } from '../../core/types';
 import { CLASS_MAP, DEFAULT_RPG_CLASS_ID } from '../../data/classes';
@@ -78,6 +80,18 @@ export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpe
                   ))}
                 </div>
               )}
+              <label className="flex flex-col gap-1 text-xs text-[#9b968a] text-left">
+                Nombre de la chapa
+                <input
+                  data-testid="soldier-name-input"
+                  defaultValue={getNarrativeMemory().soldierName ?? ''}
+                  placeholder="Tres"
+                  maxLength={SOLDIER_NAME_MAX}
+                  onChange={(e) => controller.setSoldierName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}
+                  className="min-h-[44px] px-2 bg-[#0b0c10] border border-[#3a3e47] text-base text-[#e5dfd2]"
+                />
+              </label>
               {solo && (
                 <button type="button" data-testid="open-customizer-button" onClick={onOpenAppearance} className="y2k-btn-ghost min-h-[44px] px-3 border-[#c9973e]/75 text-sm font-bold cursor-pointer">
                   Vestir a Tres

@@ -21,6 +21,7 @@ import { lerp } from '../layers/drawUtils';
 import { isVisitorAbroad } from '../../core/hub/hubVisitor';
 import { appendVisitorYSortItem, drawAmarraFall, withVisitor } from './amarraFallLayer';
 import {
+  AMARRA_PROP_ANCHORS,
   deriveAmarraVisualPropsFromMemory,
   drawAmarraLivingProps,
   type AmarraVisualProps,
@@ -40,6 +41,7 @@ import {
 import { paintHub } from '../regionArt/hubGround';
 import { TROPHY } from '../figures/props/amarraProps';
 import { MAST } from '../figures/props/hubProps';
+import { MEMENTO_TABLE } from '../figures/props/mementoProps';
 import { drawRegionProp } from '../layers/regionPropDraw';
 import { clearHubRegionDeferredCaches } from './hubAndRegionDeferredOverhaul';
 import { drawReyesNotebook25D } from './reyesNotebook25D';
@@ -273,6 +275,20 @@ export function buildCityHubYSortQueue(
       },
     });
   });
+
+  const seen = getNarrativeMemory().endingsSeen ?? [];
+  if (seen.length > 0) {
+    const at = AMARRA_PROP_ANCHORS.mementos;
+    queue.push({
+      footY: at.y,
+      subLayer: SORT_SUBLAYER.solid,
+      stableId: 397,
+      draw: (ctx) => {
+        drawAnchoredShadow(ctx, at.x, at.y, 46, 9, 0, 0.6);
+        drawRegionProp(ctx, MEMENTO_TABLE, { seen }, seen.join(), at.x, at.y);
+      },
+    });
+  }
 
   const squad = world.players.length > 1;
   world.players.forEach((p) => {

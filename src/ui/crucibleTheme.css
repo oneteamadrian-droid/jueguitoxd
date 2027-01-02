@@ -265,3 +265,12 @@
   text-shadow: 1px 0 rgba(232, 121, 249, 0.7), -1px 0 rgba(34, 211, 238, 0.55), 0 0 10px rgba(0, 0, 0, 0.9);
   animation: radio-comm-glitch 1.1s steps(1, end) infinite;
 }
+
+/* A plate of the epilogue comes out of the dark. */
+.ending-plate-in {
+  animation: ending-plate-in 1100ms ease-out both;
+}
+@keyframes ending-plate-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

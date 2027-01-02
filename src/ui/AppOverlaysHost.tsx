@@ -18,6 +18,7 @@ import type { MobileLayoutState } from './mobile/viewportLayout';
 import { MultiplayerLobby } from './MultiplayerLobby';
 import { OfflineIndicator } from './PWAInstallButton';
 import { RadioCommsOverlay } from './RadioCommsOverlay';
+import { EndingOverlay } from './EndingOverlay';
 import { SceneOverlay } from './SceneOverlay';
 import { BlacksmithForgeModal } from './rpg/BlacksmithForgeModal';
 import { NarrativeEventModal } from './rpg/NarrativeEventModal';
@@ -224,6 +225,8 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           mobileLayout={mobileLayout}
         />
       )}
+
+      {controller && <EndingOverlay controller={controller} />}
 
       {controller && (
         <SceneOverlay

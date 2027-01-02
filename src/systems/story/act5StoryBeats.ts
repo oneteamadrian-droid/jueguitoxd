@@ -6,7 +6,7 @@ import {
   type LaMesaChairEntry, resolveIshuneRescue, triggerAct5AntesalaBeat, triggerMargaDoorwayEncounter, triggerOrremDalVozDePaso,
 } from '../act5StorySystem';
 import type { ActStoryScript, StoryBeat } from './storyBeatTypes';
-import { returnHomeBeat } from './storyHubReturn';
+import { ENDING_BEATS } from './endingBeats';
 
 const ARMIES_ZONE = 'tr_l2_salon_armies';
 const VOSS_ZONE = 'tr_l5_ilyan_voss';
@@ -76,6 +76,6 @@ export const ACT5_STORY_SCRIPT: ActStoryScript = {
       auto: (world) => void enterLaMesaRoom(world),
     },
     ...Array.from({ length: MAX_CHAIRS }, (_, i) => chair(i)),
-    returnHomeBeat('trono_l5_la_mesa', VOSS_ZONE),
+    ...ENDING_BEATS,
   ],
 };

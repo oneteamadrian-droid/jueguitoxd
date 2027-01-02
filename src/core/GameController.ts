@@ -41,6 +41,8 @@ import { dispatchDecisionAction, type DecisionActionPayload } from './controller
 import { emitHudNow } from './controller/controllerState';
 import { interactWithStoryRoom } from '../systems/storyRoomSystem';
 import { chooseActiveSquadAlly, type SquadPointChoiceResult } from '../systems/squadRosterSystem';
+import { cleanSoldierName } from './narrative/narrativeMemory';
+import { updateNarrativeMemory } from './save/worldSaveStore';
 import { describeWeaponMemory } from '../systems/weaponMemorySystem';
 import type { SquadAllyId } from '../data/squadAllies';
 import type { CampaignSlotId, CampaignSlotSummary } from './save/campaignSlots';
@@ -394,6 +396,10 @@ export class GameController extends GameControllerBase {
     const res = chooseActiveSquadAlly(this.world, allyId);
     if (res.ok) emitHudNow(this, this.state);
     return res;
+  }
+
+  public setSoldierName(name: string): void {
+    updateNarrativeMemory({ soldierName: cleanSoldierName(name) });
   }
 
   public describeWeaponMemory(weaponId: WeaponId): readonly string[] {

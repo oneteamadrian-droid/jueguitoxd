@@ -21,6 +21,7 @@ import {
   stepMovementInertia,
   stepPlayerWeightFeedback,
 } from './movementFeel';
+import { holdAtEnding } from './endings/endingRunner';
 
 const DASH_DURATION = 0.14;
 
@@ -243,5 +244,6 @@ export function updateMovementSystem(world: World, input: PlayerInputSource, dt:
   }
   resolveWorldRegionActorCollision(world, player, player.dashTimer > 0);
   holdAtSluice(world, player);
+  holdAtEnding(world, player);
   clampEntityToArena(player, world.room);
 }

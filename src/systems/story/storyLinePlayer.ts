@@ -23,7 +23,7 @@ const SEC_PER_CHAR = 0.06;
 
 /** Everyone who talks in the scenes. A speaker that is not here is shown without a name. */
 const SPEAKER_NAMES: Readonly<Record<string, string>> = {
-  ada: 'Ada Rivas', anhel: 'Hermano Anhel', centinela: 'Montes', ciro_vela: 'Ciro Vela', coro: 'El coro',
+  ada: 'Ada Rivas', anhel: 'Hermano Anhel', brun: 'Brun', yhara: 'Yhara', net: 'Una voz de la red', centinela: 'Montes', ciro_vela: 'Ciro Vela', coro: 'El coro',
   echo: 'El primer eco', ilsa: 'Ilsa', ishune: 'Ishune', kael: 'Comandante Kael', korvus: 'Korvus', leal: 'Goran Leal',
   lia: 'Lía', mara: 'Médica Mara', marga: 'Marga Soler', montes: 'Montes', nadir: 'Nadir', nera: 'Nera',
   olmedo: 'Berta Olmedo', orin: 'Orin', orrem_dal: 'Orrem Dal', osvaldo: 'Osvaldo', enfermero: 'Enfermero',
