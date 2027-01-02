@@ -475,7 +475,7 @@ export function sendCoopClientInput(ctrl: GameController, state: ControllerState
     hasAim = true;
     hasAimWorld = true;
   }
-  if (hasAim && me.hp > 0) me.aimAngle = aim;
+  if (hasAim && me.hp > 0 && !isStageFreezing(w)) me.aimAngle = aim;
 
   const cmd: PlayerInputCommand = {
     moveX: snap.moveX,

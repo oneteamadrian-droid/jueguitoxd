@@ -1,6 +1,7 @@
 import { beginActorFrame, clearActorAtlas } from './atlas/actorAtlas';
 import { AESTHETIC_THEMES, BIOME_PALETTES } from '../core/config';
 import type { GamePhase, ResolvedAesthetic } from '../core/types';
+import { isStageFreezing } from '../core/narrative/sceneDirector';
 import type { World } from '../core/World';
 import type { Camera } from '../engine/Camera';
 import type { PointerState } from '../engine/InputManager';
@@ -354,7 +355,7 @@ export class CanvasRenderer implements IGameRenderer {
       dtSec: realDt,
       aimDirX,
       aimDirY,
-      aimWeight: aimWeight * mood.lookAheadWeight,
+      aimWeight: isStageFreezing(world) ? 0 : aimWeight * mood.lookAheadWeight,
       lookAheadRateOverride: mood.lookAheadRate,
       moodZoomMult: mood.zoomMult,
       focusOffsetX: mood.focusOffsetX,

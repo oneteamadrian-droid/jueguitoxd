@@ -19,6 +19,7 @@ import {
   emitCombatBurstLights,
   resolveSynergySurge,
 } from '../layers/combatDynamicLights';
+import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import { getFlashlightPower } from '../../systems/flashlightBeats';
 import { HERO_CONE_RANGE_PX } from '../layers/dramaticLightingLayer';
 import { lerp } from '../layers/drawUtils';
@@ -289,7 +290,7 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
       const heroY = lerp(me.prevY, me.y, input.alpha);
       const proj = input.cameraProjection ?? input.camera.getAimProjection();
       const heroScreen = worldToScreenWithCamera(heroX, heroY, vw, vh, proj);
-      const aimAngle = input.pointer.inside
+      const aimAngle = input.pointer.inside && !isStageFreezing(input.world)
         ? Math.atan2(input.pointer.worldY - heroY, input.pointer.worldX - heroX)
         : me.aimAngle;
 

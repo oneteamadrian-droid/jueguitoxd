@@ -45,20 +45,20 @@ export function createDynamicLightPool(): PooledDynamicLightBuffer {
 
 /** A lamp of a scene at its fullest, and what lets you see a face without a lamp. */
 const STAGE_LAMP_ALPHA = 0.24;
-const STAGE_FACE_ALPHA = 0.2;
+const STAGE_FACE_ALPHA = 0.08;
 const STAGE_FACE_R = 104;
 
 function injectStageLights(world: World, pool: PooledDynamicLightBuffer): void {
   const frame = getStageFrame(world);
   if (!frame) return;
-  for (const l of frame.lights) writePooledLight(pool, l.x, l.y, l.r * Math.sqrt(Math.min(1, l.a)), l.hex, l.a * STAGE_LAMP_ALPHA, 95, 'station');
+  for (const l of frame.lights) writePooledLight(pool, l.x, l.y, l.r * Math.sqrt(Math.min(1, l.a)), l.hex, l.a * STAGE_LAMP_ALPHA, 95, 'scene');
   const dark = Math.min(1, frame.dark * 2);
   if (dark < 0.05) return;
   const { roles } = STAGES[frame.key];
   const faces = frame.cast.filter((c) => !isStageThing(roles[c.id].as) && c.seen > 0.05);
   // A row of them is not a searchlight.
-  const each = STAGE_FACE_ALPHA / Math.max(1, faces.length * 0.7);
-  for (const c of faces) writePooledLight(pool, c.x, c.y - 14, STAGE_FACE_R * dark * c.seen, UI_ROLE_HEX, each * c.seen, 94, 'station');
+  const every = faces.length > 3 ? 3 : 1;
+  for (let i = 0; i < faces.length; i += every) writePooledLight(pool, faces[i].x, faces[i].y - 14, STAGE_FACE_R * dark * faces[i].seen, UI_ROLE_HEX, STAGE_FACE_ALPHA * faces[i].seen, 94, 'scene');
 }
 
 function writePooledLight(

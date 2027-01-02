@@ -67,6 +67,9 @@ export function stageFloorSpot(world: World, at: StagePlace, p: Vec2): Vec2 | nu
 /** Nobody lies on top of an altar. */
 const BESIDE_PX = 64;
 const ROOM_PX = 20;
+/** Nor in front of a door. */
+const DOOR_PX = 56;
+const isNear = (x: number, y: number, left: number, top: number, w: number, h: number, by: number): boolean => x > left - by && x < left + w + by && y > top - by && y < top + h + by;
 
 /** What swings over a yard covers whoever is behind it. */
 const HANGS_PX = 120;
@@ -105,7 +108,10 @@ export function crowdedSpots(world: World, def: StageDef, at: { readonly x: numb
     const x = at.x + s.x * flip;
     const y = at.y + s.y;
     if (!isOpenFloor(sector, x, y)) count += 2;
-    else if (things.some((t) => Math.hypot(t.x - x, t.y - y) < t.r) || solids.some((o) => x > o.x - ROOM_PX && x < o.x + o.w + ROOM_PX && y > o.y - ROOM_PX && y < o.y + o.h + ROOM_PX)) count++;
+    else if (
+      things.some((t) => Math.hypot(t.x - x, t.y - y) < t.r) || solids.some((o) => isNear(x, y, o.x, o.y, o.w, o.h, ROOM_PX)) ||
+      sector.gates.some((g) => isNear(x, y, g.x, g.y, g.width, g.height, DOOR_PX))
+    ) count++;
   }
   return count;
 }
@@ -192,11 +198,18 @@ export function keepWaiting(world: World, at: StagePlace, shot = firstShotOf(STA
   all.set(STAGES[at.key].place, { key: at.key, x: at.x, y: at.y, flip: at.flip, shot });
 }
 
+function noteSpots(world: World, key: string, cast: StageFrame['cast']): Map<string, Vec2> {
+  const spots = new Map(cast.filter((c) => c.seen > 0.5).map((c) => [STAGES[key].roles[c.id].as as string, { x: c.x, y: c.y }]));
+  leftAt.set(world, spots);
+  return spots;
+}
+
 /** Its words were heard and not seen: it is left as the scene would have left it. */
 export function leaveStagePlace(world: World, key: string): void {
   const at = stagePlaceOf(world, key);
   if (!at) return;
   const def = STAGES[key];
+  noteSpots(world, at.key, placeFrame(world, stageFrameAt(STAGES[at.key], { from: null, to: at.shot, sec: 0, leaving: null }, at.flip), at).cast);
   if (def.rest) keepWaiting(world, { ...at, key }, def.rest);
   else places.get(world)?.delete(def.place);
 }
@@ -239,10 +252,7 @@ export function takeStageSpot(world: World, who: string): Vec2 | null {
 export function finishStage(world: World, at: StagePlace): void {
   const { key } = at;
   const def = STAGES[key];
-  const last = getStageFrame(world);
-  const spots = new Map<string, Vec2>();
-  for (const c of last?.cast ?? []) if (c.seen > 0.5) spots.set(def.roles[c.id].as, { x: c.x, y: c.y });
-  leftAt.set(world, spots);
+  const spots = noteSpots(world, key, getStageFrame(world)?.cast ?? []);
   for (const c of world.runtime.companions?.field ?? []) {
     const spot = spots.get(c.id);
     if (spot) Object.assign(c, { x: spot.x, y: spot.y, prevX: spot.x, prevY: spot.y });
@@ -267,8 +277,8 @@ export function watchStage(world: World, dt: number): void {
   }
   const now = getStageNow(world);
   if (!now || now.leaving !== null || !isSceneActive(world) || STAGES[now.key].kind !== 'framing') return;
-  const me = world.player;
-  if (isStagePeaceful(world) && roomOf(world) === rooms.get(world) && Math.hypot(me.x - now.x, me.y - now.y) <= STAGE_REACH_PX) return;
+  const near = world.livingPlayers().some((p) => Math.hypot(p.x - now.x, p.y - now.y) <= STAGE_REACH_PX);
+  if (near && isStagePeaceful(world) && roomOf(world) === rooms.get(world)) return;
   queueStoryLines(world, breakActiveScene(world));
 }
 
@@ -291,6 +301,22 @@ export function getStageFrame(world: World): (StageFrame & { readonly key: strin
   const frame = placeFrame(world, stageFrameAt(STAGES[now.key], now, now.flip, still), now);
   frames.set(world, { key: now.key, to: now.to, sec: now.sec, leaving: now.leaving, still, frame });
   return { ...frame, key: now.key };
+}
+
+/** In a framing you go on playing, so the camera never leaves you out of it. */
+const FRAMING_PULL = 0.55;
+/** From here to its reach it lets go of whoever walks away, little by little. */
+const PULL_FADE_PX = 130;
+
+/** Where the camera of this machine looks, how much, and how many times closer. Null without a scene. */
+export function getStageCamera(world: World): { readonly targetX: number; readonly targetY: number; readonly weight: number; readonly zoom: number } | null {
+  const frame = getStageFrame(world);
+  const now = getStageNow(world);
+  if (!frame || !now) return null;
+  const me = world.getLocalPlayer();
+  const pull = STAGES[now.key].kind === 'cinematic' ? 1 : FRAMING_PULL * Math.max(0, Math.min(1, (STAGE_REACH_PX - Math.hypot(me.x - now.x, me.y - now.y)) / PULL_FADE_PX));
+  const weight = frame.weight * pull;
+  return { targetX: frame.camera.x, targetY: frame.camera.y, weight, zoom: 1 + (frame.camera.zoom - 1) * frame.weight * Math.min(1, pull * 2) };
 }
 
 /** Nobody stands inside a wall: whoever would, is as near as the floor allows. */

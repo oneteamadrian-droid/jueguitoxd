@@ -24,7 +24,7 @@ import { syncLampAudioFrame } from '../narrative/lampCues';
 import { syncStalkAudioFrame } from '../narrative/stalkCues';
 import { stepShownStage } from '../narrative/sceneDirector';
 import { syncStageAudioFrame } from '../narrative/stageCues';
-import { getStageFrame, setStageStill, watchStage } from '../narrative/stagedScenes';
+import { getStageCamera, setStageStill, watchStage } from '../narrative/stagedScenes';
 import { syncStoryRoomAudioFrame } from '../narrative/storyRoomCues';
 import { isRainingOn } from '../../systems/corrosiveRain';
 import { stepDescentSound } from '../../systems/descentSound';
@@ -365,8 +365,8 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     const doorLean = phase === 'playing' ? stepBastionDoorListen(ctrl, realDt) : { x: 0, y: 0 };
     const sceneCam = getActiveSceneCameraFrame(ctrl.world, camTarget.x, camTarget.y, ctrl.camera.zoom);
     setStageStill(atmo.reduceMotion);
-    const stage = phase === 'playing' ? getStageFrame(ctrl.world) : null;
-    const eye = stage ? { targetX: stage.camera.x, targetY: stage.camera.y, weight: stage.weight } : sceneCam;
+    const stage = phase === 'playing' ? getStageCamera(ctrl.world) : null;
+    const eye = stage ?? sceneCam;
     const camTargetX = eye
       ? camTarget.x + (eye.targetX - camTarget.x) * eye.weight
       : camTarget.x + doorLean.x;
@@ -390,7 +390,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       reduceMotion: atmo.reduceMotion,
       lookAheadFrozen: atmo.lookAheadFreezeSec > 0,
       punchScaleOffset: punchOffset,
-      stageZoom: stage ? 1 + (stage.camera.zoom - 1) * stage.weight : 1,
+      stageZoom: stage?.zoom ?? 1,
       roomWidth: ctrl.world.room.width,
       roomHeight: ctrl.world.room.height,
       viewportWidth: viewW,

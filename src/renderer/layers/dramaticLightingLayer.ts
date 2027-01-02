@@ -9,6 +9,8 @@
  */
 import { getCityHubState } from '../../core/hub/cityHubState';
 import type { BiomeId } from '../../core/types';
+import { getStageFrame } from '../../core/narrative/stagedScenes';
+import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import type { World } from '../../core/World';
 import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
 import type { Camera } from '../../engine/Camera';
@@ -149,10 +151,21 @@ function resolveHeroCone({ world, pointer, alpha, isHub }: DramaticLightingPassP
   return {
     heroX,
     heroY,
-    aimAngle: pointer.inside ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle,
+    aimAngle: pointer.inside && !isStageFreezing(world) ? Math.atan2(pointer.worldY - heroY, pointer.worldX - heroX) : me.aimAngle,
     coneActive: me.hp > 0 && power > 0.02 && (!isHub || pointer.inside),
     power,
   };
+}
+
+const STAGE_CUT_R = 58;
+const STAGE_CUT = 0.72;
+
+/** Whoever has a part in a scene is seen, however dark the scene is. */
+function cutStageOutOfDarkness(lctx: CanvasRenderingContext2D, cutout: HTMLCanvasElement, world: World): void {
+  const frame = getStageFrame(world);
+  if (!frame || frame.dark < 0.02) return;
+  const dark = Math.min(1, frame.dark * 2);
+  for (const c of frame.cast) if (c.seen > 0.05) drawCutoutDisc(lctx, cutout, c.x, c.y - 18, STAGE_CUT_R, STAGE_CUT * c.seen * dark);
 }
 
 /**
@@ -213,6 +226,7 @@ export function drawDramaticLightingPass(
     lctx.globalCompositeOperation = 'destination-out';
     drawCutoutDisc(lctx, cutout, heroX, heroY, HERO_AURA_RADIUS_PX * 0.72, 0.96);
     cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
+    cutStageOutOfDarkness(lctx, cutout, world);
     lctx.restore();
 
     compositeLightmap(ctx, lmCanvas, dpr, viewportWidth, viewportHeight);
@@ -260,6 +274,7 @@ export function drawDramaticLightingPass(
     drawCutoutDisc(lctx, cutout, lerp(p.prevX, p.x, params.alpha), lerp(p.prevY, p.y, params.alpha), isLocal ? HERO_AURA_RADIUS_PX * (0.62 + 0.38 * power) : 132, isLocal ? 0.98 : 0.88);
   }
   cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
+  cutStageOutOfDarkness(lctx, cutout, world);
   if (isHub) {
     const hub = getCityHubState(world);
     if (hub) {

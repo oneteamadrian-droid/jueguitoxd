@@ -126,6 +126,8 @@ export type DynamicLightCategory =
   | 'brazier'
   | 'portal'
   | 'station'
+  /** Of a scene: nothing of the room throws a shadow on it. */
+  | 'scene'
   | 'flash'
   | 'secret';
 

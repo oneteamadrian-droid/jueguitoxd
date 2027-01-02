@@ -15,7 +15,6 @@ import {
   LEAL_RULES, NADIR_RULES, type CompanionId,
 } from '../data/companions';
 import { isDescentRoom } from '../data/descent';
-import type { StoryFigureId } from './story/storyBeatTypes';
 import { SeededRng } from '../engine/SeededRng';
 import { getPlayerAmmo } from './ammo';
 import { forgetWay, walkFloor, type Floor } from './allyWalk';
@@ -89,7 +88,7 @@ function bring(world: World, st: CompanionRunState, id: CompanionId, at: Readonl
 
 /** Where the scene that brought them has them standing, or beside the first of the squad. */
 function arrivalSpot(world: World, id: CompanionId, index: number): Vec2 {
-  const figure = takeStageSpot(world, id) ?? getStoryFigures(world).find((f) => f.id === (id satisfies StoryFigureId));
+  const figure = takeStageSpot(world, id) ?? getStoryFigures(world).find((f) => f.id === id);
   if (figure) return { x: figure.x, y: figure.y };
   const active = getActiveSectorLookup(world)!;
   const lead = world.livingPlayers()[0] ?? world.player;
