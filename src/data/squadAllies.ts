@@ -59,9 +59,11 @@ export const SQUAD_ALLY_MAP: Readonly<Record<SquadAllyId, SquadAllyDef>> = {
 };
 
 /** Nameplate of each ally once the Rift sends it back as a Fallen Echo. */
-export const FALLEN_ECHO_NAMES: Readonly<Record<SquadAllyId, string>> = {
+export const FALLEN_ECHO_NAMES: Readonly<Record<FallenAllyId, string>> = {
   ilsa: 'ECO DE ILSA',
   teo: 'ECO DE TEO',
+  nadir: 'ECO DE NADIR',
+  anhel: 'ECO DE ANHEL',
 } as const;
 
 export const ILSA_SHIELD_PULSE = {

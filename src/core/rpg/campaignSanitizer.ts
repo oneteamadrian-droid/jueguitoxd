@@ -19,7 +19,7 @@ import {
 import { HUB_NPCS, type HubNpcDef } from '../../data/hubNpcs';
 import type { FallenAllyId } from '../../data/squadAllies';
 import type { NarrativeMemory } from '../narrative/narrativeMemory';
-import { matchesStoryFacts } from '../narrative/storyFacts';
+import { doesRestAllow, matchesStoryFacts } from '../narrative/storyFacts';
 import {
   HUB_FACTION_IDS,
   HUB_FACTIONS,
@@ -241,7 +241,7 @@ export function sanitizeCampaignProfileExtensions(
 export type HubDialogueMemorySlice = Pick<
   NarrativeMemory,
   'facts' | 'fallenAllies' | 'act1GateSacrificedAllyId'
->;
+> & Partial<Pick<NarrativeMemory, 'restedNames'>>;
 
 export function resolveHubNpcDialogue(
   npc: HubNpcDef,
@@ -257,6 +257,7 @@ export function resolveHubNpcDialogue(
         memory.fallenAllies.includes(allyId) || memory.act1GateSacrificedAllyId === allyId;
       if (line.requiresAllyAlive && isLost(line.requiresAllyAlive)) continue;
       if (line.requiresAllyLost && !isLost(line.requiresAllyLost)) continue;
+      if (!doesRestAllow(line, memory.restedNames)) continue;
       if (line.priority > bestPriority) {
         bestPriority = line.priority;
         bestText = line.text;

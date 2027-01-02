@@ -4,7 +4,7 @@
  * "cleared" (no delta cache that could leave stale markers on guests).
  */
 import type { NetWorldSnapshot, PendingWaveSpawnTelegraph } from '../../core/types';
-import { SQUAD_ALLY_WOUND_RULES, type SquadAllyId } from '../../data/squadAllies';
+import { SQUAD_ALLY_WOUND_RULES, type FallenAllyId, type SquadAllyId } from '../../data/squadAllies';
 import { COMPANION_IDS } from '../../data/companions';
 import { LINE_KINDS, LINE_PROP_KINDS } from '../../data/lineSoldiers';
 import type { LineGesture } from '../../systems/lineSoldierTypes';
@@ -41,7 +41,8 @@ export type CompactWireWaveTelegraph = [
 /** [startX, startY, targetX, targetY, fuseRemaining, fuseTotal, radius, damage, stunSec] */
 type CompactWireSquadCharge = [number, number, number, number, number, number, number, number, number];
 /** [ownerEnemyId, startX, startY, targetX, targetY, fuseRemaining, fuseTotal, radius] */
-type CompactWireEchoCharge = [number, number, number, number, number, number, number, number];
+/** The last one is there only when it is a name of Anhel's list, and not a charge of Teo's. */
+type CompactWireEchoCharge = [number, number, number, number, number, number, number, number, string?];
 
 export interface CompactWireSquadAlly {
   /** Assigned ally id. */
@@ -60,7 +61,7 @@ export interface CompactWireSquadAlly {
 }
 
 /** [allyId, cooldown, shieldTimer, shieldAngle] */
-export type CompactWireFallenEcho = [SquadAllyId, number, number, number];
+export type CompactWireFallenEcho = [FallenAllyId, number, number, number];
 
 /** [index in COMPANION_IDS, x, y, facing, flags (1 = lantern lit, 2 = knows names, 4 = on the tower, 8 = in the minute that is theirs), wound or 0, shotX?, shotY?] */
 export type CompactWireCompanion = [number, number, number, number, number, NonNullable<CompactWireSquadAlly['w']> | 0, number?, number?];
@@ -189,7 +190,7 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
     ];
   }
   if (snap.fallenEchoCharges && snap.fallenEchoCharges.length > 0) {
-    wire.ec = snap.fallenEchoCharges.map((c) => [
+    wire.ec = snap.fallenEchoCharges.map((c): CompactWireEchoCharge => [
       c.ownerEnemyId,
       q1(c.startX),
       q1(c.startY),
@@ -198,6 +199,7 @@ export function encodeEncounterWire(snap: NetWorldSnapshot, wire: CompactWireSna
       q2(c.fuseRemaining),
       q2(c.fuseTotal),
       c.radius,
+      ...(c.name === undefined ? [] as const : [c.name] as const),
     ]);
   }
 }
@@ -291,6 +293,7 @@ export function decodeEncounterWire(wire: CompactWireEncounterFields): Encounter
             fuseTotal: c[6],
             radius: c[7],
             damage: 1 as const,
+            ...(c[8] === undefined ? {} : { name: c[8] }),
           })),
         }
       : {}),

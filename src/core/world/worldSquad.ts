@@ -2,6 +2,7 @@ import { MAX_PLAYERS } from '../config';
 import { getCachedWorldSaveV2 } from '../save/worldSaveStore';
 import type { PlayerEntity, RoomLayout, SquadSeat, WeaponId } from '../types';
 import type { World } from '../World';
+import { loadPlayerName, UNNAMED_SEAT } from '../outfits';
 import { createPlayer } from '../../entities/Player';
 import { computeBuildCombatSnapshot } from '../rpg/rpgBuilds';
 import { syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
@@ -29,7 +30,7 @@ export function initPlayers(world: World): void {
   const seats: SquadSeat[] =
     world.squadRoster.length > 0
       ? world.squadRoster.slice(0, MAX_PLAYERS)
-      : [{ slot: 0, name: 'J1', appearance: world.appearance }];
+      : [{ slot: 0, name: loadPlayerName() || UNNAMED_SEAT, appearance: world.appearance }];
   const spawn = world.room.playerSpawn;
   const list: PlayerEntity[] = seats.map((seat, i) => {
     const off = getSpawnOffset(i, seats.length);

@@ -320,6 +320,8 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       else if (fx.type === 'boss_piece') ctrl.audio.playBossPiece(fx.value ?? 0);
       else if (fx.type === 'tower_hit') ctrl.audio.playBossPiece(1);
       else if (fx.type === 'tower_falls') ctrl.audio.playExplosion('explosive');
+      else if (fx.type === 'echo_warning') ctrl.audio.playEnemyAttack('sniper');
+      else if (fx.type === 'echo_light') ctrl.audio.playLampLever(fx.x);
       else if (fx.type === 'lantern_out') ctrl.audio.playLampsDie();
       else if (fx.type === 'odd_cue') {
         if (fx.value === ODD_CUE.statue) ctrl.audio.playStatueSet();

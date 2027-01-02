@@ -104,6 +104,21 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
       world.spawnParticles(x, y, ECHO_COLOR, 12, 220, [2.0, 4.4]);
       world.addFloorDecal(x, y, 'scorch', '#09090b', 28, 0.42);
       break;
+    // Nadir's first shot: a line that passes beside you. `value` is where it points and `radius` how far it gets.
+    case 'echo_warning': {
+      const angle = fx.value ?? 0;
+      world.spawnBeamFlash(x, y, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, FIGURE_HEX.nameRim, 3, 0.34);
+      world.spawnMuzzleFlash(x + Math.cos(angle) * 30, y + Math.sin(angle) * 30, angle, FIGURE_HEX.nameRim, 20, 0.1);
+      world.spawnParticles(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, FIGURE_HEX.nameRim, 7, 150, [1.6, 3.2]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    }
+    // A light of Anhel's list closes: it does not burn the floor, it goes out.
+    case 'echo_light':
+      world.spawnShockwave(x, y, radius, ACT1_LAMP_AMBER_HEX, 0.3);
+      world.spawnParticles(x, y, FIGURE_HEX.nameRim, 9, 120, [1.6, 3.4]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
     // Resonante phrases carry their index in `value`.
     case 'repetidor_phrase': {
       const phrase = RESONANTE_PHRASES.resonante_repetidor[fx.value ?? 0];

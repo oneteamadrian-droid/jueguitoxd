@@ -5,7 +5,7 @@
 import type { BossArchetypeId, StoryFactId } from '../core/types';
 import { HUB_NPCS } from './hubNpcs';
 import { ECHO_NAME_LIST, type EchoNameId } from './echoNames';
-import { SQUAD_ALLY_MAP, type SquadAllyId } from './squadAllies';
+import { SQUAD_ALLY_MAP, type FallenAllyId } from './squadAllies';
 
 export const RADIO_SPEAKER_IDS = ['kael', 'orin', 'mara', 'echo', 'ilsa', 'teo', 'brun', 'reyes'] as const;
 export type RadioSpeakerId = (typeof RADIO_SPEAKER_IDS)[number];
@@ -78,8 +78,8 @@ export interface RadioCommDef {
   readonly maxPressure?: number;
   /** Only after dying while a boss was alive. */
   readonly requiresBossDeath?: boolean;
-  /** Matches only the named squad ally when specified. */
-  readonly ally?: SquadAllyId;
+  /** Matches only whoever of yours is named here. */
+  readonly ally?: FallenAllyId;
   /** Only while this boss is the one on the field (Act minibosses also fire `boss_entry`). */
   readonly boss?: BossArchetypeId;
   /** Matches only when answering this speaker with two knocks (`knock_reply`). */
@@ -178,6 +178,10 @@ export const RADIO_COMMS: readonly RadioCommDef[] = [
   { id: 'echo_fallen_teo_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'teo', priority: 95, text: '...entra un zapador en una taberna... esta vez sí me sé el final...' },
   { id: 'echo_fallen_ilsa_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'ilsa', priority: 95, text: '...gracias... por fin hace silencio...' },
   { id: 'echo_fallen_teo_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'teo', priority: 95, text: '...¿ya volvemos a casa?...' },
+  { id: 'echo_fallen_nadir_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'nadir', priority: 95, text: '...primero al aire... así sabes que estoy...' },
+  { id: 'echo_fallen_anhel_spawn', speaker: 'echo', trigger: 'fallen_echo_spawn', ally: 'anhel', priority: 95, text: '...uno, Sivane... dos, Efrén... tres... perdón, me adelanto...' },
+  { id: 'echo_fallen_nadir_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'nadir', priority: 95, text: '...la novena... ya me tocaba...' },
+  { id: 'echo_fallen_anhel_kill', speaker: 'echo', trigger: 'fallen_echo_kill', ally: 'anhel', priority: 95, text: '...doscientos doce... léame usted... cuando tenga un rato...' },
 
   // Echo Names: Mara says the name and the true memory; Kael answers the first time one is finished instead
   ...ECHO_NAME_LIST.map((n): RadioCommDef => ({

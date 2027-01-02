@@ -6,6 +6,7 @@ import type { BossArchetypeId, EnemyArchetype, EnemyEntity } from '../../core/ty
 import { ACTOR_VISUAL_SCALE } from '../../data/actorScale';
 import type { ArenaBossId } from '../../data/arenaBosses';
 import { ECHO_NAME_LIST, type EchoNameId } from '../../data/echoNames';
+import { isFallenAllyId, type FallenAllyId } from '../../data/squadAllies';
 import { FEEL } from '../../data/feel';
 import { isHumanoidArchetype } from '../../data/levantados';
 import { FIGURE_HEX, HIT_FLASH_HEX } from '../../data/visualPalette';
@@ -34,8 +35,10 @@ import {
   isAct4AshArchetype,
   type Act4EnemyLook,
 } from '../figures/act4CastBodies';
+import { nadirLookKey } from '../figures/act2CastBodies';
+import { anhelLookKey } from '../figures/act3CastBodies';
 import { personLook } from '../figures/allyFigures';
-import { ECHO_FIGURES } from '../figures/allyRoster';
+import { ANHEL_ECHO_FIGURE, ECHO_FIGURES, NADIR_ECHO_FIGURE } from '../figures/allyRoster';
 import { bossLookKey } from '../figures/bosses/bossRig';
 import { BOSS_FIGURES } from '../figures/bosses/bossRoster';
 import { resolveEnemyPose, type PoseState } from '../figures/figurePose';
@@ -117,8 +120,21 @@ function wearOdd(e: EnemyEntity): EnemyFigure | null {
   }
 }
 
+/** Whoever of yours came back. Nadir braces herself to aim; Anhel never puts the lantern down. */
+function yoursFigure(id: FallenAllyId, isAiming: boolean): EnemyFigure {
+  if (id === 'nadir') {
+    const look = { braced: isAiming, rangefinderUp: !isAiming };
+    return wear(NADIR_ECHO_FIGURE, look, nadirLookKey(look));
+  }
+  if (id === 'anhel') {
+    const look = { lanternLit: true, seated: false };
+    return wear(ANHEL_ECHO_FIGURE, look, anhelLookKey(look));
+  }
+  return wear(ECHO_FIGURES[id], personLook(id, true));
+}
+
 function nameFigure(id: EchoNameId): EnemyFigure {
-  if (id === 'ilsa' || id === 'teo') return wear(ECHO_FIGURES[id], personLook(id, true));
+  if (isFallenAllyId(id)) return yoursFigure(id, false);
   return id === 'lia_estevez' ? wear(LIA_FIGURE, null) : wear(REPETIDOR_NAME, { name: id }, id);
 }
 
@@ -136,7 +152,7 @@ function resolveWholeFigure(e: EnemyEntity, clock: number): EnemyFigure | null {
     const risenReyes = wrapLevantadoFigure(RISEN_REYES_FIGURE, 'pacto');
     return wear(risenReyes, { base: null, originFaction: 'pacto', gesture }, levantadoLookKey('pacto', 'reyes', gesture));
   }
-  if (e.fallenEchoAllyId) return wear(ECHO_FIGURES[e.fallenEchoAllyId], personLook(e.fallenEchoAllyId, true));
+  if (e.fallenEchoAllyId) return yoursFigure(e.fallenEchoAllyId, e.attackState === 'windup');
   const name = e.echoName?.nameId ?? null;
   if (e.archetype === 'resonante_repetidor') return name ? wear(REPETIDOR_NAME, { name }, name) : wear(REPETIDOR_NOISE, { name });
   if (e.archetype === 'resonante_portavoz') {

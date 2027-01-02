@@ -238,6 +238,13 @@ export function layBodyOnTheFloor(world: World, archetype: EnemyArchetype, at: R
   return true;
 }
 
+/** A name has been said over them: the ones beating here get up in this same step. Reyes and the Names keep their time. */
+export function raiseBodiesInside(world: World, x: number, y: number, radius: number): void {
+  for (const c of world.runtime.risingCorpses) {
+    if (!isHeavyCutCorpse(c) && Math.hypot(c.x - x, c.y - y) <= radius + c.radius) c.elapsed = CORPSE_RULES.riseSec;
+  }
+}
+
 /** Host/solo tick, once per simulation step. */
 export function updateCorpseRisingSystem(world: World, dt: number): void {
   if (world.netRole === 'client' || dt <= 0) return;
