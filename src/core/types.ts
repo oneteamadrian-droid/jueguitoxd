@@ -23,6 +23,7 @@ export interface SquadMemberHud {
   isLocal: boolean;
   /** Only for who shares this screen without a screen of their own. */
   ammo?: { rounds: number; reserve: number };
+  medkits?: number;
 }
 
 export interface RoomSummary {

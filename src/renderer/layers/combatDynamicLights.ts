@@ -1,5 +1,6 @@
 /**
  * Combat & elemental light collector for the deferred pipeline (pre-allocated pool, zero per-frame allocs):
+ * - One steady light for each teammate, so nobody is lost in a dark room.
  * - Live combat bursts (parry pulse, slashes, beams, dash ghosts) streamed through a writer callback.
  * - Nearest-to-hero enemies with an elemental status, capped at 4 (`'high'`) / 2 (`'low'`) / 0 (`'off'`).
  * - Synergy Peak surge envelope shared by the deferred filter and the emissive halo.
@@ -8,7 +9,9 @@
 import type { EnemyEntity } from '../../core/types';
 import type { World } from '../../core/World';
 import { SYNERGY_VFX_POLICY } from '../../data/synergyBalance';
-import { ELEMENTAL_LIGHT_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
+import { ELEMENTAL_LIGHT_HEX, UI_ROLE_HEX, type BloomQuality, type ElementalKind } from '../../data/visualPalette';
+import { lerp } from './drawUtils';
+import type { RoomLightingMood } from './roomAtmosphere';
 
 export const MAX_ELEMENTAL_LIGHTS_HIGH = 4;
 export const MAX_ELEMENTAL_LIGHTS_LOW = 2;
@@ -17,6 +20,18 @@ export const LOW_HP_SURGE_DAMPING = 0.45;
 export type CombatLightWriter = (
   x: number, y: number, radius: number, color: string, intensity: number, heightZ: number,
 ) => void;
+
+/** A teammate has no aura of their own in the shader, so one of the lights it already has stands for it. Close to the hero's. */
+export const COMPANION_LIGHT = { radiusPx: 178, heightZ: 0.19, intensity: { dramatic: 0.95, balanced: 0.9, bright_atrium: 0.6 } } as const;
+
+/** One neutral light for each teammate who is up, or down and waiting for a hand. Nothing when alone. */
+export function emitCompanionLights(world: World, mood: RoomLightingMood, alpha: number, write: CombatLightWriter): void {
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    if (p.slot === world.localSlot || (p.hp <= 0 && !p.downed)) continue;
+    write(lerp(p.prevX, p.x, alpha), lerp(p.prevY, p.y, alpha), COMPANION_LIGHT.radiusPx, UI_ROLE_HEX, COMPANION_LIGHT.intensity[mood], COMPANION_LIGHT.heightZ);
+  }
+}
 
 /** Streams live combat bursts in priority order; the writer owns culling and the light budget. */
 export function emitCombatBurstLights(world: World, parryPulseSec: number, write: CombatLightWriter): void {

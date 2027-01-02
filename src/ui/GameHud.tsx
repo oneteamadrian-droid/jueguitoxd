@@ -1,6 +1,7 @@
 import React from 'react';
 import type { HudSnapshot, WeaponId } from '../core/types';
 import { BUILD_CHIPS_MAX, HUD_TOP_STRIP } from '../data/hudLayout';
+import { PartnerChip } from './CoopOverlays';
 import { Minimap } from './Minimap';
 import { StageMinimap } from './StageMinimap';
 import { CleanHud, isHudInCombat } from './hud/CleanHud';
@@ -76,6 +77,7 @@ export const GameHud: React.FC<GameHudProps> = ({
     return (
       <>
         <CleanHud hud={hud} mobileLayout={mobileLayout} inputMode={inputMode} actions={promptActions} onVoteDoor={onVoteDoor} />
+        <PartnerChip hud={hud} />
         {hud.decisions?.activeModal && (
           <DecisionHudAndModal decisions={hud.decisions} activeWeapon={hud.activeWeapon} onDecisionAction={onDecisionAction} />
         )}
@@ -96,6 +98,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           onToggleMute={onToggleMute}
           onPause={onPause}
         />
+        <PartnerChip hud={hud} />
         <DiegeticCueOverlay cue={hud.decisions?.onboardingCue} inputMode={inputMode} />
         <VoiceSubtitle hud={hud} mobileLayout={mobileLayout} hudMode="full" />
         {hud.decisions?.activeModal && (
@@ -239,6 +242,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           {hud.stageMinimap && <StageMinimap stage={hud.stageMinimap} />}
           <Minimap hud={hud} />
         </div>
+        <PartnerChip hud={hud} docked />
       </div>
     </div>
 

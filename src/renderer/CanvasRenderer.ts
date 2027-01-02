@@ -61,8 +61,8 @@ import type {
   SynergyVisualEvent,
   VoltaicTerrainVisualState,
   WorldRegionVisualState,
-} from './rendererContract';
-import { localAimWeight } from '../systems/localCoop';
+} from './rendererContract';
+import { isLocalCoop, localAimWeight } from '../systems/localCoop';
 
 /**
  * Pure presentation layer with sharp, mature, aggressive high-contrast visuals
@@ -368,7 +368,7 @@ export class CanvasRenderer implements IGameRenderer {
     const view = resolveCombatCameraView(ps.cameraChoreography, camera);
     ps.cameraView = view;
     const zoom = view.zoom;
-    beginActorFrame(zoom * ps.dpr);
+    beginActorFrame(zoom * ps.dpr, isLocalCoop(world));
 
     ctx.save();
     ctx.setTransform(ps.dpr, 0, 0, ps.dpr, 0, 0);

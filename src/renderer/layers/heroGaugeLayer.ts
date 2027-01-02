@@ -2,7 +2,7 @@
  * What the hero needs to know, next to the hero, and only while it matters.
  * An arc on the right counts what is left to shoot with; one on the left counts the blows still standing.
  * Each shows up when it changes, stays a moment and leaves. Two dots tell when the parry and the Pulse are back.
- * Pure presentation: reads the local player and keeps its own timers.
+ * Pure presentation: reads the local player and keeps its own timers. Two on one machine each get their reload and medkit bars.
  */
 import type { PlayerEntity } from '../../core/types';
 import type { World } from '../../core/World';
@@ -17,6 +17,7 @@ import {
 import { getWeaponImpact } from '../../data/weaponImpactTable';
 import { evaluateRiftDoubleBeat, getActiveReloadState, type ActiveReloadState } from '../../systems/activeReload';
 import { getAmmoReadout, type AmmoReadout } from '../../systems/ammo';
+import { isLocalCoop } from '../../systems/localCoop';
 import { getPlayerMedkitState } from '../../systems/medkitSystem';
 import { getMovementFeelRuntime } from '../../systems/movementFeel';
 import { getGlanceCount } from '../../systems/screenClarity';
@@ -180,8 +181,36 @@ function drawActiveReloadBar(ctx: CanvasRenderingContext2D, y: number, st: Activ
   ctx.restore();
 }
 
+/** The slow use of a medkit, right below the hero, only while it lasts. */
+function drawMedkitBar(ctx: CanvasRenderingContext2D, world: World, p: PlayerEntity, radius: number): void {
+  const medkit = getPlayerMedkitState(world, p);
+  if (!medkit.channeling) return;
+  const barW = 36;
+  const barH = 4;
+  const ratio = Math.max(0, Math.min(1, medkit.channelElapsedSec / Math.max(0.1, medkit.channelDurationSec)));
+  ctx.globalAlpha = 0.95;
+  ctx.fillStyle = INK;
+  ctx.fillRect(-barW * 0.5 - 1, radius + 14, barW + 2, barH + 2);
+  ctx.fillStyle = HEAL_HEX;
+  ctx.fillRect(-barW * 0.5, radius + 15, barW * ratio, barH);
+}
+
+/** The second player of this machine looks at their own hero too: the two bars that need timing, and nothing else. */
+function drawPartnerBars(ctx: CanvasRenderingContext2D, world: World, alpha: number): void {
+  for (const p of world.players) {
+    if (p.slot === world.localSlot || p.hp <= 0) continue;
+    const radius = p.radius + HERO_GAUGE.offsetPx;
+    ctx.save();
+    ctx.translate(lerp(p.prevX, p.x, alpha), lerp(p.prevY, p.y, alpha));
+    drawActiveReloadBar(ctx, -radius - 10, getActiveReloadState(world, p.slot, p.activeWeapon));
+    drawMedkitBar(ctx, world, p, radius);
+    ctx.restore();
+  }
+}
+
 /** `arcs` is off when the full HUD already shows the numbers: then only the ready dots & active reload bar are drawn. */
 export function drawHeroGauge(ctx: CanvasRenderingContext2D, world: World, state: HeroGaugeState, alpha: number, arcs: boolean): void {
+  if (isLocalCoop(world)) drawPartnerBars(ctx, world, alpha);
   const p = world.getLocalPlayer();
   if (p.hp <= 0) return;
   const radius = p.radius + HERO_GAUGE.offsetPx;
@@ -229,17 +258,6 @@ export function drawHeroGauge(ctx: CanvasRenderingContext2D, world: World, state
     }
   }
 
-  // Diegetic slow medkit channel progress bar right below Tres while channeling
-  const medkit = getPlayerMedkitState(world, p);
-  if (medkit.channeling) {
-    const barW = 36;
-    const barH = 4;
-    const ratio = Math.max(0, Math.min(1, medkit.channelElapsedSec / Math.max(0.1, medkit.channelDurationSec)));
-    ctx.globalAlpha = 0.95;
-    ctx.fillStyle = INK;
-    ctx.fillRect(-barW * 0.5 - 1, radius + 14, barW + 2, barH + 2);
-    ctx.fillStyle = HEAL_HEX;
-    ctx.fillRect(-barW * 0.5, radius + 15, barW * ratio, barH);
-  }
+  drawMedkitBar(ctx, world, p, radius);
   ctx.restore();
 }

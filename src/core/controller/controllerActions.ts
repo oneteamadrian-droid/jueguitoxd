@@ -19,7 +19,7 @@ import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
 import { isLocalCoop, isOnlineCoop, isOnlineSquad } from '../../systems/localCoop';
 import { launchExpeditionFromHub } from './controllerHubActions';
-import { letGo, mayResumeWithPads, releaseLocalPads, removeLocalCoopPartner } from './localCoop';
+import { keepPartnerDistinct, letGo, mayResumeWithPads, releaseLocalPads, removeLocalCoopPartner } from './localCoop';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
@@ -109,6 +109,7 @@ export function setCharacterAppearance(
   next: CharacterAppearance,
 ): void {
   ctrl.world.setCharacterAppearance(next);
+  keepPartnerDistinct(ctrl.world);
   emitHudNow(ctrl, state);
 }
 

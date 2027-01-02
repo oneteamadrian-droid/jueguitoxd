@@ -17,6 +17,7 @@ import {
   collectElementalLights,
   createElementalLightPool,
   emitCombatBurstLights,
+  emitCompanionLights,
   resolveSynergySurge,
 } from '../layers/combatDynamicLights';
 import { isDinnerLaid } from '../../systems/endings/endingRunner';
@@ -114,6 +115,9 @@ export interface DeferredLightPackInput {
   readonly viewportHeight: number;
   readonly quality: BloomQuality;
   readonly timeSec: number;
+  /** Between the last two steps of the simulation. */
+  readonly alpha?: number;
+  readonly isHub?: boolean;
   readonly parryPulseSec?: number;
   readonly cameraProjection?: CameraAimProjection | null;
 }
@@ -173,8 +177,11 @@ export function packDeferredLights(
     written += 1;
   };
 
-  // 1. Live combat burst lights (parry pulse, slashes, beams, dash bursts) first for punchy impact response
+  // 1. Teammates first: whatever else burns, they are never the light that is left out (their `player` entry is skipped below)
   const world = input.world;
+  if (world) emitCompanionLights(world, input.isHub ? 'balanced' : resolveRoomLightingMood(world.room), input.alpha ?? 1, pushLight);
+
+  // Then live combat burst lights (parry pulse, slashes, beams, dash bursts) for punchy impact response
   if (world) emitCombatBurstLights(world, input.parryPulseSec ?? 0, pushLight);
 
   // 2. Prioritized DynamicLightsSnapshot entries (shots, explosions, braziers, portals, bosses)
@@ -327,6 +334,8 @@ export function createDeferredLightingFilter(initialNormalSource?: TextureSource
           viewportHeight: vh,
           quality: input.quality,
           timeSec: input.timeSec,
+          alpha: input.alpha,
+          isHub: input.isHub,
           parryPulseSec: input.parryPulseSec,
           cameraProjection: proj,
         },

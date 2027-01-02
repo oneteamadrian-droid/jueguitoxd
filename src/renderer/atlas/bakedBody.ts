@@ -61,3 +61,15 @@ export function resolveBakeScale(pixelsPerWorldPx: number): number {
   if (!Number.isFinite(pixelsPerWorldPx)) return 1;
   return Math.max(1, Math.min(3, Math.ceil(pixelsPerWorldPx - 0.15)));
 }
+
+/** How far below the step the camera of two players has to go before their pictures are baked smaller. */
+const PAIR_BAKE_SLACK = 0.65;
+
+/**
+ * The same for a camera that opens and closes all the time, as the one two players share does. It keeps the pictures
+ * it has while it only opens for a moment, instead of baking every body again each time it goes past the step.
+ */
+export function resolvePairBakeScale(pixelsPerWorldPx: number, current: number): number {
+  const wanted = resolveBakeScale(pixelsPerWorldPx);
+  return wanted < current && pixelsPerWorldPx >= (current - 0.85) * PAIR_BAKE_SLACK ? current : wanted;
+}

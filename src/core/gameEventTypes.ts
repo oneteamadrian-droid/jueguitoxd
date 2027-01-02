@@ -53,10 +53,11 @@ export interface GameEvents extends Record<string, unknown>, SquadAllyEvents, Co
   rerollUsed: { cost: number };
   lowMana: { slot: number; x: number; y: number };
   explosion: { x: number; y: number; radius: number; kind: HazardKind | 'rocket' };
-  shieldBroken: { enemyId: number; x: number; y: number };
+  /** `slot`: whose blow it was, when it was somebody's. It does not travel. */
+  shieldBroken: { enemyId: number; x: number; y: number; slot?: number };
   enemyFeint: { enemyId: number; archetype: EnemyArchetype; x: number; y: number };
   enemyTelegraph: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; isHeavy?: boolean; tier?: TelegraphTier; lockIn?: boolean };
-  enemyChannelInterrupted: { enemyId: number; x: number; y: number; stunnedAllies: number; manaRefund: number };
+  enemyChannelInterrupted: { enemyId: number; x: number; y: number; stunnedAllies: number; manaRefund: number; slot?: number };
   shieldClanged: { enemyId: number; x: number; y: number };
   enemyAttack: { enemyId: number; archetype: EnemyArchetype; x: number; y: number; variant?: string };
   bossPhaseChanged: { x: number; y: number; phase: number; taunt?: string };

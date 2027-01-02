@@ -520,7 +520,7 @@ export function buildHudSnapshot(
         activeWeapon: p.activeWeapon,
         accentColor: p.appearance.visorColor,
         isLocal: p.slot === world.localSlot,
-        ...(isLocalCoop(world) && p.slot !== world.localSlot ? { ammo: buildHudWeaponAmmo(world, p)[p.activeWeapon] } : {}),
+        ...(isLocalCoop(world) && p.slot !== world.localSlot ? { ammo: buildHudWeaponAmmo(world, p)[p.activeWeapon], medkits: getPlayerMedkitState(world, p).charges } : {}),
       }),
     ),
     minimap: buildHudMinimapSnapshot(world),

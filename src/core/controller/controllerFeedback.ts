@@ -1,5 +1,6 @@
 import { requestGlance } from '../../systems/screenClarity';
 import type { GameController } from '../GameController';
+import type { PlayerEntity } from '../types';
 import { FEEL } from '../../data/feel';
 import { getWeaponImpact, resolveWeaponImpactHitstopSec } from '../../data/weaponImpactTable';
 import { unlockGameplayAchievement } from '../platform/achievements';
@@ -29,6 +30,7 @@ import {
   syncAdaptiveAudioScene,
   syncSoundtrack,
   trauma,
+  triggerBodyHaptic,
   triggerBossKillAtmospherePulse,
   triggerBossPhaseBreakSpectacle,
   triggerCombatHaptic,
@@ -84,12 +86,18 @@ export function pollGamepad(ctrl: GameController, state: ControllerState): void 
   }
 }
 
+/**
+ * Whose blow it is. The simulation speaks as the one who acts while it tells what happened, and on one machine both of
+ * them are here. Online a blow of somebody else is only theirs.
+ */
+const whoActs = ({ world }: GameController): PlayerEntity => (isLocalCoop(world) ? world.player : world.getLocalPlayer());
+
 export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerState): void {
   ctrl.bus.on('enemyKilled', ({ isBoss }) => {
     state.session.runKills += 1;
     if (isBoss) haptic(ctrl, 60);
   });
-  ctrl.bus.on('playerDashed', () => haptic(ctrl, 8));
+  ctrl.bus.on('playerDashed', () => triggerBodyHaptic(ctrl, state, 'dash', whoActs(ctrl).slot));
   ctrl.bus.on('shotFired', ({ weapon, angle, x }) => {
     const rx = -Math.cos(angle);
     const ry = -Math.sin(angle);
@@ -114,11 +122,11 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('meleeSwung', ({ hits, deflected, angle, x, y }) => {
     ctrl.audio.atWorldX(x, () => ctrl.audio.playMeleeSlash(hits, deflected));
-    const me = ctrl.world.getLocalPlayer();
+    const me = whoActs(ctrl);
     const isHammer = me.activeWeapon === 'furnace_hammer';
     triggerMeleeOrParrySpectacle(ctrl, hits, deflected, angle, x, y, isHammer);
     if (deflected > 0) {
-      triggerParryAtmospherePulse(ctrl, angle);
+      triggerParryAtmospherePulse(ctrl, state, angle, me);
       completeOnboardingCue(ctrl.world, 'first_parry');
     } else if (hits > 0) {
       trauma(ctrl, FEEL.shake.trauma.meleeHit);
@@ -154,7 +162,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
   });
 
   ctrl.bus.on('lowMana', ({ slot }) => {
-    if (slot === ctrl.world.localSlot) ctrl.audio.playLowMana();
+    if (slot === ctrl.world.localSlot || isLocalCoop(ctrl.world)) ctrl.audio.playLowMana();
   });
 
   ctrl.bus.on('explosion', ({ kind, x, y }) => {
@@ -172,10 +180,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     kickCamera(ctrl, me.x - x, me.y - y, FEEL.shake.kickForce.explosion * (isHeavy ? 1 : 0.65));
   });
 
-  ctrl.bus.on('shieldBroken', ({ enemyId, x }) => {
+  ctrl.bus.on('shieldBroken', ({ enemyId, x, slot }) => {
     ctrl.audio.triggerImpactDuck('medium');
     ctrl.audio.atWorldX(x, () => ctrl.audio.playShieldBreak());
-    triggerCombatHaptic(ctrl, 'crit_or_shatter');
+    triggerCombatHaptic(ctrl, state, 'crit_or_shatter', slot);
     hitstop(ctrl, FEEL.hitstop.shieldShatter, enemyId);
     trauma(ctrl, FEEL.shake.trauma.shieldBreak);
   });
@@ -194,11 +202,11 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
       }
     });
   });
-  ctrl.bus.on('enemyChannelInterrupted', ({ enemyId, x, y }) => {
+  ctrl.bus.on('enemyChannelInterrupted', ({ enemyId, x, y, slot }) => {
     if (!ctrl.fsm.is('playing')) return;
     ctrl.audio.triggerImpactDuck('medium');
     ctrl.audio.atWorldX(x, () => ctrl.audio.playChannelInterrupt());
-    triggerT3InterruptAtmospherePulse(ctrl, enemyId, x, y);
+    triggerT3InterruptAtmospherePulse(ctrl, state, enemyId, x, y, slot);
   });
   ctrl.bus.on('shieldClanged', ({ x }) => {
     if (ctrl.fsm.is('playing')) ctrl.audio.atWorldX(x, () => ctrl.audio.playShieldClang());
@@ -224,7 +232,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     ctrl.audio.playBossPhaseChange();
     ctrl.audio.setBossMusicIntensity(phase >= 3 ? 3 : phase === 2 ? 2 : 1);
     triggerBossPhaseBreakSpectacle(ctrl, phase, taunt);
-    triggerCombatHaptic(ctrl, 'boss_phase_or_defeat');
+    triggerCombatHaptic(ctrl, state, 'boss_phase_or_defeat');
     hitstop(ctrl, FEEL.hitstop.bossPhase);
     slowMo(ctrl, FEEL.slowMo.bossPhaseScale, FEEL.slowMo.bossPhaseDurationSec);
     trauma(ctrl, FEEL.shake.trauma.bossPhase);
@@ -232,10 +240,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('enemyHit', ({ enemyId, isReflexCrit, damage, x }) => {
     ctrl.audio.atWorldX(x, () => ctrl.audio.playHit(ctrl.world.combo, isReflexCrit));
-    const activeWeapon = ctrl.world.getLocalPlayer().activeWeapon;
+    const { activeWeapon, slot } = whoActs(ctrl);
     if (isReflexCrit) {
       const isCritExec = damage >= FEEL.particles.damagePopHighThreshold;
-      triggerCombatHaptic(ctrl, 'crit_or_shatter');
+      triggerCombatHaptic(ctrl, state, 'crit_or_shatter', slot);
       const stopSec = resolveWeaponImpactHitstopSec(activeWeapon, isCritExec ? 'crit_execute' : 'crit');
       if (stopSec > 0) hitstop(ctrl, stopSec, enemyId);
       trauma(ctrl, FEEL.shake.trauma.hitCrit);
@@ -250,7 +258,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     triggerEnemyKilledSpectacle(ctrl, { isBoss, isElite, x, y });
     const isPit = ctrl.world.runtime.systemic?.lastPitExecutedEnemyId === enemyId;
     const arenaBossMs = isBoss ? (ctrl.world.runtime.arenaBoss?.lastDefeatHitstopMs ?? 0) : 0;
-    const activeWeapon = ctrl.world.getLocalPlayer().activeWeapon;
+    const { activeWeapon } = whoActs(ctrl);
     const killStopSec = isPit
       ? FEEL.hitstop.pitExecution
       : arenaBossMs > 0
@@ -259,7 +267,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     if (killStopSec > 0) hitstop(ctrl, killStopSec, isPit ? enemyId : undefined);
     trauma(ctrl, isBoss ? FEEL.shake.trauma.killBoss : isElite ? FEEL.shake.trauma.killElite : FEEL.shake.trauma.killNormal);
     if (isBoss) {
-      triggerBossKillAtmospherePulse(ctrl);
+      triggerBossKillAtmospherePulse(ctrl, state);
     } else if (!ctrl.world.room.isBonusRoom && !hasPendingCombatWaves(ctrl.world) && isRoomPacified(ctrl.world)) {
       slowMo(ctrl, FEEL.slowMo.roomClearScale, FEEL.slowMo.roomClearDurationSec);
     }
@@ -272,8 +280,10 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
 
   ctrl.bus.on('playerDamaged', ({ slot }) => {
     ctrl.audio.playPlayerHurt();
-    if (slot === undefined || slot === ctrl.world.localSlot) {
-      haptic(ctrl, 35);
+    const { localSlot } = ctrl.world;
+    // On one machine a wound of either of them stops the picture both are looking at.
+    if (slot === undefined || slot === localSlot || isLocalCoop(ctrl.world)) {
+      triggerBodyHaptic(ctrl, state, 'hurt', slot ?? localSlot);
       hitstop(ctrl, FEEL.hitstop.playerHurt);
       trauma(ctrl, FEEL.shake.trauma.playerHurtLocal);
     } else {
@@ -354,7 +364,7 @@ export function bindAudioAndJuiceEvents(ctrl: GameController, state: ControllerS
     }
     // The second death weighs like the first, even though it pays nothing.
     if (fx.type === 'levantado_fall') {
-      const stopSec = resolveWeaponImpactHitstopSec(ctrl.world.getLocalPlayer().activeWeapon, 'kill');
+      const stopSec = resolveWeaponImpactHitstopSec(whoActs(ctrl).activeWeapon, 'kill');
       if (stopSec > 0) hitstop(ctrl, stopSec);
       trauma(ctrl, FEEL.shake.trauma.killNormal);
     }

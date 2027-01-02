@@ -224,7 +224,7 @@ export function drawSinglePlayer(
   // Squad ring: alone, the hero needs no marker
   if (squad) {
     ctx.strokeStyle = appearance.visorColor;
-    ctx.globalAlpha = (invulnBlink ? 0.55 : 1) * (isLocal ? 0.9 : 0.62);
+    ctx.globalAlpha = (invulnBlink ? 0.55 : 1) * (isLocal ? 0.9 : 0.65);
     ctx.lineWidth = isLocal ? 2.2 : 1.6;
     ctx.beginPath();
     ctx.ellipse(0, p.radius * 0.94, p.radius * 1.35, p.radius * 0.56, 0, 0, Math.PI * 2);

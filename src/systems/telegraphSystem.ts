@@ -240,6 +240,7 @@ export function tryInterruptEnemyChannel(
     y: enemy.y,
     stunnedAllies,
     manaRefund,
+    slot: interrupter?.slot,
   });
   return { interrupted: true, stunnedAllies, manaRefund };
 }
