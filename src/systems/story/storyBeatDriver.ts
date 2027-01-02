@@ -7,7 +7,7 @@
 import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { hasStoryFact } from '../../core/narrative/storyFacts';
 import {
-  clearStagePlaces, crowdedSpots, getStagePlaces, keepWaiting, leaveStagePlace, requestStage, roomierSide, stagePlaceOf, waitingAround, type StagePlaceNow,
+  clearStagePlaces, crowdedSpots, dropStagePlace, getStagePlaces, keepWaiting, leaveStagePlace, requestStage, roomierSide, stagePlaceOf, waitingAround, type StagePlaceNow,
 } from '../../core/narrative/stagedScenes';
 import { STAGES } from '../../data/stages';
 import { getWorldCampaignContext } from '../../core/rpg/campaignAndContracts';
@@ -173,13 +173,14 @@ function takeNewLines(world: World, script: ActStoryScript, d: DriverState): rea
 }
 
 /** What it writes is seen in the room when it has a scene and the room is quiet. If not, it is heard. */
-function play(world: World, script: ActStoryScript, d: DriverState, { run, stage, answer, at }: Omit<Answer, 'by'>): void {
+function play(world: World, script: ActStoryScript, d: DriverState, { run, stage, answer, told, waits, at }: Omit<Answer, 'by'>): void {
   const extra = run(world);
   const lines = takeNewLines(world, script, d);
   const key = lines.length > 0 ? stageKey(world, stage) : null;
+  const words = key && told ? told(lines) : { seen: lines, heard: [] };
   const waiting = key ? stagePlaceOf(world, key) : null;
   const seen = key !== null && requestStage(world, {
-    key, lines, x: (waiting ?? at).x, y: (waiting ?? at).y, flip: waiting?.flip,
+    key, lines: words.seen, x: (waiting ?? at).x, y: (waiting ?? at).y, flip: waiting?.flip,
     answer: answer && ((knocked) => {
       answer(world, knocked);
       return takeNewLines(world, script, d);
@@ -188,7 +189,8 @@ function play(world: World, script: ActStoryScript, d: DriverState, { run, stage
   if (!seen) {
     queueStoryLines(world, lines);
     if (key) leaveStagePlace(world, key);
-  }
+    else if (waits && lines.length > 0) dropStagePlace(world, waits);
+  } else queueStoryLines(world, words.heard);
   if (extra) queueStoryLines(world, extra);
 }
 
@@ -199,6 +201,8 @@ interface Answer {
   readonly at: Vec2;
   readonly stage?: StageKeyOf;
   readonly answer?: StoryBeat['answer'];
+  readonly told?: StoryChoice['told'];
+  readonly waits?: string;
 }
 
 function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBeat, dt: number): Answer | null {
@@ -222,7 +226,7 @@ function tickMarker(world: World, d: DriverState, m: StoryMarker, beat: StoryBea
   }
   const choice = beat.choices!.find((c) => c.id === m.choiceId)!;
   m.progress += dt / (choice.holdSec ?? STORY_HOLD_SEC);
-  return m.progress >= 1 ? { run: choice.run, by: hand, at: m, stage: choice.stage } : null;
+  return m.progress >= 1 ? { run: choice.run, by: hand, at: m, stage: choice.stage, told: choice.told, waits: beat.waits } : null;
 }
 
 export function updateStoryBeats(world: World, dt: number): void {

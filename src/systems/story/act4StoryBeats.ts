@@ -1,8 +1,11 @@
 /** Act 4 ("Territorio de las Cenizas") scenes on the map: the three warnings, Goran Leal, kilometre nine and Los Nueve. */
+import { isStagedSceneOn } from '../../core/narrative/sceneDirector';
+import type { Vec2 } from '../../core/types';
+import type { WorldSectorIR } from '../../core/worldRegion/worldRegionTypes';
 import { ACT4_CENIZAS_ACT_ID, CENIZAS_REFUGE_IDS, isCenizasRegionId, resolveRefineryValveBypass } from '../../core/worldRegion/act4CenizasLoader';
 import {
   ACT4_ECHO_WARNINGS, ACT4_WATCH_DECISION_OPTIONS, type Act4EchoWarningId, type Act4WatchChoiceId, type Act4WatchSoldierId,
-  collectLosNueveMemory, ensureAct4StoryState, hasAllLosNueveMemories, LOS_NUEVE_SOLDIER_IDS, LOS_NUEVE_SOLDIERS,
+  answerKm9Call, collectLosNueveMemory, ensureAct4StoryState, hasAllLosNueveMemories, LOS_NUEVE_SOLDIER_IDS, LOS_NUEVE_SOLDIERS,
   resolveAct4EchoWarning, resolveGoranLealEncounter, resolveLosNueveDecision, startLosNueveEncounter,
   triggerEchoRadioExplanation, triggerKaelThirdPostEntry, triggerKm9Confession,
 } from '../act4StorySystem';
@@ -11,7 +14,7 @@ import { DEPOSITO_LINES, DEPOSITO_POSTS, DEPOSITO_ROOM, DEPOSITO_TOWER } from '.
 import { answerYhara, askForTheTower, canAskForTheTower, isYharaAsking } from '../depositoBattle';
 import { callCompanion, canPayCompanion, getCompanion, isCompanionWaiting, isFieldFull } from '../companions';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryChoice } from './storyBeatTypes';
-import type { StoryLine } from './storyLinePlayer';
+import { isStoryTalking, type StoryLine } from './storyLinePlayer';
 import { returnHomeBeat } from './storyHubReturn';
 
 /** Somebody who waits in this refuge. With two already beside you, one of them takes the place. */
@@ -30,6 +33,13 @@ function waitingFor(id: CompanionId, sectorId: string, at: StoryAnchor): StoryBe
       })),
     ],
   };
+}
+
+/** Far enough from the post for the one who stops in front of it. */
+const POST_PX = 102;
+function besidePost(sector: WorldSectorIR, nodeId: string): Vec2 {
+  const post = sector.interactables.find((n) => n.nodeId === nodeId)!;
+  return { x: post.x - POST_PX, y: post.y + 8 };
 }
 
 const CHOIR_ZONE = 'cz_l2_refineria_coro';
@@ -68,6 +78,12 @@ const soldierMemory = (id: Act4WatchSoldierId, sectorId: string, at: StoryAnchor
   },
 });
 
+/** In the room every one of them hears his own, and the last word is the one of Anhel. */
+const nameThem: StoryChoice['told'] = ([, anhel, ...after]) => ({
+  seen: [...LOS_NUEVE_SOLDIER_IDS.flatMap((id) => read(`${LOS_NUEVE_SOLDIERS[id].name}. ${LOS_NUEVE_SOLDIERS[id].trueMemory}`)), anhel],
+  heard: after,
+});
+
 const watch = (id: Act4WatchChoiceId): StoryChoice => ({
   id,
   label: ACT4_WATCH_DECISION_OPTIONS[id].label,
@@ -80,6 +96,8 @@ const watch = (id: Act4WatchChoiceId): StoryChoice => ({
         },
       }
     : {}),
+  stage: `nine_${id}`,
+  ...(id === 'relieved' ? { told: nameThem } : {}),
   run: (world) => void resolveLosNueveDecision(world, id),
 });
 
@@ -90,9 +108,10 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
   ownedNodeIds: ['cenizas_l1_echo_radio', 'cenizas_l2_valve_bypass', 'cenizas_l3_mariscal_leal', 'cenizas_l3_km9_post', 'cenizas_l4_los_nueve'],
   beats: [
     {
-      id: 'third_post', sectorId: 'cenizas_r1_tercer_poste',
+      id: 'third_post', sectorId: 'cenizas_r1_tercer_poste', at: { exact: (s) => besidePost(s, 'cenizas_r1_third_post') },
       done: ({ world }) => ensureAct4StoryState(world).kaelReachedThirdPost,
-      auto: (world) => void triggerKaelThirdPostEntry(world),
+      collect: { label: 'Kael, delante del poste', run: (world) => void triggerKaelThirdPostEntry(world) },
+      stage: 'third_post',
     },
     warning('refinery_valve2', 'cenizas_l1_trinchera_caidos', { nodeId: 'cenizas_l1_echo_radio' }),
     {
@@ -120,11 +139,11 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
     },
     warning('marshal_bad_hand', 'cenizas_l2_refineria_plagada', { fx: 0.75, fy: 0.25 }, true),
     {
-      id: 'goran_leal', sectorId: 'cenizas_l3_bastion_ceniza', at: { nodeId: 'cenizas_l3_mariscal_leal' }, figure: 'goran_leal',
+      id: 'goran_leal', sectorId: 'cenizas_l3_bastion_ceniza', at: { nodeId: 'cenizas_l3_mariscal_leal' }, waits: 'leal_parley',
       done: ({ world, has }) => ensureAct4StoryState(world).lealOutcome !== null || has('act4.leal.spared'),
       ready: ({ sectorCalm }) => sectorCalm,
       choices: [
-        { id: 'parley', label: 'Goran Leal · Bajar el arma', run: (world) => void resolveGoranLealEncounter(world, 'parley_spare') },
+        { id: 'parley', label: 'Goran Leal · Bajar el arma', stage: (world) => (ensureAct4StoryState(world).lealOutcome === 'spared' ? 'leal_parley' : null), run: (world) => void resolveGoranLealEncounter(world, 'parley_spare') },
         { id: 'fight', label: 'Goran Leal · Seguir apuntando', run: (world) => void resolveGoranLealEncounter(world, 'fight') },
       ],
     },
@@ -133,6 +152,14 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
       done: ({ has }) => has('act4.kael.confessed'),
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Kael, junto al poste', run: (world) => void triggerKm9Confession(world) },
+      stage: 'km9_confession',
+      answer: (world, knocked) => void answerKm9Call(world, knocked),
+    },
+    {
+      id: 'km9_answer', sectorId: 'cenizas_l3_bastion_ceniza', at: { nodeId: 'cenizas_l3_km9_post' },
+      done: ({ world }) => !ensureAct4StoryState(world).km9CallOpen,
+      ready: ({ world }) => !isStoryTalking(world),
+      knock: { label: 'Dos golpes: era yo. Irse también contesta', run: (world) => void answerKm9Call(world, true) },
     },
     warning('fake_kael_voice', 'cenizas_r2_puesto_lluvia', { fx: 0.65, fy: 0.3 }),
     soldierMemory('ciro_vela', 'cenizas_l1_trinchera_caidos', { fx: 0.25, fy: 0.75 }),
@@ -150,13 +177,15 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
         has('act4.watch.relieved') || has('act4.watch.enlisted') || has('act4.watch.deceived'),
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Ocho soldados formados', run: (world) => void startLosNueveEncounter(world) },
+      stage: 'nine_open',
     },
     {
       id: 'los_nueve_decision', sectorId: 'cenizas_l4_crater_eclipse', at: { nodeId: 'cenizas_l4_los_nueve' },
       done: ({ world, has }) =>
         ensureAct4StoryState(world).watchDecision !== null ||
         has('act4.watch.relieved') || has('act4.watch.enlisted') || has('act4.watch.deceived'),
-      ready: ({ world }) => ensureAct4StoryState(world).watchEncounterStarted,
+      ready: ({ world }) => ensureAct4StoryState(world).watchEncounterStarted && !isStagedSceneOn(world),
+      waits: 'nine_open',
       choices: [watch('relieved'), watch('enlisted'), watch('deceived')],
     },
     ...CENIZAS_REFUGE_IDS.flatMap((refuge) => COMPANION_IDS.map((id, i) => waitingFor(id, refuge, { fx: 0.3 + i * 0.2, fy: 0.62 }))),

@@ -24,6 +24,7 @@ import { YHARA_FIGURE } from '../figures/yharaFigure';
 import { lerp } from './drawUtils';
 import type { PooledDynamicLightBuffer } from './lightingLayer';
 import { drawRegionProp } from './regionPropDraw';
+import { isSeenOnStage } from './stageLayer';
 import { allyWalkPose, drawAllyCallsign, drawAllyGround, drawAllyWound, resolveWoundPose } from './squadAllyLayer';
 import { drawShotLine } from './truceLayer';
 import type { WritePooledLightFn } from './worldRegionLayer';
@@ -170,6 +171,7 @@ export function appendLineYSortItems(queue: YSortableItem[], world: World, alpha
     }
   });
   here.soldiers.forEach((s, i) => {
+    if (isSeenOnStage(world, s.kind)) return;
     queue.push({
       footY: computeActorFootY(lerp(s.prevY, s.y, alpha), s.radius), subLayer: SORT_SUBLAYER.actor, stableId: 7130 + i,
       draw: (ctx) => drawLineSoldier(ctx, world, s, alpha, clock),

@@ -125,6 +125,7 @@ test('Act 1 has no marks, and a resumed run does not say its old lines again', (
     const rig = makeRig('SCENES_SAVE');
     launchExpeditionFromHub(rig.ctrl, rig.state, 'act_4_ashes');
     tick(rig, 0.5);
+    useMarker(rig, getStoryMarkers(rig.world).find((m) => m.beatId === 'third_post')!);
     listen(rig);
     assert.ok(rig.said.size > 0);
     const save = captureRunSuspendSave(rig.world, rig.state.session, 'room_entry');

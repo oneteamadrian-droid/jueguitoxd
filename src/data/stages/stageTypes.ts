@@ -91,6 +91,8 @@ export interface StageDef {
   readonly tres?: readonly [number, number];
   /** Who speaks from the radio and not from the room. */
   readonly byRadio?: readonly string[];
+  /** What a voice is called here, when it is not the one everybody knows by that name. */
+  readonly names?: Readonly<Record<string, string>>;
   /** What the narrator says is seen, and is not said. True keeps his words. */
   readonly narrated?: boolean;
   readonly fact?: StoryFactId;

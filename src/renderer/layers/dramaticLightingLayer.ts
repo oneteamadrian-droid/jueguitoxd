@@ -9,7 +9,7 @@
  */
 import { getCityHubState } from '../../core/hub/cityHubState';
 import type { BiomeId } from '../../core/types';
-import { getStageFrame } from '../../core/narrative/stagedScenes';
+import { getStageDark, getStageFrame } from '../../core/narrative/stagedScenes';
 import { isStageFreezing } from '../../core/narrative/sceneDirector';
 import type { World } from '../../core/World';
 import { REGION_CELL } from '../../core/worldRegion/worldRegionTypes';
@@ -204,6 +204,8 @@ export function drawDramaticLightingPass(
   const { heroX, heroY, aimAngle, coneActive, power } = resolveHeroCone(params);
   const castShadows = !params.lowQuality && isCosmeticFeatureEnabled(params.degradeTier ?? 0, 'light_aware_shadows');
   const lights = params.lightsSnapshot.lights;
+  // With the lamps of the room down for a scene, so are the shadows they throw.
+  const lamplit = 1 - getStageDark(world);
 
   // Deferred GPU lighting active: skip flat room-wide darkness & Canvas2D light spill (zero double-darkening),
   // applying ONLY sharp 2D raycast pillar shadow occlusion wedges carved around hero proximity aura.
@@ -222,7 +224,7 @@ export function drawDramaticLightingPass(
     if (coneActive) {
       applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.92, lightmapState.scale, camX, camY);
     }
-    applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.85, heroX, heroY);
+    applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * 0.85 * lamplit, heroX, heroY);
     lctx.globalCompositeOperation = 'destination-out';
     drawCutoutDisc(lctx, cutout, heroX, heroY, HERO_AURA_RADIUS_PX * 0.72, 0.96);
     cutEnemiesOutOfDarkness(lctx, cutout, ENEMY_VISIBILITY.darknessCut);
@@ -263,7 +265,7 @@ export function drawDramaticLightingPass(
     if (coneActive) {
       applyHeroConeShadowOcclusion(lctx, heroX, heroY, aimAngle, HERO_CONE_RANGE_PX, sharedOccluderPool, profile.darknessTint, effectiveAlpha, lightmapState.scale, camX, camY);
     }
-    applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha, heroX, heroY);
+    applyDynamicLightShadowOcclusion(lctx, lights, sharedOccluderPool, profile.darknessTint, effectiveAlpha * lamplit, heroX, heroY);
   }
 
   // Hero proximity self-aura & Hub beacons carved AFTER shadow wedges so hero space stays crisp

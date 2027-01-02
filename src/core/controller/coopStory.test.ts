@@ -152,7 +152,7 @@ test('Every scene of the game: the guest sees it all, does the work, and what de
     }
   }
   assert.deepEqual([...said].sort(), [LEAD_LINES.answer, LEAD_LINES.road].sort(), 'the game says whose it is');
-  for (const key of ['nadir_joins', 'korvus_confesses', 'mara_confession']) assert.ok(staged.has(key), `${key} is seen by both · ${[...staged].join()}`);
+  for (const key of ['nadir_joins', 'korvus_confesses', 'mara_confession', 'anhel_joins', 'veyra_parley', 'third_post', 'km9_confession']) assert.ok(staged.has(key), `${key} is seen by both · ${[...staged].join()}`);
   const whose = (beat: string): string | undefined => [...played].find(([k]) => k.startsWith(beat))?.[1];
   for (const beat of ['nadir', 'rastro:', 'voz:', 'descent_bell', 'descent_brake_1']) assert.equal(whose(beat), 'anyone', beat);
   for (const beat of ['gallery_nine', 'goran_leal', 'warning_', 'seren_list', 'lamp']) assert.equal(whose(beat), 'answer', beat);

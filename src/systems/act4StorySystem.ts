@@ -71,7 +71,7 @@ export function createAct4StoryRuntimeState(): Act4StoryRuntimeState {
   return {
     kaelReachedThirdPost: false, warningDecisions: {}, echoExplainedRadio: false, echoVerdictFact: null,
     bypassesChoir: false, unlocksLealParley: false, avoidsPortavocesAmbush: false, lostLineSoldier: false,
-    lealOutcome: null, lealFiltersForAct5: false, kaelConfessedKm9: false, watchEncounterStarted: false,
+    lealOutcome: null, lealFiltersForAct5: false, kaelConfessedKm9: false, km9CallOpen: false, watchEncounterStarted: false,
     collectedMemories: [], watchDecision: null, anhelLanternUnlit: false, laUltimaOrdenTriggered: false,
     playerCarvedNineNames: false, kaelSilentRemainderOfAct: false, emittedLines: [],
   };
@@ -220,9 +220,23 @@ export function triggerKm9Confession(world: World, storage?: RunSaveStorageLike 
   const st = ensureAct4StoryState(world);
   if (st.kaelConfessedKm9) return { ok: false, reason: 'already_resolved', lines: [] };
   st.kaelConfessedKm9 = true;
+  st.km9CallOpen = true;
   recordStoryFact(world, KM9_CONFESSION_SCENE.factId, storage);
   pushLines(world, st, 'km9_confession', KM9_CONFESSION_SCENE.lines, KM9_CONFESSION_SCENE.factId);
   return { ok: true, factId: KM9_CONFESSION_SCENE.factId, lines: KM9_CONFESSION_SCENE.lines };
+}
+
+/** Both were in the call of that night. Two knocks say so and `act4.kael.shared` is written; silence writes nothing. */
+export function answerKm9Call(world: World, knocked: boolean, storage?: RunSaveStorageLike | null): Act4BeatResult {
+  if (world.netRole === 'client') return { ok: false, reason: 'client_readonly', lines: [] };
+  const st = ensureAct4StoryState(world);
+  if (!st.km9CallOpen) return { ok: false, reason: 'already_resolved', lines: [] };
+  st.km9CallOpen = false;
+  const { sharedFactId, sharedLines, silenceLines } = KM9_CONFESSION_SCENE;
+  const lines = knocked ? sharedLines : silenceLines;
+  if (knocked) recordStoryFact(world, sharedFactId, storage);
+  pushLines(world, st, knocked ? 'km9_shared' : 'km9_silence', lines, knocked ? sharedFactId : undefined);
+  return { ok: true, ...(knocked ? { factId: sharedFactId } : {}), lines };
 }
 
 /** 5a. Opens La decisión: Los Nueve (Ciro Vela [S]: «¿Es usted el relevo?»). */
@@ -276,9 +290,14 @@ export function resolveLosNueveDecision(
   };
 }
 
+/** Its words. Whoever shows the scene in the room says them there. */
+export function tellLaUltimaOrden(world: World): void {
+  pushLines(world, ensureAct4StoryState(world), 'la_ultima_orden', LA_ULTIMA_ORDEN_SCENE.lines, LA_ULTIMA_ORDEN_SCENE.factId);
+}
+
 /** 6. La última orden (`act4.kael.unheard`): triggers when BOTH `act4.watch.relieved` and `act4.ada.rested` hold. */
 export function triggerLaUltimaOrden(
-  world: World, storage?: RunSaveStorageLike | null, memoryOverride?: Pick<NarrativeMemory, 'facts'>,
+  world: World, storage?: RunSaveStorageLike | null, memoryOverride?: Pick<NarrativeMemory, 'facts'>, untold = false,
 ): LaUltimaOrdenResult {
   if (world.netRole === 'client') {
     return { ok: false, reason: 'client_readonly', fallbackPlayerCarvesNames: false, anhelLanternUnlit: false, lines: [] };
@@ -303,7 +322,7 @@ export function triggerLaUltimaOrden(
   st.laUltimaOrdenTriggered = true;
   st.anhelLanternUnlit = true;
   recordStoryFact(world, LA_ULTIMA_ORDEN_SCENE.factId, storage);
-  pushLines(world, st, 'la_ultima_orden', LA_ULTIMA_ORDEN_SCENE.lines, LA_ULTIMA_ORDEN_SCENE.factId);
+  if (!untold) tellLaUltimaOrden(world);
   return {
     ok: true, factId: LA_ULTIMA_ORDEN_SCENE.factId,
     fallbackPlayerCarvesNames: false, anhelLanternUnlit: true, lines: LA_ULTIMA_ORDEN_SCENE.lines,

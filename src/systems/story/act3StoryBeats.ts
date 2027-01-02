@@ -11,6 +11,8 @@ import {
   resolveVeyraParley, startFirstEchoMirror, startNeraEncounter, triggerAct3FirstRoomEcho, triggerAnhelRecruitment,
   triggerMaraConfession, triggerRehearsedConversation, triggerWrongMemoryRoom,
 } from '../act3StorySystem';
+import { isStagedSceneOn } from '../../core/narrative/sceneDirector';
+import { getNarrativeMemory } from '../../core/save/worldSaveStore';
 import { isDebtOn } from '../sahriDebt';
 import type { ActStoryScript, StoryAnchor, StoryBeat, StoryChoice } from './storyBeatTypes';
 import { isStoryTalking, queueStoryLines, type StoryLine } from './storyLinePlayer';
@@ -34,9 +36,16 @@ const listCopy = (copyId: Act3ListCopyId, label: string, sectorId: string, at: S
   },
 });
 
+/** The room is wrong about the gate, and not about who was there. */
+const whoWasLost = (world: World): string => {
+  const { act1GateSacrificedAllyId, fallenAllies } = getNarrativeMemory();
+  return `wrong_memory_${[act1GateSacrificedAllyId, ...fallenAllies].includes('ilsa') ? 'ilsa' : 'teo'}`;
+};
+
 const nera = (id: Act3NeraChoiceId): StoryChoice => ({
   id,
   label: ACT3_NERA_DECISION_OPTIONS[id].label,
+  stage: `nera_${id}`,
   run: (world) => (resolveNeraDecision(world, id).ok ? read(ACT3_NERA_DECISION_OPTIONS[id].summary) : []),
 });
 
@@ -89,9 +98,10 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
       done: ({ world }) => ensureAct3StoryState(world).wrongMemoryTriggered,
       ready: ({ sectorCalm, world }) => sectorCalm && !isDebtOn(world),
       collect: { label: 'Una compuerta que ya cruzaste', run: (world) => void triggerWrongMemoryRoom(world) },
+      stage: whoWasLost,
     },
     {
-      id: 'anhel', sectorId: 'relay_overlook', at: { fx: 0.3, fy: 0.6 }, figure: 'anhel',
+      id: 'anhel', sectorId: 'relay_overlook', at: { fx: 0.3, fy: 0.6 }, stage: 'anhel_joins',
       done: ({ has }) => has('act3.anhel.joined'),
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Un farol encendido', run: (world) => void triggerAnhelRecruitment(world) },
@@ -101,6 +111,7 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
       done: ({ world, has }) => ensureAct3StoryState(world).veyraEncountered || has('act3.veyra.parley'),
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Veyra, sin el arma en alto', run: (world) => void resolveVeyraParley(world) },
+      stage: 'veyra_parley',
     },
     {
       id: 'nine_minutes', sectorId: 'phase_cloister', at: { fx: 0.62, fy: 0.6 },
@@ -127,6 +138,8 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
         has('act3.echo.revealed') || ensureAct3StoryState(world).echoMirrorOutcome !== null || ensureAct3StoryState(world).echoMirrorActive,
       ready: ({ sectorCalm, world }) => sectorCalm && !isDebtOn(world),
       collect: { label: 'Un espejo sin reflejo', run: (world) => void startFirstEchoMirror(world) },
+      stage: 'first_echo_mirror',
+      answer: (world, knocked) => void resolveFirstEchoMirror(world, knocked ? 'answer' : 'silence'),
     },
     {
       id: 'mirror_answer', sectorId: 'static_promenade', at: { fx: 0.25, fy: 0.3 },
@@ -153,12 +166,14 @@ export const ACT3_STORY_SCRIPT: ActStoryScript = {
         ensureAct3StoryState(world).neraEncounterStarted || has('act3.nera.delivered') || has('act3.nera.rested') || has('act3.nera.severed'),
       ready: ({ sectorCalm }) => sectorCalm,
       collect: { label: 'Nera, bajo la cúpula', run: (world) => void startNeraEncounter(world) },
+      stage: 'nera_opens',
     },
     {
       id: 'nera_decision', sectorId: 'resonator_causeway', at: { fx: 0.5, fy: 0.3 },
       done: ({ world, has }) =>
         ensureAct3StoryState(world).neraDecision !== null || has('act3.nera.delivered') || has('act3.nera.rested') || has('act3.nera.severed'),
-      ready: ({ world }) => ensureAct3StoryState(world).neraEncounterStarted,
+      ready: ({ world }) => ensureAct3StoryState(world).neraEncounterStarted && !isStagedSceneOn(world),
+      waits: 'nera_opens',
       choices: [nera('delivered'), nera('rested'), nera('severed')],
     },
     returnHomeBeat('sovereign_spire_arena', 'vs2_v8_aether_sovereign'),

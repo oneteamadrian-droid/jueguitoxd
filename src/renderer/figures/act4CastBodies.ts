@@ -15,7 +15,7 @@ import { type FigurePose, type Motion } from './figurePose';
 export type Act4AshArchetype = 'harrier' | 'aegis_warden';
 export interface GoranLealLook { readonly braced: boolean; readonly collarUp: boolean; }
 export interface Act4EnemyLook { readonly archetype: Act4AshArchetype; readonly charged: boolean; }
-export interface GoranLealDrawOpts { readonly facing?: number; readonly pose?: FigurePose; readonly scale?: number; readonly braced?: boolean; readonly collarUp?: boolean; }
+export interface GoranLealDrawOpts { readonly facing?: number; readonly pose?: FigurePose; readonly scale?: number; readonly braced?: boolean; readonly collarUp?: boolean; readonly unarmed?: boolean; }
 
 export const goranLealLookKey = (look: GoranLealLook): string => `act4:goran_leal:${look.braced ? 'braced' : 'weary'}:${look.collarUp ? 'hood' : 'open'}`;
 export const act4EnemyLookKey = (look: Act4EnemyLook): string => `act4:${look.archetype}:${look.charged ? 'charged' : 'calm'}`;
@@ -112,7 +112,7 @@ export function drawGoranLealFigure(ctx: CanvasRenderingContext2D, x: number, y:
   ctx.translate(x, y);
   drawFigure(ctx, {
     figure: GORAN_LEAL_FIGURE, look, lookKey: goranLealLookKey(look), actor: GORAN_LEAL_ACTOR,
-    state: { pose: opts.pose ?? 'idle', clock }, facing: opts.facing ?? 0, radius: GORAN_LEAL_FIGURE.radius, x, y, scaleX: scale, scaleY: scale, flash: 0,
+    state: { pose: opts.pose ?? 'idle', clock }, facing: opts.facing ?? 0, radius: GORAN_LEAL_FIGURE.radius, x, y, scaleX: scale, scaleY: scale, flash: 0, bare: opts.unarmed,
   });
   ctx.restore();
 }
