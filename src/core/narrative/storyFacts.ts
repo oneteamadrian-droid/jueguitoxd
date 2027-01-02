@@ -143,3 +143,9 @@ export function recordStoryFact(
   const replaced: readonly string[] = EXCLUSIVE_FACT_GROUPS.find((group) => group.includes(id)) ?? [];
   updateNarrativeMemory({ facts: [...memory.facts.filter((f) => !replaced.includes(f)), id] }, storage);
 }
+
+/** What is said of somebody who is missing changes the day they are laid to rest. */
+export function doesRestAllow(line: { readonly requiresAllyLost?: string; readonly requiresAllyRested?: string; readonly untilTheyRest?: true }, restedNames: readonly string[] = []): boolean {
+  if (line.requiresAllyRested && !restedNames.includes(line.requiresAllyRested)) return false;
+  return !(line.untilTheyRest && line.requiresAllyLost && restedNames.includes(line.requiresAllyLost));
+}

@@ -25,6 +25,7 @@ import { bringBack, doesNadirCoverYou, getCompanion, isFairTarget } from './comp
 import { isRoomPacified, layBodyOnTheFloor } from './corpseRising';
 import { filterAt, isUnderRoof, soak } from './corrosiveRain';
 import { addToLine, openLine, sendAway, setLineProp, shootFromLine } from './lineSoldiers';
+import { returnEchoToRoom } from './fallenEchoSystem';
 import { getLine, type LineRunState, type LineSoldier } from './lineSoldierTypes';
 import { assignReinforcementMareaRank, assignRoomMareaRanks } from './mareaMorale';
 import { createSquadAllyWound } from './squadAllyTypes';
@@ -222,13 +223,16 @@ function sendAssault(world: World, floor: Floor, line: LineRunState, b: Battle):
     if (count > 0) b.waiting.push(...Array.from({ length: crowdFor(count, world.playerCount) }, () => flank));
   }
   if (isKaelUp(line)) interruptStoryLines(world, [{ speaker: 'kael', text: order }]);
-  if (index === DEPOSITO_ASSAULTS.length - 1) bringNadir(world, line);
+  if (index === DEPOSITO_ASSAULTS.length - 1) bringNadir(world, floor, line);
   if (index === 2) bringTheDead(world, floor, line, b);
   else if (b.lured.length === 0) settle(world, line, b);
 }
 
 /** «Todos» is also whoever had been taken behind the line: with a tower there, she knows what for. */
-function bringNadir(world: World, line: LineRunState): void {
+function bringNadir(world: World, { sector, state }: Floor, line: LineRunState): void {
+  // It was in this assault that she fell. If she did, this is when she is there.
+  const zone = sector.encounterZones.find((z) => z.zoneId === DEPOSITO_ZONE);
+  if (zone) returnEchoToRoom(world, sector, state, zone, true);
   const tower = line.props.find((p) => p.kind === 'tower');
   if (tower && !isTowerDown() && bringBack(world, 'nadir', { x: tower.x, y: tower.y + 30 })) say(world, TOWER_LINES.everybody, 'nadir');
 }

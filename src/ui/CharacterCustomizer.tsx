@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ARMOR_SWATCHES, CHARACTER_PRESETS, randomizeCharacterAppearance, summarizeAppearance, VISOR_SWATCHES } from '../core/character';
 import { getHeroKit, heroKitKey, wearKit } from '../core/heroKit';
-import { loadOutfits, saveOutfits, type OutfitRack } from '../core/outfits';
+import { loadOutfits, loadPlayerName, PLAYER_NAME_MAX, saveOutfits, savePlayerName, type OutfitRack } from '../core/outfits';
 import type { CharacterAppearance, WeaponId } from '../core/types';
 import type { RpgClassId } from '../data/classes';
 import { KIT_OPTIONS, SECOND_SWATCHES, type HeroKit, type KitPartKey, type KitSwatch } from '../data/heroKit';
@@ -164,6 +164,7 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
   const [tab, setTab] = useState<WardrobeTab>('outfits');
   const [turned, setTurned] = useState(false);
   const [armed, setArmed] = useState(true);
+  const [plate, setPlate] = useState(loadPlayerName);
   const kit = getHeroKit(appearance);
   const wear = (patch: Partial<HeroKit>): void => onChange(wearKit(appearance, patch));
   const open = (next: WardrobeTab): void => {
@@ -206,6 +207,23 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
               <button type="button" data-testid="arm-preview-button" onClick={() => setArmed(!armed)} className="y2k-btn-ghost min-h-[44px] text-sm font-bold cursor-pointer">
                 {armed ? 'Sin arma' : 'Con arma'}
               </button>
+              <label className="md:col-span-2 [@media(max-height:500px)]:!col-span-1 flex flex-col gap-1 text-sm font-bold text-[#c9973e]">
+                Nombre en la placa
+                <input
+                  type="text"
+                  data-testid="plate-name-input"
+                  value={plate}
+                  maxLength={PLAYER_NAME_MAX}
+                  placeholder="Tres"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    setPlate(event.target.value);
+                    savePlayerName(event.target.value);
+                  }}
+                  className="select-text w-full min-w-0 min-h-[44px] bg-[#0b0c10] border border-[#3a3e47] focus:border-[#c9973e] outline-none px-3 text-base font-normal text-[#e5dfd2]"
+                />
+              </label>
             </div>
             <dl className="m-0 hidden md:grid grid-cols-[84px_1fr] gap-x-2 gap-y-1 text-sm landscape-short-hide">
               {WORN.map(([part, title]) => (

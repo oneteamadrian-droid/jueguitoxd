@@ -91,7 +91,7 @@ function prepareConnectedActCampaignRun(
     return act;
   }
   clearCityHubState(ctrl.world);
-  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle);
+  beginWorldCampaignExpedition(ctrl.world, act.id, routeStyle, true);
   ctrl.world.route.biomeOverrideIndex = act.biomeIndex;
   ctrl.world.resetRun(ctrl.world.seed, false, act.startingStage, false, undefined, false);
   ctrl.world.route.biomeOverrideIndex = act.biomeIndex;

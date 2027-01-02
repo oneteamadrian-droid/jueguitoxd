@@ -82,6 +82,7 @@ function safestStep(rig: Rig, awake: readonly Foe[], solids: ReturnType<typeof g
   world.projectiles.forEachActive((b) => {
     if (b.owner === 'enemy' && far(b, p) < 420) shots.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.radius });
   });
+  const blasts = [...world.mortarTelegraphs, ...(world.runtime.fallenEcho?.pendingCharges ?? []).map((c) => ({ x: c.targetX, y: c.targetY, radius: c.radius }))];
   let best = -Infinity;
   let out: [number, number] = [0, 0];
   for (let i = -1; i < 16; i++) {
@@ -93,7 +94,7 @@ function safestStep(rig: Rig, awake: readonly Foe[], solids: ReturnType<typeof g
       if (Math.hypot(b.x + b.vx * t - p.x - dx * speed * t, b.y + b.vy * t - p.y - dy * speed * t) < p.radius + b.r + 9) { danger += 900 * (0.55 - t); break; }
     }
     const q = { x: p.x + dx * 90, y: p.y + dy * 90 };
-    for (const m of world.mortarTelegraphs) if (far(q, m) < m.radius + 26) danger += far(p, m) < m.radius + 26 ? 260 - far(q, m) : 160;
+    for (const m of blasts) if (far(q, m) < m.radius + 26) danger += far(p, m) < m.radius + 26 ? 260 - far(q, m) : 160;
     for (const z of world.statusZones) if (z.ownerSlot === undefined && far(q, z) < z.radius + 14) danger += 260 - far(q, z);
     for (const e of awake) {
       const d = far(q, e);

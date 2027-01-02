@@ -6,7 +6,7 @@ import { SnapshotDeltaDecoder, SnapshotDeltaEncoder } from '../engine/net/netSna
 import { SeededRng } from '../engine/SeededRng';
 import { CHARACTER_PRESETS, HELMET_OPTIONS, sanitizeAppearance, SHOULDER_OPTIONS, BACK_GEAR_OPTIONS } from './character';
 import { getHeroKit, randomKit, wearKit } from './heroKit';
-import { OUTFIT_HOOKS, sanitizeOutfits } from './outfits';
+import { cleanPlayerName, loadPlayerName, OUTFIT_HOOKS, PLAYER_NAME_MAX, sanitizeOutfits, savePlayerName, UNNAMED_SEAT } from './outfits';
 import { applyNetSnapshot, buildNetSnapshot, ClientMirrorState } from './netSnapshot';
 import type { CharacterAppearance, GameEvents } from './types';
 import { World } from './World';
@@ -60,6 +60,29 @@ test('The rack of outfits always has the same hooks and only valid looks', () =>
   assert.equal(rack.length, OUTFIT_HOOKS);
   assert.deepEqual(rack[0], CHARACTER_PRESETS[2].appearance);
   assert.equal(rack[1], null);
+});
+
+test('The name on the plate is kept clean on this device, and it is the one of whoever plays alone', () => {
+  assert.equal(cleanPlayerName('  Ana\u0000  <b>María</b> '), 'Ana bMaríab');
+  assert.equal(cleanPlayerName('x'.repeat(40)).length, PLAYER_NAME_MAX);
+  const kept = new Map<string, string>();
+  const scope = globalThis as unknown as { window?: unknown };
+  const before = scope.window;
+  const alone = (): string => {
+    const world = new World(new EventBus<GameEvents>(), 'PLACA');
+    world.resetRun('PLACA', false);
+    return world.player.name;
+  };
+  assert.equal(alone(), UNNAMED_SEAT);
+  scope.window = { localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } };
+  try {
+    savePlayerName('Adrián');
+    assert.equal(loadPlayerName(), 'Adrián');
+    assert.equal(alone(), 'Adrián');
+  } finally {
+    if (before === undefined) delete scope.window;
+    else scope.window = before;
+  }
 });
 
 test('A guest sees the clothes, the parts and the notches of whoever hosts', () => {

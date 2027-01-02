@@ -4,7 +4,7 @@ import type { EliteAffixId } from '../data/encounters';
 import type { RpgFactionId } from '../data/rpgCore';
 import type { BossVariantId, ExtendedEliteAffixId } from '../data/rpgEncounters';
 import type { SpatialEntry } from '../engine/SpatialHashGrid';
-import type { SquadAllyId } from '../systems/squadAllyTypes';
+import type { FallenAllyId } from '../data/squadAllies';
 import type { EnemyVerbRuntimeState, RuleEliteAffixId, TelegraphTier } from './enemyVerbTypes';
 import type { EnemyFactionState } from './factionTypes';
 import type { EchoNameState } from './narrative/echoNameTypes';
@@ -30,6 +30,21 @@ export interface EnemyTrailPoint {
   x: number;
   y: number;
   r: number;
+}
+
+/** Clock of somebody of yours who came back. Guests only get the three first, which are what is drawn. */
+export interface FallenEchoState {
+  cooldown: number;
+  shieldTimer: number;
+  shieldAngle: number;
+  /** Where Nadir stands. She does not leave it. */
+  postX?: number;
+  postY?: number;
+  /** Shots of this volley, or names of this list, already out. */
+  step?: number;
+  clock?: number;
+  /** Lists already said: in a squad, the third name goes around. */
+  lists?: number;
 }
 
 export interface EnemyEntity extends SpatialEntry, EnemyFactionState {
@@ -106,8 +121,8 @@ export interface EnemyEntity extends SpatialEntry, EnemyFactionState {
   /** Rule-altering elite affixes (unique, max 3); every combat, render and net hook reads this list. */
   ruleAffixes?: RuleEliteAffixId[];
   rivalFactionId?: RpgFactionId;
-  fallenEchoAllyId?: SquadAllyId;
-  fallenEchoState?: { cooldown: number; shieldTimer: number; shieldAngle: number };
+  fallenEchoAllyId?: FallenAllyId;
+  fallenEchoState?: FallenEchoState;
   /** Set on a named Resonante from its spawn and on a Fallen Echo once it wavers. */
   echoName?: EchoNameState;
   verbState?: EnemyVerbRuntimeState;

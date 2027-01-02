@@ -5,7 +5,7 @@ import type { World } from '../World';
 import { AMMO_TABLE, getPickupCalibre } from '../../data/ammoTable';
 import { isDescentCue } from '../../data/descent';
 import { CATALYST_MAP, RUN_FANTASY_MAP } from '../../data/runFantasies';
-import { FALLEN_ECHO_NAMES, isSquadAllyId } from '../../data/squadAllies';
+import { FALLEN_ECHO_NAMES, isFallenAllyId } from '../../data/squadAllies';
 import { SYNERGY_TIER_THRESHOLDS } from '../../data/synergyBalance';
 import { avoidDangerHue, ELEMENTAL_LIGHT_HEX, FRIENDLY_WARM_HEX } from '../../data/visualPalette';
 import { playCombatPresentationFx } from './combatPresentationFx';
@@ -281,7 +281,7 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
       replayCue(world, ev);
       break;
     case 'echo_spawn':
-      if (isSquadAllyId(ev.kind)) {
+      if (isFallenAllyId(ev.kind)) {
         world.spawnShockwave(x, y, 92, ELEMENTAL_LIGHT_HEX.void, 0.36);
         world.bus.emit('fallenEchoSpawned', { enemyId: -1, allyId: ev.kind, name: FALLEN_ECHO_NAMES[ev.kind], x, y });
       }
@@ -302,6 +302,8 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'echo_shield_block':
     case 'echo_charge':
     case 'echo_blast':
+    case 'echo_warning':
+    case 'echo_light':
     case 'repetidor_phrase':
     case 'repetidor_blast':
     case 'portavoz_phrase':

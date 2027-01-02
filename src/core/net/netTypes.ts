@@ -6,7 +6,7 @@ import type { LevantadoInfection } from '../../data/infection';
 import type { EquipmentInstance, EquipmentSlot } from '../../data/equipment';
 import type { RelicId } from '../../data/relics';
 import type { CatalystId, RunFantasyId } from '../../data/runFantasies';
-import type { SquadAllyId } from '../../data/squadAllies';
+import type { FallenAllyId } from '../../data/squadAllies';
 import type { FallenEchoSatchelCharge } from '../../systems/fallenEchoSystem';
 import type { NetCompanion } from '../../systems/companionTypes';
 import type { NetLine } from '../../systems/lineSoldierTypes';
@@ -148,6 +148,7 @@ export type CombatPresentationFxType =
   | 'echo_shield_block'
   | 'echo_charge'
   | 'echo_blast'
+  | 'echo_warning' | 'echo_light'
   | 'repetidor_phrase'
   | 'repetidor_blast'
   | 'portavoz_phrase'
@@ -393,7 +394,7 @@ export interface NetWorldSnapshot {
     rpgAffix?: ExtendedEliteAffixId;
     bossVariantId?: BossVariantId;
     verbVisual?: NetEnemyVerbVisual;
-    fallenEchoAllyId?: SquadAllyId;
+    fallenEchoAllyId?: FallenAllyId;
     fallenEchoState?: EnemyEntity['fallenEchoState'];
     echoName?: EnemyEntity['echoName'];
     risenFromCorpseId?: number;

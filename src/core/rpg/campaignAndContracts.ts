@@ -93,6 +93,8 @@ export interface WorldCampaignRunContext {
   isHubMode: boolean;
   actId: CampaignActId;
   routeStyle: CampaignRouteStyleId;
+  /** The act is walked on a connected map, and not room by room. */
+  isOnMap?: boolean;
   heavyHitTakenThisRoom: boolean;
   secretOpenedCount: number;
   roomsClearedInRun: number;
@@ -131,12 +133,14 @@ export function beginWorldCampaignExpedition(
   world: World,
   actId: CampaignActId,
   routeStyle: CampaignRouteStyleId,
+  isOnMap = false,
 ): void {
   const ctx = getWorldCampaignContext(world);
   ctx.inCampaignExpedition = true;
   ctx.isHubMode = false;
   ctx.actId = actId;
   ctx.routeStyle = routeStyle;
+  ctx.isOnMap = isOnMap;
   ctx.heavyHitTakenThisRoom = false;
   ctx.secretOpenedCount = 0;
   ctx.roomsClearedInRun = 0;

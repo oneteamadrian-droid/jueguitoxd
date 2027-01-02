@@ -68,6 +68,7 @@ import { tickFurnaceQueue } from './furnaceQueue';
 import { closeLine } from './lineSoldiers';
 import { tickSahriDebt } from './sahriDebt';
 import { tickDeposito } from './depositoBattle';
+import { ensureFallenEchoRunState } from './fallenEchoSystem';
 import { tickFalseVoice } from './falseVoice';
 import { tickAnhelStand } from './anhelStand';
 import { tickFollower } from './follower';
@@ -273,6 +274,7 @@ export function enterWorldRegion(
     gateTransition: null,
   };
   world.runtime.worldRegion = state;
+  if (world.netRole !== 'client') ensureFallenEchoRunState(world);
   hydrateWorldRegionFromWorldSave(world);
   initBastionRegionSession(world, region, state);
   hydrateSectorIntoWorld(world, region, targetSector, state, resolvedSpawn);

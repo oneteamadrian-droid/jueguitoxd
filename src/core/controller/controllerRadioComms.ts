@@ -11,7 +11,7 @@ import { RADIO_COMMS_MAP, type RadioCommDef, type RadioSpeakerId, type RadioTrig
 import { DIAL_RULES, VOICE_RULES } from '../../data/radioVoiceRules';
 import type { VoiceId } from '../../data/radioVoices';
 import { isSceneRadioCommId, SCENE_RADIO_COMMS_MAP } from '../../data/scenes';
-import type { SquadAllyId } from '../../data/squadAllies';
+import type { FallenAllyId, SquadAllyId } from '../../data/squadAllies';
 import type { RadioSetEnd } from '../../engine/audio/sfxRadioDial';
 import { commitCopiedHabitOnPlayerDeath } from '../../systems/levantadoBehavior';
 import { resolveDeathCause, selectRadioComm, type RadioRunLog } from '../../systems/radioComms';
@@ -60,7 +60,7 @@ function transmit(
   state: ControllerState,
   trigger: RadioTrigger,
   act = currentAct(ctrl),
-  ally: SquadAllyId | null = getActiveSquadAllyId(ctrl.world),
+  ally: FallenAllyId | null = getActiveSquadAllyId(ctrl.world),
   replyTo?: RadioSpeakerId | null,
   echoName?: EchoNameId,
   posesAs: RadioSpeakerId | null = null,

@@ -52,6 +52,8 @@ export interface PenStyle {
   readonly inkWidth?: number;
   /** How dark the contour gets on the side away from the light, 0 to 1. */
   readonly rimShade?: number;
+  /** The same body in other materials: what a recording leaves of somebody who was painted alive. */
+  readonly recast?: { readonly material: (m: Material) => Material; readonly color: (hex: string) => string };
 }
 
 export interface ShapeOptions {
@@ -189,6 +191,8 @@ export class Pen {
       ctx.stroke();
       return;
     }
+    const { recast } = this.style;
+    if (recast) m = recast.material(m);
     ctx.fillStyle = this.lit(m, pts);
     ctx.fill();
     const grain = m.grain && getGrainPattern(ctx, m.grain);
@@ -305,7 +309,7 @@ export class Pen {
     if (this.rimPass) return;
     this.trace(pts, 0.4, false);
     this.ctx.globalAlpha = alpha;
-    this.ctx.fillStyle = color;
+    this.ctx.fillStyle = this.cast(color);
     this.ctx.fill();
     this.ctx.globalAlpha = 1;
   }
@@ -315,10 +319,14 @@ export class Pen {
     if (this.rimPass) return;
     const { ctx } = this;
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = color;
+    ctx.fillStyle = this.cast(color);
     this.ellipsePath(x, y, rx, ry);
     ctx.fill();
     ctx.globalAlpha = 1;
+  }
+
+  private cast(hex: string): string {
+    return this.style.recast?.color(hex) ?? hex;
   }
 
   private ellipsePath(x: number, y: number, rx: number, ry: number): void {
@@ -336,7 +344,7 @@ export class Pen {
   /** Line inside a volume: seam, fold, crack. */
   line(color: string, width: number, pts: Pts, alpha = 1): void {
     if (this.rimPass) return;
-    this.strokePath(color, width, pts, alpha);
+    this.strokePath(this.cast(color), width, pts, alpha);
   }
 
   /** Thin thing that sticks out: antenna, cable, thread. It keeps its contour. */
@@ -344,7 +352,7 @@ export class Pen {
     if (this.rimPass) this.strokePath(this.style.rim, width + 2, pts, 1);
     else {
       this.strokePath(this.style.ink, width + 0.9, pts, 1);
-      this.strokePath(color, width, pts, 1);
+      this.strokePath(this.cast(color), width, pts, 1);
     }
   }
 

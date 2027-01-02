@@ -49,6 +49,7 @@ import { spawnArenaBoss } from './enemyAI/arenaBossAI';
 import { isActFinaleZone, spawnActFinaleBoss } from './regionActBoss';
 import { closeZoneClimax, getZoneClimax, midBossName, startZoneClimax } from './roomClimax';
 import { assignRuleEliteAffix } from './enemyAI/ruleEliteAffixes';
+import { returnEchoToRoom } from './fallenEchoSystem';
 import { maybeInjectRivalHunterElite } from './factionWorldState';
 import {
   BASTION_REGION_ID,
@@ -166,7 +167,9 @@ export function triggerRegionEncounterZone(
   const wholeRoom = isWholeRoomZone(world, state.regionId, sector, zone);
   world.room.enemySpawns = wholeRoom ? collectRoomFightSpawns(world, sector, state) : collectWalkableZoneSpawns(sector, state, zone);
   spawnZoneSquad(world, sector, state, zone);
-  if (wholeRoom && state.activeEncounterZoneId === zone.zoneId) settleRoomFight(world, sector, state);
+  if (!wholeRoom || state.activeEncounterZoneId !== zone.zoneId) return;
+  settleRoomFight(world, sector, state);
+  returnEchoToRoom(world, sector, state, zone);
 }
 
 function spawnZoneSquad(

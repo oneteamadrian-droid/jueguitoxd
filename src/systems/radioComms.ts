@@ -8,7 +8,7 @@ import type { BossArchetypeId } from '../core/types';
 import type { World } from '../core/World';
 import { RADIO_COMMS, type RadioCommDef, type RadioSpeakerId, type RadioTrigger } from '../data/radioCommsCatalog';
 import type { EchoNameId } from '../data/echoNames';
-import type { SquadAllyId } from '../data/squadAllies';
+import type { FallenAllyId } from '../data/squadAllies';
 
 export const RADIO_COMM_VISIBLE_MS = 4500;
 export const RADIO_QUEUE_MAX = 2;
@@ -27,7 +27,7 @@ export interface RadioContext {
   readonly riftPressure: number;
   readonly memory: NarrativeMemory;
   readonly log: RadioRunLog;
-  readonly ally?: SquadAllyId | null;
+  readonly ally?: FallenAllyId | null;
   /** Living boss, if any. */
   readonly boss?: BossArchetypeId | null;
   /** Speaker the player just answered with two mic knocks (`knock_reply`). */
