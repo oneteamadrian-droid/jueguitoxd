@@ -51,7 +51,7 @@ export function drawHubStationHalo(
   ctx.restore();
 }
 
-/** Rest, known or neither, for the eight names of the local player's own save. */
+/** Rest, known or neither, for each name of the local player's own save. */
 function nameSlots(): string {
   const memory = getNarrativeMemory();
   return ECHO_NAME_LIST.map(({ id }) => {

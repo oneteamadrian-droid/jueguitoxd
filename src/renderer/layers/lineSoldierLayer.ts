@@ -3,7 +3,9 @@
  * name; who they carry, the mouth of the furnace, your place in the queue and the roof that fell. `GpuPen` runs the same
  * calls: keep to fills, strokes, gradients and text.
  */
+import type { Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
+import { TOWER_BREAK } from '../../data/breakingPoints';
 import { LINE_KIND_MAP, type LineKind, type LineSide } from '../../data/lineSoldiers';
 import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, BRUN_ROLE_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, getPalette, MUZZLE_WARM_WHITE_HEX, PROP_GLOW_HEX } from '../../data/visualPalette';
 import { getReduceMotionPreference } from '../../systems/atmosphereAndCamera';
@@ -18,7 +20,7 @@ import { getHubResidentFigure } from '../figures/hubResidents';
 import { LINE_FIGURES, type LineUniform } from '../figures/lineFigures';
 import { MAREA_ACOMPASADOR, MAREA_MUDO, MAREA_ORILLERO, mareaLookKey, type MareaSoldierLook } from '../figures/mareaSoldiers';
 import { FIRE_MOUTH } from '../figures/props/descentProps';
-import { COUNTING_BOX, LITTER_BED, ROOF_SLAB, WATCH_TOWER, type SlabLook } from '../figures/props/lineProps';
+import { COUNTING_BOX, LEFT_LANTERN, LITTER_BED, ROOF_SLAB, TOWER_RUIN, towerLean, WATCH_TOWER, type SlabLook } from '../figures/props/lineProps';
 import { getBodySprite, stampSprite } from '../figures/remainsArt';
 import { YHARA_FIGURE } from '../figures/yharaFigure';
 import { lerp } from './drawUtils';
@@ -114,8 +116,8 @@ function drawPlace(ctx: CanvasRenderingContext2D, p: LineProp): void {
   ctx.restore();
 }
 
-/** The roof is about to come down here: the circle every blow from above has. */
-function drawCrack(ctx: CanvasRenderingContext2D, world: World, p: LineProp, clock: number): void {
+/** Something is about to come down here: the circle every blow from above has. */
+function drawCrack(ctx: CanvasRenderingContext2D, world: World, p: Vec2, clock: number, reachPx = 58): void {
   const { danger } = getPalette(world.room.biomeId);
   ctx.save();
   ctx.translate(p.x, p.y + 8);
@@ -123,12 +125,25 @@ function drawCrack(ctx: CanvasRenderingContext2D, world: World, p: LineProp, clo
   ctx.globalAlpha = 0.2;
   ctx.fillStyle = FIGURE_HEX.ink;
   ctx.beginPath();
-  ctx.arc(0, 0, 58, 0, Math.PI * 2);
+  ctx.arc(0, 0, reachPx, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 0.6 + 0.3 * Math.sin(clock * 18);
   ctx.strokeStyle = danger;
   ctx.lineWidth = 2.4;
   ctx.stroke();
+  ctx.restore();
+}
+
+/** Whole, leaning over the leg it has lost, or on the floor. */
+function drawTower(ctx: CanvasRenderingContext2D, p: LineProp): void {
+  if (p.amount >= 1) {
+    drawRegionProp(ctx, TOWER_RUIN, null, '', p.x, p.y + 10);
+    return;
+  }
+  ctx.save();
+  ctx.translate(p.x, p.y + 10);
+  ctx.rotate(towerLean(p.amount));
+  drawRegionProp(ctx, WATCH_TOWER, null, '', 0, 0);
   ctx.restore();
 }
 
@@ -161,7 +176,10 @@ export function appendLineYSortItems(queue: YSortableItem[], world: World, alpha
     if (p.kind === 'fire_mouth') push(p.y, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, FIRE_MOUTH, null, '', p.x, p.y, getReduceMotionPreference() ? 0 : clock));
     else if (p.kind === 'place') push(-980, SORT_SUBLAYER.rubble, (ctx) => drawPlace(ctx, p));
     else if (p.kind === 'body') push(p.y + 6, SORT_SUBLAYER.rubble, (ctx) => drawBody(ctx, p));
-    else if (p.kind === 'tower') push(p.y + 12, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, WATCH_TOWER, null, '', p.x, p.y + 10));
+    else if (p.kind === 'tower') {
+      push(p.y + 12, SORT_SUBLAYER.prop, (ctx) => drawTower(ctx, p));
+      if (p.amount > 0 && p.amount < 1) push(-980, SORT_SUBLAYER.rubble, (ctx) => drawCrack(ctx, world, p, clock * (0.4 + p.amount), TOWER_BREAK.fallPx));
+    } else if (p.kind === 'lantern') push(p.y + 2, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, LEFT_LANTERN, null, '', p.x, p.y + 4));
     else if (p.kind === 'crate') push(p.y + 2, SORT_SUBLAYER.prop, (ctx) => drawRegionProp(ctx, COUNTING_BOX, null, '', p.x, p.y + 16));
     else if (p.amount < 0) push(-980, SORT_SUBLAYER.rubble, (ctx) => drawCrack(ctx, world, p, clock));
     else {

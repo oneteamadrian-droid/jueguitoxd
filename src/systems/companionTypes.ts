@@ -46,10 +46,25 @@ export interface CompanionRunState {
   /** Refuge where Leal was last paid. */
   tolledAt: string | null;
   said: string[];
+  /** The minute of Anhel (`anhelStand.ts`). Never saved: a loaded run starts it again. */
+  stand?: AnhelStand | null;
+  standIn?: number;
+}
+
+export interface AnhelStand extends Vec2 {
+  readonly sectorId: string;
+  phase: 'walk' | 'names' | 'farewell';
+  clock: number;
+  /** Names already said. */
+  index: number;
+  groupIn: number;
+  raised: number;
+  /** Nobody is hearing the name he is at. */
+  isCut: boolean;
 }
 
 /** What a guest needs to draw one. */
-export type NetCompanion = Pick<CompanionEntity, 'id' | 'x' | 'y' | 'facing' | 'lit' | 'names' | 'up'> & {
+export type NetCompanion = Pick<CompanionEntity, 'id' | 'x' | 'y' | 'facing' | 'lit' | 'names' | 'up' | 'stands'> & {
   readonly wound: NetSquadAllyWound;
   readonly shot?: Vec2;
 };

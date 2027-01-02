@@ -140,7 +140,7 @@ function refreshMarkers(d: DriverState, ctx: StoryBeatContext, open: readonly St
   const standing = [trail, caller].filter((p) => p !== null);
   d.markers = [];
   for (const { beat, ...m } of wanted) {
-    const thing = beat.at?.exact?.(sector);
+    const thing = beat.at?.exact?.(sector, ctx.world);
     // Of several answers about one thing, the first goes on it and the rest around.
     const beside = thing ? { fx: thing.x / sector.widthPx, fy: thing.y / sector.heightPx } : beat.at;
     const spot = d.spots.get(keyOf(m)) ?? (thing && ![...d.spots.values()].some((t) => t.x === thing.x && t.y === thing.y) ? thing : null) ??
@@ -252,7 +252,7 @@ export function updateStoryBeats(world: World, dt: number): void {
 
   const open = [...script.beats, ...ROOM_BEATS].filter((b) => (!b.sectorId || b.sectorId === ctx.sectorId) && !b.done(ctx) && (b.ready?.(ctx) ?? true));
   const auto = open.find((b) => b.auto);
-  if (auto) play(world, script, d, { run: auto.auto!, stage: auto.stage, answer: auto.answer, at: auto.at?.exact?.(getActiveWorldRegion(world)!.sector) ?? placeStoryMarker(getActiveWorldRegion(world)!.sector, auto.at, [], script.ownedNodeIds, crowdOf(world, stageKey(world, auto.stage))) ?? world.player });
+  if (auto) play(world, script, d, { run: auto.auto!, stage: auto.stage, answer: auto.answer, at: auto.at?.exact?.(getActiveWorldRegion(world)!.sector, world) ?? placeStoryMarker(getActiveWorldRegion(world)!.sector, auto.at, [], script.ownedNodeIds, crowdOf(world, stageKey(world, auto.stage))) ?? world.player });
   refreshMarkers(d, ctx, open.filter((b) => !b.auto), script.ownedNodeIds);
   for (const b of open) {
     if (!b.opening || d.opened.has(b.id)) continue;

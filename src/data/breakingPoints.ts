@@ -26,6 +26,8 @@ export const TOWER_BREAK = {
 } as const;
 
 export const TOWER_LINES = {
+  /** They had taken her behind the line with a bandage on. */
+  everybody: 'Todos, ha dicho. Yo también sé contar.',
   hit: 'Le han dado a una pata de la torre. Cruje, y Nadir no mira abajo.',
   kael: 'Nadir, baje de ahí. Es una orden.',
   stays: 'Si bajo, que sea porque me relevan.',
@@ -51,9 +53,9 @@ export const ANHEL_STAND = {
   knownSec: 3.8,
   unknownSec: 6.2,
   /** The dead of the crater get up in groups, far from you and never more than these at once. */
-  groupEverySec: 5.2,
+  groupEverySec: 7,
   group: 3,
-  maxAlive: 9,
+  maxAlive: 6,
   riseFromPx: 300,
   riseToPx: 520,
   playerGapPx: 210,
@@ -75,7 +77,7 @@ export const ANHEL_LINES = {
   unknown: (number: string, name: string): string => `${number}... ${name}. Creo que lo he dicho bien.`,
   done: 'Ocho. El doscientos doce lo dejo en blanco. Que se note que falta alguien.',
   dim: 'Que apague el farol',
-  dimLocked: (left: number): string => (left === 1 ? 'no te cree: falta un nombre por descansar' : `no te cree: faltan ${left} nombres por descansar`),
+  dimLocked: (left: number): string => (left === 1 ? 'no te cree: falta uno que descanse' : `no te cree: faltan ${left} que descansen`),
   dimmed: 'Sin luz, entonces. A ver si me acuerdo.',
   leave: 'Que se quede con ellos',
   left: 'Lleve usted el botiquín. Aquí ya no hace falta. Yo los entretengo.',

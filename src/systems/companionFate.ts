@@ -8,9 +8,10 @@ import { recordStoryFact, type StoryFactId } from '../core/narrative/storyFacts'
 import { getNarrativeMemory, updateNarrativeMemory } from '../core/save/worldSaveStore';
 import type { World } from '../core/World';
 import { COMPANIONS, type CompanionId } from '../data/companions';
+import type { FallenAllyId } from '../data/squadAllies';
 
 /** The ones who have a minute of their own. */
-export type BreakableCompanionId = 'nadir' | 'anhel';
+export type BreakableCompanionId = CompanionId & FallenAllyId;
 
 /** What is written when they come out of it. It does not happen twice. */
 export const SAVED_FACT: Readonly<Record<BreakableCompanionId, StoryFactId>> = { nadir: 'act4.nadir.relieved', anhel: 'act4.anhel.heard' };

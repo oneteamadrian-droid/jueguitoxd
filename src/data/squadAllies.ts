@@ -10,6 +10,12 @@ export function isSquadAllyId(value: unknown): value is SquadAllyId {
   return value === 'ilsa' || value === 'teo';
 }
 
+/** Everybody of yours who can be lost for good. Whoever is, comes back. */
+export const FALLEN_ALLY_IDS = [...SQUAD_ALLY_IDS, 'nadir', 'anhel'] as const;
+export type FallenAllyId = (typeof FALLEN_ALLY_IDS)[number];
+
+export const isFallenAllyId = (value: unknown): value is FallenAllyId => (FALLEN_ALLY_IDS as readonly unknown[]).includes(value);
+
 export interface SquadAllyDef {
   readonly id: SquadAllyId;
   readonly name: string;

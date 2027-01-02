@@ -1,6 +1,6 @@
 /** What lies on the floor with the line (`data/lineSoldiers.ts`): the litter somebody carries a body on and the roof that falls on Tres. Feet at y = 0. */
 import { FIGURE_HEX, PROP_HEX } from '../../../data/visualPalette';
-import { CANVAS_DARK, HOLE, INK, IRON, IRON_DARK, RUST, STONE, STONE_DARK, WOOD, WOOD_DARK, crate, lighter, prop, sandbags, slab } from './propKit';
+import { BRASS, CANVAS_DARK, HOLE, INK, IRON, IRON_DARK, RUST, STONE, STONE_DARK, WOOD, WOOD_DARK, crate, lighter, prop, sandbags, slab } from './propKit';
 
 /** Two poles and a tarp, seen from above at three quarters. The body goes on top. */
 export const LITTER_BED = prop<null>('line_litter', 22, [], (pen) => {
@@ -52,6 +52,39 @@ export const WATCH_TOWER = prop<null>('line_tower', 150, [], (pen) => {
   sandbags(pen, -44, 8, 2);
   slab(pen, RUST, 22, 8, 22, 7, 1);
 }, { width: 130, height: 190, originX: 65, originY: 158 });
+
+/** How much it leans with a leg gone, in radians. Whoever is up there leans with it. */
+export const towerLean = (amount: number): number => (amount <= 0 || amount >= 1 ? 0 : amount ** 1.5 * 0.3);
+
+/** What is left of it: two legs, the ladder across them and the floor on the ground. */
+export const TOWER_RUIN = prop<null>('line_tower_ruin', 60, [], (pen) => {
+  pen.oval(STONE_DARK, 6, 4, 58, 17);
+  pen.dot(FIGURE_HEX.ink, 4, 5, 62, 19, 0.5);
+  pen.limb(IRON_DARK, [-32, 2, -24, -46], 5.5, 3.6);
+  pen.limb(IRON, [-14, 6, 8, -30, 40, -22], 6, 4.4);
+  pen.at(18, 6, 0.32, () => {
+    slab(pen, WOOD_DARK, -34, 2, 70, 8, 1);
+    pen.shape(WOOD, [-36, -6, 34, -7, 26, -22, -28, -20], { round: 1 });
+    for (const x of [-20, -2, 15]) pen.line(INK, 1.1, [x * 1.1, -7, x * 0.9, -20], 0.6);
+    pen.line(INK, 2.2, [4, -6, 9, -13, 5, -21], 0.8);
+  });
+  // The ladder fell on top of everything, whole.
+  for (const dy of [0, 13]) pen.wire(PROP_HEX.iron, 2.6, [-46, -4 + dy, 30, -34 + dy]);
+  for (let i = 0; i < 7; i++) pen.line(PROP_HEX.straw, 2, [-40 + i * 11, -6 - i * 4.3, -40 + i * 11, 6 - i * 4.3], 0.85);
+  sandbags(pen, -58, 12, 2);
+  slab(pen, RUST, 38, 12, 24, 7, 1);
+}, { width: 170, height: 110, originX: 85, originY: 78 });
+
+/** The lantern of Anhel, on the floor and out. Soot up to the top of the glass. */
+export const LEFT_LANTERN = prop<null>('line_lantern', 24, [], (pen) => {
+  pen.dot(FIGURE_HEX.ink, 0, 2, 11, 4.5, 0.5);
+  slab(pen, BRASS, -6.5, 2, 13, 4, 1);
+  slab(pen, HOLE, -5, -2, 10, 11, 1);
+  pen.line(lighter(BRASS).light, 1, [-3, -11, -3, -4], 0.4);
+  for (const x of [-5.4, 5.4]) pen.wire(BRASS.dark, 1.5, [x, -2, x, -13]);
+  pen.shape(BRASS, [-6.5, -12, 6.5, -12, 3.4, -18, -3.4, -18], { round: 1 });
+  pen.wire(BRASS.mid, 1.5, [-5, -14, -6.5, -23, 0, -27, 6.5, -23, 5, -14]);
+}, { width: 44, height: 50, originX: 22, originY: 38 });
 
 /** Where somebody who cannot stand sits to count. */
 export const COUNTING_BOX = prop<null>('line_box', 24, [], (pen) => {

@@ -8,7 +8,7 @@ import { ECHO_NAMES, isEchoNameId } from '../../data/echoNames';
 import { notifyEchoNamePresentationCue, pushEchoNameVisualCue } from '../narrative/echoNamesCues';
 import { isSquadAllyId, SQUAD_ALLY_MAP } from '../../data/squadAllies';
 import { PORTAVOZ_REVEAL_TEXT, RESONANTE_PARAMS, RESONANTE_PHRASES } from '../../data/resonanteEntities';
-import { ELEMENTAL_LIGHT_HEX, FIGURE_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { ACT1_LAMP_AMBER_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, FRIENDLY_WARM_HEX, HEAL_HEX, PICKUP_ROLE_HEX, PLAYER_THREAT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
 import type { CombatPresentationFx } from '../types';
 import type { World } from '../World';
 
@@ -186,6 +186,23 @@ export function playCombatPresentationFx(world: World, fx: CombatPresentationFx)
     // One of the five has done its own thing (`ODD_CUE`): mostly heard.
     case 'odd_cue':
       world.spawnParticles(x, y, FIGURE_HEX.noiseRim, 6, 90, [1.2, 2.6]);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    // The tower of the Deposito: a leg of it, and then all of it. And a lantern nobody holds any more.
+    case 'tower_hit':
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRust, 14, 210, [2, 4.6]);
+      world.spawnShockwave(x, y, radius, PLAYER_THREAT_HEX, 0.4);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'tower_falls':
+      world.spawnShockwave(x, y, radius, FIGURE_HEX.noiseRim, 0.34);
+      world.spawnParticles(x, y, FIGURE_HEX.noiseRust, 30, 300, [2.4, 6]);
+      world.spawnParticles(x, y, FIGURE_HEX.noiseSteel, 16, 220, [2, 5]);
+      world.addFloorDecal(x, y, 'scorch', FIGURE_HEX.ink, radius * 0.6, 0.5);
+      notifyEchoNamePresentationCue(world, fx);
+      break;
+    case 'lantern_out':
+      world.spawnParticles(x, y - 18, ACT1_LAMP_AMBER_HEX, 7, 46, [1.2, 2.4]);
       notifyEchoNamePresentationCue(world, fx);
       break;
     case 'levantado_fall':

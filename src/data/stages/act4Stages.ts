@@ -16,7 +16,8 @@ const inRow = (i: number): number => 54 + (i < 4 ? i : i + 1) * 34;
 const each = (spot: (i: number) => Partial<StageSpot>, name = soldier): Record<string, Partial<StageSpot>> => Object.fromEntries(EIGHT.map((i) => [name(i), spot(i)]));
 const WATCH_ROLES: Record<string, StageRole> = Object.fromEntries(EIGHT.map((i) => [soldier(i), { as: 'watch', variant: i }]));
 const FORMED = each((i) => ({ x: inRow(i), y: 0, face: FRONT, pose: 'idle', act: 1 }));
-const ROW_MIDDLE = inRow(4) - 34;
+/** The hole of the sergeant. */
+export const ROW_MIDDLE = inRow(4) - 34;
 const moon = (a: number): StageShot['lights'] => ({ near: { x: inRow(1), y: -40, r: 230, hex: COLD, a }, far: { x: inRow(6), y: -40, r: 230, hex: COLD, a } });
 
 /** A name, what was true of them, and a helmet on the ground. */

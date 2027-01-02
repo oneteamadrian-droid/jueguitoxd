@@ -69,6 +69,7 @@ import { closeLine } from './lineSoldiers';
 import { tickSahriDebt } from './sahriDebt';
 import { tickDeposito } from './depositoBattle';
 import { tickFalseVoice } from './falseVoice';
+import { tickAnhelStand } from './anhelStand';
 import { tickFollower } from './follower';
 import { tickRadioVoices } from './radioVoices';
 import { dressClimaxRoom, escapeFlight, findEntryGate, isClimaxPending, isFlightOn, tickRoomClimax } from './roomClimax';
@@ -335,6 +336,7 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   tickSahriDebt(world, sector, state, dt);
   tickDeposito(world, sector, state, dt);
   tickFalseVoice(world, sector, state, dt);
+  tickAnhelStand(world, sector, state, dt);
   holdCentinelaThreshold(world, state);
   let encounterTriggeredZoneId: string | null = null;
   let encounterClearedZoneId: string | null = null;

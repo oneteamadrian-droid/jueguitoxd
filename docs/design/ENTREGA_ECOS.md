@@ -27,7 +27,7 @@ Va en dos partes: primero **los dos puntos de quiebre** y todo lo que cambia cua
 
 ## Nadir: la torre (Depósito, cuarto asalto)
 
-Empieza si está arriba cuando Kael dice «Todos». Sube sola si un flanco se rompe, o si se lo pides tú cuando remataste a Lía. **Quien trae gente bastante para que ningún flanco se rompa no pasa por aquí.**
+Empieza cuando está arriba en el asalto de «Todos». Sube sola si un flanco se rompe, o si se lo pides tú cuando remataste a Lía. «Todos» también la cuenta a ella: si la habían retirado herida en esta batalla, vuelve vendada. Medido antes de añadirlo, caía herida mucho antes del cuarto asalto y nadie habría visto la torre. **Quien trae gente bastante para que ningún flanco se rompa no pasa por aquí.**
 
 Le dan a una pata de la torre. Kael le dice que baje. «Si bajo, que sea porque me relevan.» La torre aguanta un tiempo, y menos con enemigos al pie. Arriba nadie puede tocarla: lo que cae es la torre.
 
@@ -46,7 +46,7 @@ La torre cae de verdad y golpea a quien esté debajo, de cualquier bando. Despu�
 
 Si los **relevas**, apaga el farol y no hay nada que temer: ocho recuerdos buscados por todo el acto son su salvación. Si los **alistas** o les **mientes**, alguien tiene que decir sus nombres, y se pone él en el hueco del sargento, con la luz en alto.
 
-Dice ocho nombres. De cada soldado cuyo recuerdo encontraste habla seguido; de los demás duda, y tarda más. Mientras habla, los muertos del cráter se levantan y van hacia la luz. De rodillas calla. Si nadie lo cubre a tiempo, no se retira: se queda.
+Dice ocho nombres. De cada soldado cuyo recuerdo encontraste habla seguido; de los demás duda, y tarda más. Mientras habla, los muertos del cráter se levantan y van hacia la luz. De rodillas calla, y al levantarse sigue por el nombre en el que iba. Si nadie lo cubre a tiempo, no se retira: se queda.
 
 | Qué haces | Qué pasa |
 | --- | --- |

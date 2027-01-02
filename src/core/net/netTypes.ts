@@ -159,6 +159,7 @@ export type CombatPresentationFxType =
   | 'corpse_cut'
   | 'levantado_rise'
   | 'levantado_fall'
+  | 'tower_hit' | 'tower_falls' | 'lantern_out'
   | 'boss_piece' | 'body_wound' | 'odd_cue';
 
 export interface CombatPresentationFx

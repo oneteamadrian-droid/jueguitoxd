@@ -313,6 +313,9 @@ export function applyNetFx(world: World, ev: NetFxEvent): void {
     case 'corpse_cut':
     case 'levantado_rise':
     case 'levantado_fall':
+    case 'tower_hit':
+    case 'tower_falls':
+    case 'lantern_out':
     case 'boss_piece':
     case 'body_wound':
     case 'odd_cue':

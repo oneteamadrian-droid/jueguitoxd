@@ -8,16 +8,19 @@ import { hasStoryFact } from '../core/narrative/storyFacts';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import type { EnemyEntity, PlayerEntity, Vec2 } from '../core/types';
 import type { World } from '../core/World';
+import { hasRegionMark } from '../core/worldRegion/regionMarks';
 import { CENIZAS_REFUGE_IDS } from '../core/worldRegion/act4CenizasLoader';
 import { AMMO_KINDS, getWeaponCalibre } from '../data/ammoTable';
 import {
   ANHEL_LIST, ANHEL_RULES, COMPANION_CHOICE_REGION, COMPANION_IDS, COMPANION_LINES, COMPANION_RULES as RULES, COMPANIONS,
   LEAL_RULES, NADIR_RULES, type CompanionId,
 } from '../data/companions';
+import { ANHEL_LINES, LANTERN_OUT_MARK, TOWER_BREAK } from '../data/breakingPoints';
 import { isDescentRoom } from '../data/descent';
 import { SeededRng } from '../engine/SeededRng';
 import { getPlayerAmmo } from './ammo';
 import { forgetWay, walkFloor, type Floor } from './allyWalk';
+import { isCompanionLost, loseCompanion } from './companionFate';
 import { areCompanionsHere, createCompanion, createCompanionRunState, type CompanionEntity, type CompanionRunState } from './companionTypes';
 import { isRainingOn, isRainyRoom } from './corrosiveRain';
 import { isDuelRoom } from './duelState';
@@ -31,7 +34,7 @@ import { getRegionSolids } from './regionSolids';
 import { refillSquadAllyForRoom } from './squadAllyWounds';
 import { isOnStage, takeStageSpot } from '../core/narrative/stagedScenes';
 import { getStoryFigures } from './story/storyBeatDriver';
-import { queueStoryLines, type StoryLine } from './story/storyLinePlayer';
+import { interruptStoryLines, queueStoryLines, type StoryLine } from './story/storyLinePlayer';
 import { isTruceHeld } from './truceState';
 import { getMagazineSize } from './weapons/weaponMounts';
 import { findWalkableSectorPosition, getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionCollision';
@@ -74,7 +77,8 @@ function say(world: World, st: CompanionRunState, id: CompanionId, key: string):
 
 // ---------------------------------------------------------------- who comes
 
-const isLanternOut = (): boolean => hasStoryFact(getNarrativeMemory(), 'act4.watch.relieved');
+/** For good once the nine are relieved, and for an outing when you ask him to. */
+const isLanternOut = (world: World): boolean => hasStoryFact(getNarrativeMemory(), 'act4.watch.relieved') || hasRegionMark(world.runtime.worldRegion, LANTERN_OUT_MARK);
 const isRefuge = (sectorId: string): boolean => (CENIZAS_REFUGE_IDS as readonly string[]).includes(sectorId);
 
 function bring(world: World, st: CompanionRunState, id: CompanionId, at: Readonly<Vec2>): void {
@@ -82,7 +86,7 @@ function bring(world: World, st: CompanionRunState, id: CompanionId, at: Readonl
   // Called back from a refuge, the bandage is no news.
   if (st.said.includes(`${id}:came`)) c.wound.returnLinePending = false;
   else st.said.push(`${id}:came`);
-  c.lit = id === 'anhel' && !isLanternOut();
+  c.lit = id === 'anhel' && !isLanternOut(world);
   st.field.push(c);
 }
 
@@ -109,6 +113,15 @@ function syncWithStory(world: World, regionId: string, sectorId: string): Compan
   return world.runtime.companions;
 }
 
+/** Somebody who had gone for the rest of the outing comes back to this room with whatever they have left. */
+export function bringBack(world: World, id: CompanionId, at: Readonly<Vec2>): boolean {
+  const st = world.runtime.companions;
+  if (!st || !st.retired.includes(id) || st.field.length >= RULES.maxInField || isCompanionLost(getNarrativeMemory(), id)) return false;
+  st.retired = st.retired.filter((other) => other !== id);
+  bring(world, st, id, at);
+  return true;
+}
+
 /** Puts them beside the squad, as on coming through a door. */
 export function placeCompanions(world: World): void {
   const active = getActiveSectorLookup(world);
@@ -127,6 +140,12 @@ export function placeCompanions(world: World): void {
 export function enterRoomWithCompanions(world: World): void {
   const st = world.runtime.companions;
   if (!st || world.netRole === 'client') return;
+  st.stand = null;
+  // He said that he was staying.
+  if (st.field.some((c) => c.id === 'anhel' && c.stands)) {
+    loseCompanion(world, 'anhel');
+    interruptStoryLines(world, [{ speaker: 'narrator', text: ANHEL_LINES.gone }, { speaker: 'anhel', text: ANHEL_LINES.last }]);
+  }
   refillSquadAllyForRoom(world);
   const sectorId = world.runtime.worldRegion?.activeSectorId ?? '';
   if (isRefuge(sectorId) && st.tolledAt !== sectorId) {
@@ -345,6 +364,12 @@ function tickTower(world: World, c: CompanionEntity, patron: PlayerEntity, { flo
   c.facing = Math.atan2(target.y - c.y, target.x - c.x);
   if (c.shotTimer > 0) return;
   c.shotTimer = NADIR_RULES.shotEverySec;
+  // You asked her to stay: what she fires from now on is hers, and she does not miss.
+  if (getLine(world)?.towerBreak?.asked) {
+    c.shotTimer *= TOWER_BREAK.askedCadence;
+    shoot(world, c, patron, target, NADIR_RULES.shotDamage, true);
+    return;
+  }
   if (!payNadir(world, patron)) {
     say(world, st, 'nadir', patron.unlockedWeapons.some((w) => getWeaponCalibre(w)) ? 'dry' : 'spent');
     return;
@@ -413,7 +438,13 @@ function standPlace(world: World, c: CompanionEntity, patron: PlayerEntity, { fo
 
 function tickAnhel(world: World, c: CompanionEntity, patron: PlayerEntity, fight: Fight, dt: number): void {
   const { st, floor, foes } = fight;
-  if (c.lit && isLanternOut()) {
+  // In the hole of the sergeant he goes nowhere, and where he goes from there is not yours to say.
+  if (st.stand && c.post) {
+    c.names = c.lit;
+    walkTo(world, floor, c, c.post, patron, dt, 4);
+    return;
+  }
+  if (c.lit && isLanternOut(world)) {
     c.lit = false;
     say(world, st, 'anhel', 'unlit');
   }
@@ -449,7 +480,8 @@ export function updateCompanions(world: World, dt: number): void {
   const floor = getActiveSectorLookup(world);
   const st = floor && syncWithStory(world, region.regionId, region.activeSectorId);
   if (!st) return;
-  st.field = st.field.filter((c) => COMPANIONS[c.id].regions.includes(region.regionId));
+  const memory = getNarrativeMemory();
+  st.field = st.field.filter((c) => COMPANIONS[c.id].regions.includes(region.regionId) && !isCompanionLost(memory, c.id));
   if (region.regionId === COMPANION_CHOICE_REGION && !isRefuge(region.activeSectorId) && st.waiting.includes('goran_leal') && st.said.includes('goran_leal:toll')) {
     say(world, st, 'goran_leal', 'unpaid');
   }
