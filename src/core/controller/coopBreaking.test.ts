@@ -68,6 +68,8 @@ test('Two people under the tower: the guest sees it lean and fall, and only Tres
     const mark = getStoryMarkers(world).find((m) => m.beatId === 'deposito_tower_break' && m.choiceId!.startsWith('relieve'))!;
     spots[1] = mark;
     wait(rig, 0.1, stay);
+    // Somebody has to be left, or the room ends and Kael relieves her.
+    for (const e of world.enemies) e.hp = e.maxHp = 1e6;
     rig.hold('guest', 'KeyE', 340);
     assert.ok(!has('act4.nadir.relieved'), 'a guest holds the floor for her, and does not give the order');
     getLine(world)!.towerBreak!.left = 20;
