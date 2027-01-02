@@ -170,12 +170,16 @@ test('each scene is reached by playing, lasts what it may, and gives nor takes n
       start(rig, p);
       const had = belongings(rig);
       const spoken: string[] = [];
+      let shot = '';
       const sec = watch(rig, () => {
+        shot = getStageNow(rig.world)?.to ?? shot;
         const line = getSceneSnapshot(rig.world).currentLine?.text;
         if (line && line !== spoken.at(-1)) spoken.push(line);
         assert.ok((getStageFrame(rig.world)?.cast ?? []).every((c) => Number.isFinite(c.x) && Number.isFinite(c.y)));
       });
       assert.ok(sec <= LIMIT_SEC[def.kind], `${p.key}: ${sec.toFixed(1)} s`);
+      const last = stepsOf(def.script).map((s) => s.shot).filter(Boolean).at(-1);
+      assert.equal(shot, last, `${p.key}: it goes on to its end`);
       assert.ok(spoken.length > 0 && new Set(spoken).size === spoken.length, `${p.key}: no line twice`);
       if (def.kind === 'cinematic') assert.deepEqual(belongings(rig), had, `${p.key}: nothing ran below`);
       assert.ok(!isStageFreezing(rig.world));

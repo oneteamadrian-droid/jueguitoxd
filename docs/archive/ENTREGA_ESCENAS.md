@@ -81,3 +81,22 @@ Va en dos partes: el director en la sala con la confesión de Mara y el Acto 2, 
 - Nadie sale dos veces: compañeros y marcas.
 - El invitado ve el mismo plano que el anfitrión.
 - Una captura mirada de cada escena, también con movimiento reducido.
+
+## Lo que cambió al hacerlo
+
+- **El tercer poste** ya no salta solo al entrar: Kael espera delante y se acerca quien quiera oírle.
+- **Korvus y el espejo** tenían la pregunta en una marca aparte. Ahora la hace la escena; la marca queda para cuando la escena no se puede ver. Lo mismo vale para la llamada del kilómetro nueve.
+- **Kael baja en persona a hablar con Ada.** Si estaba en la línea del Depósito, es el mismo: nadie sale dos veces.
+- **Ada rematada** también se ve: los faroles se apagan todos a la vez.
+- **Relevar a los nueve** dice los ocho recuerdos, uno por soldado. Por subtítulos sigue siendo una sola línea.
+- **El final de un jefe** espera hasta 2,5 s a que la sala se calme. Si no llega, se oye como antes.
+- **La voz falsa de Kael** espera a que termine la escena: llegaba justo cuando se decidía sobre los nueve y la rompía siempre.
+- **Las decisiones** de Nera y de los nueve no salen hasta que la escena que las abre termina.
+- **Un sitio se busca** para que nadie quede dentro de un muro, encima de un mueble, pegado a una pared ni delante de una puerta, en las cuatro formas de cada sala.
+- **Mientras dura una cinemática** no hay marcas, nombres, puntero ni medidores.
+
+## Medido
+
+Treinta montajes, diez de ellos cinemáticas. El encuadre más largo, Goran Leal, dura 18 s. La cinemática más larga, el kilómetro nueve, 47 s si nadie contesta. En ocho semillas ningún montaje deja a nadie mal puesto. `stagedScenes.test.ts` lo vigila.
+
+Sin probar a mano: sonido, mando, táctil, la gráfica del dueño y dos equipos reales.
