@@ -239,7 +239,8 @@
 
 .subtitle-line {
   animation: subtitle-in 180ms ease-out;
-  text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.9), 0 0 22px rgba(0, 0, 0, 0.7);
+  /* Four passes: the words have to be read over a white tablecloth too. */
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 6px #000, 0 0 12px #000, 0 0 24px rgba(0, 0, 0, 0.85);
 }
 
 .radio-comm-bar {

@@ -22,7 +22,7 @@ import { askNextPlate, beginEpilogue, sayWallName, tickEpilogue } from './epilog
 import { fallenInReach, isAtWheel, listDoorDead, startLastWatch, tickLastWatch, WATCH_STEP } from './lastWatchEnding';
 import { isPlayerListening, lampSide, nearestLampToDim, RELIEF_REACH_PX, RELIEF_STEP, RELIEF_WAKES, startRelief, tickRelief } from './reliefEnding';
 import { isBesidePendulum, silencePace, SILENCE_STEP, startSilence, tickSilence } from './silenceEnding';
-import { isSeatedAt, SEAT, startTable, TABLE_STEP, tickTable } from './tableEnding';
+import { isSeatedAt, SEAT, seatOf, startTable, TABLE_STEP, tickTable } from './tableEnding';
 
 /** The name on the plate: yours in this machine, or the seat you play in. Nobody has said it until now. */
 export function getSoldierName(world: World): string {
@@ -252,9 +252,10 @@ export function holdAtEnding(world: World, p: PlayerEntity): void {
     p.dashTimer = 0;
   };
   if (st.plate >= 0) stay(before);
-  else if (isSeatedAt(st, p.slot)) stay({ x: SEAT.x + (p.slot === world.localSlot || world.players.length < 2 ? 0 : p.slot + 1) * 62, y: SEAT.y });
+  else if (isSeatedAt(st, p.slot)) stay(seatOf(p.slot));
   else if (isPlayerListening(st)) {
-    if (p.slot === world.localSlot) stay(ENDING_SPOTS.echo);
+    // The one who leads is the one who stays.
+    if (p.slot === 0) stay(ENDING_SPOTS.echo);
   } else if (st.id === 'silence') {
     const pace = silencePace(st);
     if (pace < 1) stay({ x: before.x + (p.x - before.x) * pace, y: before.y + (p.y - before.y) * pace });

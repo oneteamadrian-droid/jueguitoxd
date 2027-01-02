@@ -5,6 +5,7 @@
  *   resettable in Options, never blocking co-op peers.
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
+import { isDinnerLaid } from './endings/endingRunner';
 import type { DiegeticCueId, HudOnboardingCueSnapshot } from '../core/hud/hudWorldTypes';
 import type { RunSaveStorageLike } from '../core/save/runSaveTypes';
 import { getCachedWorldSaveV2, updateCachedWorldSaveV2 } from '../core/save/worldSaveStore';
@@ -268,7 +269,7 @@ export function evaluateDiegeticOnboarding(
   storage?: RunSaveStorageLike | null,
 ): HudOnboardingCueSnapshot | null {
   const local = world.getLocalPlayer();
-  if (!local || local.hp <= 0 || world.runtime.ending) return null;
+  if (!local || local.hp <= 0 || isDinnerLaid(world)) return null;
   const rt = ensureOnboardingRuntime(world);
   const save = getCachedWorldSaveV2(storage);
   let done = (save.onboardingDone ?? []).filter(isDiegeticCueId);
@@ -319,7 +320,7 @@ export function getActiveOnboardingCueSnapshot(
   storage?: RunSaveStorageLike | null,
 ): HudOnboardingCueSnapshot | null {
   const rt = world.runtime.onboarding;
-  if (!rt?.activeCueId || world.runtime.ending) return null;
+  if (!rt?.activeCueId || isDinnerLaid(world)) return null;
   const done = getCompletedOnboardingCues(storage);
   if (done.includes(rt.activeCueId)) return null;
   return buildCueSnapshot(rt.activeCueId);

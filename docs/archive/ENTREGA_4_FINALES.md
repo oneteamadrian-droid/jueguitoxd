@@ -1,6 +1,6 @@
 # Entrega 4: los cinco finales
 
-Contrato escrito antes de programar. Un revisor sin contexto compara las capturas con esta página.
+Contrato escrito antes de programar. Un revisor sin contexto compara las capturas con esta página. Al final está lo que cambió al hacerlo.
 
 ## Qué sentirá quien juega
 
@@ -19,7 +19,7 @@ Contrato escrito antes de programar. Un revisor sin contexto compara las captura
    - *Sostener la puerta.* Tres puestos, once minutos apretados en minuto y medio, y un torno que solo gira si alguien está en él. Los tuyos disparan, se cansan y caen. Mueren entre uno y tres según cómo se defienda. Después, Kael pasa lista y espera a los que faltan.
    - *Leer la lista.* Una silla por cada Nombre en paz. Los vivos leen, tú también, y cada nombre deja una silla vacía. Voss pide que le lean los suyos. Al acabar, la lista de Kael, tus dos golpes y una sola palabra.
 3. **Un epílogo pintado:** una lámina por persona, solo las que correspondan, con lo que hiciste dentro del dibujo y no en un texto que lo explique.
-4. **Un nombre propio para el protagonista,** que se escribe en la taquilla y vuelve en el peor momento.
+4. **Un nombre propio para el protagonista,** el de la placa del vestuario, que vuelve en el peor momento.
 5. **La cuenta de los Nombres en paz,** que suma todo lo que se dejó descansar en los cinco actos y en los caminos.
 6. **Amarra se acuerda:** cada final visto deja una cosa pequeña en la mesa de Mara. Se puede volver al Trono y elegir otro.
 
@@ -41,3 +41,11 @@ Contrato escrito antes de programar. Un revisor sin contexto compara las captura
 ## Cómo se comprueba
 
 Capturas de la misma sala y la misma planta: antes, con Voss vencido y nada que hacer, y ahora, con lo que se ofrece. Después, cada final en marcha, las tres rutas, las láminas y lo mismo con movimiento reducido.
+
+## Lo que cambió al hacerlo
+
+- **El nombre** ya se podía escribir en la placa del vestuario cuando se unió esta entrega. Los finales leen ese, y quien no ha puesto ninguno es Tres.
+- **Nadir y Anhel** se pueden perder en el Acto 4. Entonces no están en la puerta, La Mesa te los devuelve sentados, tienen su propia lámina y la lista espera a que descansen.
+- **Cada cosa dice lo que es solo al acercarse**, y nunca dos a la vez. El revisor vio tres rótulos juntos.
+- **Los subtítulos** tienen más sombra, para leerse sobre el mantel, y salen por encima de la oscuridad de El Silencio. Antes, su última frase no se veía.
+- **Medido** en la última sala a 1280 por 720, en un navegador sin ventana: 16,7 ms por fotograma con Voss en pie, con los finales ofrecidos y con un final en marcha.

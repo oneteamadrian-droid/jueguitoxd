@@ -14,8 +14,8 @@ export interface EndingAudioTarget {
   stopRadioAudio?(): void;
 }
 
-interface CueRuntime { key: string; count: number; answered: number; step: number; target: number; plate: number; chairs: number; since: number; due: number; knocks: number }
-const fresh = (): CueRuntime => ({ key: '', count: 0, answered: 0, step: -1, target: -1, plate: -1, chairs: 0, since: 0, due: 0, knocks: 0 });
+interface CueRuntime { count: number; answered: number; step: number; target: number; plate: number; since: number; knocks: number }
+const fresh = (): CueRuntime => ({ count: 0, answered: 0, step: -1, target: -1, plate: -1, since: 0, knocks: 0 });
 const runtimes = new WeakMap<World, CueRuntime>();
 
 const CALL_EVERY_SEC = 1.7;

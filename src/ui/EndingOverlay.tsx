@@ -2,13 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { GameController } from '../core/GameController';
 import { getNarrativeMemory } from '../core/save/worldSaveStore';
 import { PLATE_SCENES, PLATES, type PlateId } from '../data/epilogue';
-import { FIGURE_HEX, UI_ROLE_HEX } from '../data/visualPalette';
+import { mixHex } from '../renderer/figures/figureColor';
+import { FIGURE_HEX, TILE_HEX, UI_ROLE_HEX } from '../data/visualPalette';
 import { paintLivePlate, paintStillPlate } from '../renderer/epilogue/paintPlate';
 import { ensureAtmosphereRuntime } from '../systems/atmosphereAndCamera';
 import { currentPlate, listWallNames } from '../systems/endings/epilogue';
 import { SILENCE_STEP } from '../systems/endings/silenceEnding';
 import { buildStoryVoiceHud } from '../systems/story/storyLinePlayer';
 import { SubtitleLine } from './hud/Subtitle';
+
+const STONE = mixHex(TILE_HEX.ashlar, FIGURE_HEX.ink, 0.62);
 
 const POLL_MS = 80;
 const PLATE_PX = 1280;
@@ -95,7 +98,8 @@ const WallNames: React.FC<{ controller: GameController; word: string; reduceMoti
           type="button"
           onClick={() => controller.handleDecisionAction({ kind: 'say_name', name: n.name })}
           className="min-h-[44px] px-2 bg-transparent border-0 border-b border-transparent hover:border-current focus-visible:border-current font-serif text-[15px] sm:text-[17px] cursor-pointer"
-          style={{ color: UI_ROLE_HEX }}
+          // The scratches of the wall stop where somebody is written.
+          style={{ color: UI_ROLE_HEX, background: `linear-gradient(90deg, transparent, ${STONE} 16%, ${STONE} 84%, transparent)` }}
         >
           {n.name}
         </button>

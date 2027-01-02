@@ -52,6 +52,8 @@ import { drawReyesNotebook25D } from './reyesNotebook25D';
 let cachedHubKey = '';
 let cachedHubCanvas: HTMLCanvasElement | null = null;
 
+/** What is on the table is small: it has to be told apart from the door of the locker. */
+const MEMENTO_SCALE = 1.4;
 export function clearCityHubBakeCache(): void {
   cachedHubKey = '';
   cachedHubCanvas = null;
@@ -290,8 +292,12 @@ export function buildCityHubYSortQueue(
       subLayer: SORT_SUBLAYER.solid,
       stableId: 397,
       draw: (ctx) => {
-        drawAnchoredShadow(ctx, at.x, at.y, 46, 9, 0, 0.6);
-        drawRegionProp(ctx, MEMENTO_TABLE, { seen }, seen.join(), at.x, at.y);
+        drawAnchoredShadow(ctx, at.x, at.y, 62, 11, 0, 0.6);
+        ctx.save();
+        ctx.translate(at.x, at.y);
+        ctx.scale(MEMENTO_SCALE, MEMENTO_SCALE);
+        drawRegionProp(ctx, MEMENTO_TABLE, { seen }, seen.join(), 0, 0);
+        ctx.restore();
       },
     });
   }

@@ -19,21 +19,23 @@ const STAND_UP_SEC = 0.35;
 const BLINK_SEC = 0.7;
 
 export const SEAT: Vec2 = { x: ENDING_SPOTS.chair.x, y: ENDING_SPOTS.chair.y - 14 };
+/** Whoever leads has the chair that was pulled out, and the others sit beside it. The same on every machine. */
+export const seatOf = (slot: number): Vec2 => ({ x: SEAT.x + [0, -68, 68, -136][slot % 4], y: SEAT.y });
 
 export function startTable(world: World, st: EndingState, memory: EndingMemory): void {
-  const seats = Array.from({ length: 15 }, (_, i) => tableSeat(i)).filter((s) => Math.hypot(s.x - SEAT.x, s.y - SEAT.y) > 40);
+  const seats = Array.from({ length: 18 }, (_, i) => tableSeat(i)).filter((s) => world.players.every((p) => Math.hypot(s.x - seatOf(p.slot).x, s.y - SEAT.y) > 40));
   st.cast = [
     makeActor('voss', ENDING_SPOTS.voss, { facing: Math.PI, seated: true }),
     ...listDiners(memory).map((id, i) => makeActor(id, seats[i], { facing: seats[i].facing, seated: true })),
   ];
-  world.livingPlayers().forEach((p) => sit(world, st, p));
+  world.livingPlayers().forEach((p) => sit(st, p));
   startLap(world, st);
 }
 
-function sit(world: World, st: EndingState, p: PlayerEntity): void {
-  const guest = p.slot === world.localSlot ? 0 : p.slot + 1;
-  p.x = p.prevX = SEAT.x + guest * 62;
-  p.y = p.prevY = SEAT.y;
+function sit(st: EndingState, p: PlayerEntity): void {
+  Object.assign(p, seatOf(p.slot));
+  p.prevX = p.x;
+  p.prevY = p.y;
   p.vx = p.vy = 0;
   st.mem[`up${p.slot}`] = 0;
   st.variant &= ~(1 << p.slot);
@@ -59,9 +61,7 @@ function tickWalkers(world: World, st: EndingState, dt: number): void {
       const wants = Math.hypot(p.vx, p.vy) > 40 && st.mem.passed === 1 && st.step === TABLE_STEP.dinner;
       st.mem[key] = wants ? (st.mem[key] ?? 0) + dt : 0;
       if (st.mem[key] > STAND_UP_SEC) st.variant |= 1 << p.slot;
-      const guest = p.slot === world.localSlot ? 0 : p.slot + 1;
-      p.x = SEAT.x + guest * 62;
-      p.y = SEAT.y;
+      Object.assign(p, seatOf(p.slot));
       continue;
     }
     const dx = p.x - 960;
@@ -110,14 +110,14 @@ export function tickTable(world: World, st: EndingState, held: boolean, dt: numb
   if (st.mem.laugh < 2.2) return false;
   st.count += 1;
   if (st.count < LAPS) {
-    world.livingPlayers().forEach((p) => sit(world, st, p));
+    world.livingPlayers().forEach((p) => sit(st, p));
     startLap(world, st);
     return false;
   }
   nextStep(st);
   st.target = -1;
   st.dark = 0;
-  world.livingPlayers().forEach((p) => sit(world, st, p));
+  world.livingPlayers().forEach((p) => sit(st, p));
   queueStoryLines(world, [TABLE_ENDING.last]);
   return false;
 }

@@ -2,8 +2,10 @@
  * Marks of the story scenes: a warm glow on the floor, a short label and, when someone is waiting there, their figure.
  * `GpuPen` runs the same calls: keep to fills, strokes, gradients and text.
  */
+import type { Vec2 } from '../../core/types';
 import type { World } from '../../core/World';
 import { ACT1_LAMP_AMBER_HEX, ACT1_LAMP_HOT_HEX, UI_ROLE_HEX } from '../../data/visualPalette';
+import { isDinnerLaid } from '../../systems/endings/endingRunner';
 import { getStoryFigures, getStoryMarkers } from '../../systems/story/storyBeatDriver';
 import type { StoryFigureId, StoryMarker } from '../../systems/story/storyBeatTypes';
 import { SORT_SUBLAYER, type YSortableItem } from '../depth/depth25DMetrics';
@@ -74,12 +76,20 @@ export function drawStoryMarkers(ctx: CanvasRenderingContext2D, world: World, cl
   ctx.restore();
 }
 
+const BESIDE_PX = 170;
+function nearestTo(markers: readonly StoryMarker[], me: Vec2): StoryMarker[] {
+  const far = (m: StoryMarker): number => Math.hypot(m.x - me.x, m.y - me.y);
+  return markers.filter((m) => far(m) <= BESIDE_PX).sort((a, b) => far(a) - far(b)).slice(0, 1);
+}
+
 export function drawStoryLabels(ctx: CanvasRenderingContext2D, world: World): void {
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = 'bold 13px monospace';
   const placed: PlacedLabel[] = [];
-  for (const m of getStoryMarkers(world)) drawLabel(ctx, m, placed);
+  const markers = getStoryMarkers(world);
+  // Five things are waiting in the last room. Each one is named when you are beside it, and never two at once.
+  for (const m of isDinnerLaid(world) ? nearestTo(markers, world.getLocalPlayer()) : markers) drawLabel(ctx, m, placed);
   ctx.restore();
 }
 
