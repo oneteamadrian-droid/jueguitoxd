@@ -14,7 +14,7 @@ import type { AmarraVisualProps } from './amarraPropsLayer';
 import { SORT_SUBLAYER, type YSortableItem } from './depth25DMetrics';
 
 interface At { readonly x: number; readonly y: number }
-type Memory = Pick<NarrativeMemory, 'facts'>;
+type Memory = Pick<NarrativeMemory, 'facts' | 'fallenAllies'>;
 
 const FOOT_Y = 13;
 const NEAR_PX = 78;
@@ -30,10 +30,10 @@ export function neighboursPresent(hub: CityHubState, props: AmarraVisualProps, m
   for (const npc of hub.npcs) out.add(npc.id as NeighbourId);
   out.add('mara');
   if (props.brunState === 'desk' || memory.facts.includes('act1.brun.saved')) out.add('brun');
-  if (props.ilsaCheats && props.kidsHelmetJoyActive !== false) out.add('ilsa');
+  if (!memory.fallenAllies.includes('ilsa') && props.ilsaCheats && props.kidsHelmetJoyActive !== false) out.add('ilsa');
   if (props.postCentinela) {
     out.add('candela');
-    if (props.bed7SacrificedAllyId !== 'teo') out.add('teo');
+    if (props.bed7SacrificedAllyId !== 'teo' && !memory.fallenAllies.includes('teo')) out.add('teo');
   }
   return out;
 }

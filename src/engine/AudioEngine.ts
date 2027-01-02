@@ -319,8 +319,9 @@ export class AudioEngine extends AudioEngineCore {
     if (worldX === undefined) play();
     else this.atWorldX(worldX, play);
   }
+  /** No voice group: one cough or one hammer is many voices, and `controllerPlaceSounds` already spaces them out. */
   public playPlace(sound: PlaceSound, worldX: number, gain = 1, seed?: number): void {
-    this.atWorldX(worldX, () => this.withBus('ambient', `place_${sound}`, () => playPlaceSfx(this.bus, sound, gain, seed)));
+    this.atWorldX(worldX, () => this.withBus('ambient', null, () => playPlaceSfx(this.bus, sound, gain, seed)));
   }
   public playDinnerOver(): void { this.withBus('ambient', 'dinner_over', () => playDinnerOverSfx(this.bus)); }
   public playLampLever(worldX: number): void {

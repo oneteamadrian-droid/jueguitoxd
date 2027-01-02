@@ -104,7 +104,7 @@ export function neighbourSpot(who: NeighbourId, routineSec: number): NeighbourSp
   const from = day[(beat + day.length - 1) % day.length];
   const way = routineWay(from, to);
   let left = into * ROUTINE_WALK_SPEED;
-  // At the very start of a visit everybody is already in their place.
+  // The first stretch of all has no walk before it.
   if (left < way.length && beat > 0) {
     for (let i = 1; i < way.points.length; i++) {
       const a = way.points[i - 1];

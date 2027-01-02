@@ -18,7 +18,7 @@ import {
 export class MusicSequencer {
   private timer: number | null = null;
   private step = 0;
-  private currentStepMs = 122;
+  private currentStepMs = TITLE_THEME.stepMs;
   private musicMode: MusicMode = 'title';
   private musicBiome: BiomeId = 'tech';
   private bossPhaseLevel: 1 | 2 | 3 = 1;

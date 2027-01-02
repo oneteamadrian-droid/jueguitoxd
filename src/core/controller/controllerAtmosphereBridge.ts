@@ -16,6 +16,12 @@ import { isDuelWaiting } from '../../systems/duelState';
 import { isStalkHunt } from '../../systems/stalkState';
 import { getCityHubState } from '../hub/cityHubState';
 import { applySceneLampCueToWorld } from '../narrative/sceneStageCues';
+import { ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRefugeSector } from '../worldRegion/act2CrucibleLoader';
+import { ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRefugeSector } from '../worldRegion/act3CitadelLoader';
+import { isCenizasRefugeSector } from '../worldRegion/act4CenizasLoader';
+import { isTronoRefugeSector } from '../worldRegion/act5TronoLoader';
+import { isBastionRefugeSector } from '../worldRegion/bastionAct1Loader';
+import { BASTION_REGION_ID, CENIZAS_REGION_ID, TRONO_REGION_ID } from '../worldRegion/ldtkLoader';
 import { getRiftPreWarningState } from '../world/riftRoom';
 import { isTruceScored } from '../narrative/truceCues';
 import { triggerTactileHaptic, type HapticEventPresetId } from '../../engine/input/hapticsFeedback';
@@ -51,6 +57,21 @@ export function enterBossIntro(ctrl: GameController, state: ControllerState): vo
 /** Places and moments where no music sounds. */
 const isWorldMute = (world: World): boolean =>
   isSceneSilent(world) || isStalkHunt(world) || isDuelWaiting(world) || isAntechamberHushActive(world) || isMilitarySilenceActive(world) || isDescentSilent(world);
+
+/** The refuges of each act, in order: there the song of Amarra sounds as worn as the war is long. */
+const ACT_REFUGES: readonly (readonly [regionId: string, isRefuge: (sectorId: string) => boolean])[] = [
+  [BASTION_REGION_ID, isBastionRefugeSector],
+  [ACT2_CRUCIBLE_WORLD_REGION_ID, isAct2CrucibleRefugeSector],
+  [ACT3_CITADEL_WORLD_REGION_ID, isAct3CitadelRefugeSector],
+  [CENIZAS_REGION_ID, isCenizasRefugeSector],
+  [TRONO_REGION_ID, isTronoRefugeSector],
+];
+
+/** Acts behind when this is a refuge of the campaign, or -1. */
+export function refugeActsDone(world: Pick<World, 'runtime'>): number {
+  const wr = world.runtime.worldRegion;
+  return wr ? ACT_REFUGES.findIndex(([regionId, isRefuge]) => regionId === wr.regionId && isRefuge(wr.activeSectorId)) : -1;
+}
 
 export function syncSoundtrack(ctrl: GameController): void {
   const biome = ctrl.world.room.biomeId;
@@ -88,7 +109,9 @@ export function syncSoundtrack(ctrl: GameController): void {
     } else if (!isRoomPacified(ctrl.world)) {
       ctrl.audio.setMusicState('combat', biome, false);
     } else {
-      ctrl.audio.setMusicState('explore', biome, false);
+      const actsDone = refugeActsDone(ctrl.world);
+      if (actsDone >= 0) ctrl.audio.playHomeMusic(actsDone, biome);
+      else ctrl.audio.setMusicState('explore', biome, false);
     }
     return;
   }

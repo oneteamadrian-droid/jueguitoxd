@@ -269,7 +269,7 @@ export const EXTRA_WEAPON_LIST: readonly WeaponMeta[] = [
     label: 'Segador del Vacío',
     name: 'Segador del Vacío',
     shortLabel: 'Segador',
-    shortDesc: 'Discos gemelos de vórtice: atraen enemigos al volver y al atraparlos devuelven +14 MP y -0.6s CD [C].',
+    shortDesc: 'Discos gemelos de vórtice: atraen enemigos al volver y al atraparlos devuelven +14 MP y 0,6 s menos de espera en [C].',
     rarity: 'epic',
     mechanic: 'boomerang',
     commitmentClass: 'precision',
