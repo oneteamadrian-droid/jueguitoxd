@@ -29,6 +29,8 @@ export interface CompanionEntity extends FactionMember {
   shots: number;
   streak: number;
   tracer: { toX: number; toY: number; timer: number } | null;
+  /** In the minute that is theirs: on their knees with nobody near, this time they do not come back. */
+  stands: boolean;
   /** Anhel only: his lantern burns, and he knows whose the bodies are. */
   lit: boolean;
   names: boolean;
@@ -67,7 +69,7 @@ export function createCompanion(id: CompanionId, at: Readonly<Vec2>, bandaged = 
   return {
     id, faction: 'pacto', x: at.x, y: at.y, prevX: at.x, prevY: at.y, vx: 0, vy: 0, radius: COMPANIONS[id].radius, facing: 0,
     wound: createSquadAllyWound(bandaged), post: null, postAguante: 0, blindSec: 0, up: false, shotTimer: 0.8, shots: 0, streak: 0,
-    tracer: null, lit: id === 'anhel', names: false,
+    tracer: null, stands: false, lit: id === 'anhel', names: false,
   };
 }
 
