@@ -15,6 +15,8 @@ import { resolveInputGlyph } from '../../systems/diegeticOnboarding';
 import { CharacterCustomizer } from '../CharacterCustomizer';
 import { resolvePreviewWeapon } from './LockerPanel';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
+import { isOnlineMode } from '../../systems/localCoop';
+import { LocalCoopPanel } from '../LocalCoopPanel';
 import { ResumeRunBanner } from '../ResumeRunBanner';
 import { useInputGlyphMode, useModalNav } from '../useGamepadUi';
 import { HubCampDrawer } from './HubCampDrawer';
@@ -51,11 +53,12 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
   const [notebookPage, setNotebookPage] = useState(0);
   const [activeBeat, setActiveBeat] = useState<AmarraStationInteractionResult | null>(null);
   const [showCrucibleBoard, setShowCrucibleBoard] = useState(false);
+  const [showLocalCoop, setShowLocalCoop] = useState(false);
   const [savedRun, setSavedRun] = useState<RunSavePreview | null>(() => controller.getSuspendSavePreview());
   const hub = hud.hub;
   const glyphMode = useInputGlyphMode();
 
-  const anyOverlayOpen = modal !== 'none' || drawerOpen || showCrucibleBoard || activeBeat !== null;
+  const anyOverlayOpen = modal !== 'none' || drawerOpen || showCrucibleBoard || showLocalCoop || activeBeat !== null;
   useEffect(() => {
     onModalOpenChange?.(anyOverlayOpen);
     return () => onModalOpenChange?.(false);
@@ -92,6 +95,11 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
 
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
+    restoreGameplayFocus();
+  }, [restoreGameplayFocus]);
+
+  const closeLocalCoop = useCallback(() => {
+    setShowLocalCoop(false);
     restoreGameplayFocus();
   }, [restoreGameplayFocus]);
 
@@ -134,7 +142,11 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Escape') {
+      if (showLocalCoop) {
+        // The keys belong to the panel: Amarra does not hear them.
+        if (e.code === 'Escape') closeLocalCoop();
+        e.stopImmediatePropagation();
+      } else if (e.code === 'Escape') {
         if (modal !== 'none') {
           e.preventDefault(); e.stopImmediatePropagation();
           if (showAppearance) setShowAppearance(false); else closeModal();
@@ -165,7 +177,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [modal, drawerOpen, activeBeat, showAppearance, closeModal, closeDrawer, dismissBeat, openModal, restoreGameplayFocus, notebookPage, turnNotebookTo]);
+  }, [modal, drawerOpen, activeBeat, showAppearance, showLocalCoop, closeLocalCoop, closeModal, closeDrawer, dismissBeat, openModal, restoreGameplayFocus, notebookPage, turnNotebookTo]);
 
   const beatRef = useModalNav('hub-amarra-beat', dismissBeat, { enabled: activeBeat !== null && modal === 'none' && !drawerOpen });
 
@@ -293,7 +305,7 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
             <div className="text-left">
               <div className="font-display font-semibold text-sm text-[#ece3cf] leading-tight">{near.name}</div>
               <div className="text-[13px] text-[#c7bfae]">
-                {near.id === 'expedition_portal' && hub.portal.totalPlayers > 1
+                {near.id === 'expedition_portal' && isOnlineMode(hud.multiplayerMode) && hub.portal.totalPlayers > 1
                   ? `Escuadra lista: ${hub.portal.readySlots.length}/${hub.portal.totalPlayers}${hub.portal.countdownSec > 0 ? ` (${hub.portal.countdownSec}s)` : ''}`
                   : near.actionHint}
               </div>
@@ -318,8 +330,13 @@ export const HubOverlayHud: React.FC<HubOverlayHudProps> = ({
           onOpenBrunDesk={() => { closeDrawer(); controller.interactHubStation('brun_desk'); }}
           onOpenCrucibleBoard={() => { closeDrawer(); setShowCrucibleBoard(true); }}
           onDispatchDecision={(action) => controller.handleDecisionAction(action)}
+          onOpenLocalCoop={() => { closeDrawer(); setShowLocalCoop(true); }}
           onReturnToTitle={() => { closeDrawer(); onReturnToTitle(); }}
         />
+      )}
+
+      {showLocalCoop && (
+        <LocalCoopPanel controller={controller} playing={hud.multiplayerMode === 'local'} onClose={closeLocalCoop} />
       )}
 
       <HubStationModals

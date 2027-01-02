@@ -90,7 +90,7 @@ export function resolveTitleMenu({ savedRun, rpg, runsPlayed, challenge, activeS
           : hasProgress ? 'Empieza desde cero en el Acto 1' : 'Acto 1 · Empieza aquí',
         disabled: false,
       },
-      { id: 'coop', label: 'Cooperativo', detail: 'Hasta cuatro, en casa o por internet', disabled: false },
+      { id: 'coop', label: 'Cooperativo', detail: 'Dos en este PC, o hasta cuatro cada uno en el suyo', disabled: false },
       { id: 'settings', label: 'Ajustes', detail: 'Pantalla, sonido y movimiento', disabled: false },
     ],
     defaultOption: hasProgress && !challenge ? 'continue' : 'new_campaign',

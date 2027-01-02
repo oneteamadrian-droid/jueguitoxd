@@ -13,6 +13,8 @@ interface StatusModalProps {
   onReturnToHub?: () => void;
   onReturnToTitle: () => void;
   onOpenCodex: () => void;
+  /** Two on this machine: the second one leaves and the game goes on. */
+  onContinueSolo?: () => void;
   /** The shared settings panel. In the pause it has a page of its own. */
   settings: React.ReactNode;
 }
@@ -44,7 +46,7 @@ const FallenPlate: React.FC<{ hud: HudSnapshot }> = ({ hud }) => (
 );
 
 export const StatusModal: React.FC<StatusModalProps> = ({
-  hud, onResume, onSaveAndExit, onRestart, onReturnToHub, onReturnToTitle, onOpenCodex, settings,
+  hud, onResume, onSaveAndExit, onRestart, onReturnToHub, onReturnToTitle, onOpenCodex, onContinueSolo, settings,
 }) => {
   const isGameOver = hud.phase === 'gameover';
   const [inSettings, setInSettings] = useState(false);
@@ -79,6 +81,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
     backdropRef.current?.animate?.([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }], { duration: 1200 });
   }, [isGameOver]);
   const canSaveAndExit = !isGameOver && hud.multiplayerMode === 'solo' && Boolean(hud.stageMinimap) && Boolean(onSaveAndExit);
+  const inAmarra = Boolean(hud.hub);
+  const padLost = isGameOver ? null : hud.padLost ?? null;
   const roomHasLivingEnemies = hud.enemiesRemaining > 0 && !hud.roomCleared;
 
   return (
@@ -101,7 +105,10 @@ export const StatusModal: React.FC<StatusModalProps> = ({
         ) : (
           <header>
             <h2 className="m-0 font-display text-[clamp(28px,6vh,46px)] tracking-[0.12em] leading-none text-[#ece3cf]">{inSettings ? 'Ajustes' : 'Pausa'}</h2>
-            {!inSettings && <p className="m-0 mt-2 text-[15px] text-[#a58a5c]">{hud.biomeName}</p>}
+            {!inSettings && !padLost && <p className="m-0 mt-2 text-[15px] text-[#a58a5c]">{inAmarra ? 'Amarra' : hud.biomeName}</p>}
+            {!inSettings && padLost && (
+              <p data-testid="pad-lost-notice" role="alert" className="m-0 mt-2 text-[17px] text-[#f6e7a8]">{`Mando ${padLost} desconectado`}</p>
+            )}
           </header>
         )}
 
@@ -120,7 +127,10 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 </>
               ) : (
                 <>
-                  <Entry first label="Seguir" onClick={onResume} />
+                  {padLost !== 'J2' && <Entry first label="Seguir" detail={padLost ? 'J1 sigue con teclado y ratón' : undefined} onClick={onResume} />}
+                  {hud.multiplayerMode === 'local' && onContinueSolo && (
+                    <Entry first={padLost === 'J2'} label="Continuar en solitario" detail="J2 se va y la partida sigue" testId="continue-solo-button" onClick={onContinueSolo} />
+                  )}
                   <Entry label="Ajustes" testId="open-pause-settings" onClick={() => setInSettings(true)} />
                   {canSaveAndExit && (
                     <Entry
@@ -130,8 +140,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                       onClick={() => onSaveAndExit?.()}
                     />
                   )}
-                  {onReturnToHub && <Entry label="Volver a Amarra" testId="return-to-hub-button" onClick={onReturnToHub} />}
-                  <Entry label="Empezar la salida de nuevo" onClick={onRestart} />
+                  {!inAmarra && onReturnToHub && <Entry label="Volver a Amarra" testId="return-to-hub-button" onClick={onReturnToHub} />}
+                  {!inAmarra && <Entry label="Empezar la salida de nuevo" onClick={onRestart} />}
                 </>
               )}
               <Entry label="Códice" onClick={onOpenCodex} />

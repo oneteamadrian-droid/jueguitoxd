@@ -13,6 +13,7 @@ import {
 import { INCURSION_PROFILE_MAP, type IncursionProfileId } from '../../data/incursionProfiles';
 import type { PlayerInputSource } from '../../engine/InputManager';
 import { keepHubReserveStocked } from '../../systems/ammo';
+import { isLocalCoop } from '../../systems/localCoop';
 import { hasReyesFallen } from '../../systems/reyesSystem';
 import { updateMovementSystem } from '../../systems/MovementSystem';
 import { updateWeaponSystem } from '../../systems/WeaponSystem';
@@ -168,7 +169,9 @@ export function enterCityHubInWorld(world: World, seed?: string): CityHubState {
 export function toggleHubPortalReady(world: World, slot: number): { launched: boolean; readyCount: number } {
   const hub = getCityHubState(world);
   if (!hub) return { launched: false, readyCount: 0 };
-  if (world.players.length <= 1) {
+  // Alone or on one machine nobody is waited for: player 1 opens it and both go.
+  if (world.players.length <= 1 || isLocalCoop(world)) {
+    if (slot !== world.localSlot) return { launched: false, readyCount: 0 };
     hub.portal.readySlots = [slot];
     hub.portal.launching = true;
     hub.portal.countdownSec = 0;
@@ -349,7 +352,7 @@ export function updateCityHubSimulation(
   updateHubVisitor(world, hub, dt);
 
   let launchExpedition = false;
-  if (hub.portal.launching && world.players.length <= 1) {
+  if (hub.portal.launching && (world.players.length <= 1 || isLocalCoop(world))) {
     launchExpedition = true;
   } else if (hub.portal.countdownSec > 0) {
     hub.portal.countdownSec = Math.max(0, hub.portal.countdownSec - dt);

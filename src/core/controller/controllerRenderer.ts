@@ -27,7 +27,7 @@ export interface SwitchRendererOptions {
 }
 
 export function isSoloContextLossEligible(world: World): boolean {
-  return world.netRole === 'solo' && world.players.length <= 1;
+  return world.netRole === 'solo';
 }
 
 export function isRendererContextLost(ctrl: GameController): boolean {

@@ -52,6 +52,7 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+import { removeLocalCoopPartner } from './localCoop';
 
 // ===============================================================================================
 // CO-OP (LAN / online): lobby, run bootstrap and the remote-client mirror.
@@ -206,6 +207,7 @@ export function handleGameStarted(
         ...(loadout ? { loadout } : {}),
       };
     });
+  removeLocalCoopPartner(ctrl, state);
   const w = ctrl.world;
   w.squadRoster = roster;
   w.localSlot = p.mySlot;

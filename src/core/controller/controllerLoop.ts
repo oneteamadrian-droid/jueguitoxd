@@ -54,12 +54,15 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+import { frameLocalPair, isOnlineSquad, localAimWeight } from '../../systems/localCoop';
+import { watchLocalPads } from './localCoop';
 
 export { buildHudKey, emitHudNow };
 
 export function fixedUpdate(ctrl: GameController, state: ControllerState, fixedDt: number): void {
   syncContextLossState(ctrl, state);
   if (isSoloFrozenByContextLoss(ctrl, state)) return;
+  watchLocalPads(ctrl, state);
   if (ctrl.world.netRole === 'client') {
     clientFixedUpdate(ctrl, state, fixedDt);
     return;
@@ -107,7 +110,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
   }
 
   if (phase !== 'playing') {
-    if (phase === 'upgrade' && ctrl.world.players.length > 1) {
+    if (phase === 'upgrade' && isOnlineSquad(ctrl.world)) {
       // Squad windows time out so one slow (or disconnected) player can never freeze the whole room.
       state.session.modalSecondsLeft -= fixedDt;
       if (state.session.modalSecondsLeft <= 0) autoResolveModal(ctrl, state);
@@ -208,7 +211,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.world.pendingRelicDraft = false;
     ctrl.input.clearAll();
 
-    if (ctrl.world.players.length > 1) {
+    if (isOnlineSquad(ctrl.world)) {
       state.session.draftActive = true;
       state.session.draftIsBoss = false;
       state.session.draftIsMidRun = true;
@@ -234,7 +237,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.audio.setMusicState('explore', ctrl.world.room.biomeId, false);
     ctrl.input.clearAll();
     state.session.draftIsMidRun = false;
-    if (ctrl.world.players.length > 1) {
+    if (isOnlineSquad(ctrl.world)) {
       // Everyone drafts a relic, one after another (each with a time limit).
       state.session.draftActive = true;
       state.session.draftIsBoss = ctrl.world.room.isBossRoom;
@@ -249,6 +252,7 @@ export function hostFixedUpdate(ctrl: GameController, state: ControllerState, fi
     ctrl.world.loadNextCombatRoom();
     checkpointRoomEntry(ctrl, state);
     snapCameraToLocal(ctrl);
+    for (const input of state.localInputs.values()) input.clearTaps();
     ctrl.input.clearTaps();
     ctrl.loop.resetAccumulator();
     if (ctrl.world.room.isBossRoom && ctrl.world.getLivingBoss()) {
@@ -357,10 +361,12 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
     ctrl.world.updateVisualPools(realDt);
     const atmo = ensureAtmosphereRuntime(ctrl.world);
     const framingBoss = phase === 'playing' ? findActiveFramingBoss(ctrl.world) : null;
-    ctrl.camera.updateZoom(viewW, viewH, phase === 'hub' ? false : (ctrl.world.room.isBossRoom || Boolean(framingBoss)), realDt);
+    const bossShot = phase === 'playing' && (ctrl.world.room.isBossRoom || Boolean(framingBoss));
+    const pair = frameLocalPair(ctrl.world, { width: viewW, height: viewH }, ctrl.camera.computeTargetZoom(viewW, viewH, bossShot));
+    ctrl.camera.updateZoom(viewW, viewH, bossShot, realDt, pair?.maxZoom);
     const me = ctrl.world.getLocalPlayer();
     // A fallen player spectates the nearest living teammate instead of staring at their own body.
-    const camTarget = me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me);
+    const camTarget = pair ?? (me.hp > 0 ? me : (ctrl.world.nearestLivingPlayer(me.x, me.y) ?? me));
     // Combat aim look-ahead is owned by `combatCameraChoreography.ts` inside the renderer to avoid double-stacking.
     const aimOffsetX = 0;
     const aimOffsetY = 0;
@@ -391,7 +397,8 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
       targetY: camTargetY,
       bossX: framingBoss?.x ?? null,
       bossY: framingBoss?.y ?? null,
-      bossBlendWeight: phase === 'playing' ? atmo.bossBlend : 0,
+      // The pull towards the boss never leaves one of the two outside.
+      bossBlendWeight: phase === 'playing' ? atmo.bossBlend * localAimWeight(ctrl.world) : 0,
       bossRevealWeight: revealWeight,
       aimDeltaX: aimOffsetX,
       aimDeltaY: aimOffsetY,
@@ -429,5 +436,7 @@ export function visualUpdate(ctrl: GameController, state: ControllerState, realD
 }
 
 export function render(ctrl: GameController, alpha: number, realDt: number): void {
-  ctrl.renderer.render(ctrl.world, ctrl.camera, ctrl.input.pointer, ctrl.fsm.phase, alpha, realDt);
+  // Stopped in Amarra, what is behind the pause is still Amarra.
+  const shown = ctrl.fsm.is('paused') && getCityHubState(ctrl.world) ? 'hub' : ctrl.fsm.phase;
+  ctrl.renderer.render(ctrl.world, ctrl.camera, ctrl.input.pointer, shown, alpha, realDt);
 }

@@ -74,6 +74,7 @@ import { checkpointCalmRoom } from './controllerSaveActions';
 import { skipCurrentScene, startControllerScene } from './controllerScenes';
 import { chooseWallName, skipPlate } from '../../systems/endings/endingRunner';
 import { blurActiveElement, emitHudNow, notify, type ControllerState } from './controllerState';
+import { isLocalCoop, isOnlineSquad } from '../../systems/localCoop';
 
 export type CrucibleDecisionAction =
   | { kind: 'crucible_toggle_mutator'; mutatorId: CrucibleMutatorId }
@@ -294,7 +295,7 @@ export function openDecisionSquadBreach(ctrl: GameController, state: ControllerS
 }
 
 const voteOn = (ctrl: GameController, nodeId: string, options: readonly string[]): CoopDecisionVoteState | null =>
-  (ctrl.world.players.length > 1 ? createCoopDecisionVote(nodeId, options) : null);
+  (isOnlineSquad(ctrl.world) ? createCoopDecisionVote(nodeId, options) : null);
 
 export function openDecisionShrine(ctrl: GameController, state: ControllerState, nodeId: string): void {
   previewWagerAltar(ctrl.world, nodeId);
@@ -307,8 +308,9 @@ export function openDecisionCampForge(
   ctrl: GameController,
   state: ControllerState,
   nodeId: string,
-  slot = ctrl.world.player.slot,
+  by = ctrl.world.player.slot,
 ): void {
+  const slot = isLocalCoop(ctrl.world) ? ctrl.world.localSlot : by;
   openCampForgeForPlayer(ctrl.world, slot, nodeId);
   openWindow(ctrl.world, slot, { kind: 'camp_forge', nodeId, vote: null });
   releaseHands(ctrl, state);

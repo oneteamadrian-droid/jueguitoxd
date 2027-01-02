@@ -61,7 +61,8 @@ import type {
   SynergyVisualEvent,
   VoltaicTerrainVisualState,
   WorldRegionVisualState,
-} from './rendererContract';
+} from './rendererContract';
+import { localAimWeight } from '../systems/localCoop';
 
 /**
  * Pure presentation layer with sharp, mature, aggressive high-contrast visuals
@@ -355,7 +356,7 @@ export class CanvasRenderer implements IGameRenderer {
       dtSec: realDt,
       aimDirX,
       aimDirY,
-      aimWeight: isStageFreezing(world) ? 0 : aimWeight * mood.lookAheadWeight,
+      aimWeight: isStageFreezing(world) ? 0 : aimWeight * mood.lookAheadWeight * localAimWeight(world),
       lookAheadRateOverride: mood.lookAheadRate,
       moodZoomMult: mood.zoomMult,
       focusOffsetX: mood.focusOffsetX,

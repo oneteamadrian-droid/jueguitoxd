@@ -4,11 +4,12 @@ import { CONTEXT_LOSS_NOTICE_TEXT } from '../core/controller/controllerRenderer'
 import type { GameController } from '../core/GameController';
 import { dailyKey, type Profile } from '../core/profile';
 import type { HudSnapshot } from '../core/types';
+import { isOnlineMode } from '../systems/localCoop';
 import { Act1LetterOverlay } from './Act1LetterOverlay';
 import { BossIntroOverlay } from './BossIntroOverlay';
 import { BuildInspectorDrawer, type InspectorMainTab } from './BuildInspectorDrawer';
 import { CodexModal } from './CodexModal';
-import { CoopEndModal, CoopMenu, SquadHud, Toast } from './CoopOverlays';
+import { CoopEndModal, CoopMenu, PartnerChip, SquadHud, Toast } from './CoopOverlays';
 import { GameHud } from './GameHud';
 import { isHudInCombat } from './hud/CleanHud';
 import { useHudMode, useScreenText } from './hud/useScreenClarity';
@@ -88,7 +89,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
 }) => {
   const isPlaying = hud?.phase === 'playing';
   const isHub = hud?.phase === 'hub';
-  const isSquadRun = Boolean(hud && hud.multiplayerMode !== 'solo');
+  const isSquadRun = Boolean(hud && isOnlineMode(hud.multiplayerMode));
   const isHostPlayer = Boolean(hud && !hud.isRemoteClient);
   const iOwnModal = Boolean(hud && hud.modalOwnerSlot === hud.localPlayerSlot);
   const menuOpen = coopMenu && isSquadRun && (hud?.phase === 'playing' || hud?.phase === 'upgrade' || isHub);
@@ -138,7 +139,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
         />
       )}
 
-      {hud && (hud.phase === 'playing' || hud.phase === 'paused' || hud.phase === 'upgrade') && (
+      {hud && (hud.phase === 'playing' || (hud.phase === 'paused' && !hud.hub) || hud.phase === 'upgrade') && (
         <GameHud
           hud={hud}
           showTouchControls={showTouchControls}
@@ -212,6 +213,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
       {hud && (hud.phase === 'playing' || hud.phase === 'upgrade' || isHub) && !cleanFight && (
         <SquadHud hud={hud} compactMobile={mobileLayout.isMobileCompactHud} />
       )}
+      {hud?.phase === 'playing' && <PartnerChip hud={hud} />}
 
       {hud?.phase === 'playing' && hud.act1Letter && (
         <Act1LetterOverlay letter={hud.act1Letter} mobileLayout={mobileLayout} />
@@ -340,6 +342,7 @@ export const AppOverlaysHost: React.FC<AppOverlaysHostProps> = ({
           onReturnToHub={() => controller?.returnToCityHub()}
           onReturnToTitle={() => controller?.returnToTitle()}
           onOpenCodex={() => onSetShowCodex(true)}
+          onContinueSolo={() => controller?.continueSolo()}
           settings={controller && <SettingsPanel hud={hud} controller={controller} />}
         />
       )}

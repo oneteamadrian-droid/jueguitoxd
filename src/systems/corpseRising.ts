@@ -128,6 +128,14 @@ export function cutCorpsesInBlast(world: World, x: number, y: number, radius: nu
   return cutCorpses(world, (c) => Math.hypot(c.x - x, c.y - y) <= radius + c.radius);
 }
 
+/** Whose cut it is: the others walking by do not undo it. */
+const cutterOf = new WeakMap<RisingCorpse, number>();
+
+function isSomebodyElseCutting(world: World, corpse: RisingCorpse, player: PlayerEntity): boolean {
+  const slot = cutterOf.get(corpse);
+  return slot !== undefined && slot !== player.slot && world.players.some((p) => p.slot === slot && p.hp > 0);
+}
+
 /**
  * Reyes / Name 4.11 s Cut Weight:
  * Cutting a rising Name or Reyes requires holding the cut action briefly (~0.75 s) synced to the
@@ -158,7 +166,7 @@ export function stepHeavyCorpseCutHold(
 
   if (!target || !holdingCut) {
     for (let i = 0; i < corpses.length; i++) {
-      if (isHeavyCutCorpse(corpses[i]) && (corpses[i].cutHoldSec ?? 0) > 0) {
+      if (isHeavyCutCorpse(corpses[i]) && (corpses[i].cutHoldSec ?? 0) > 0 && !isSomebodyElseCutting(world, corpses[i], player)) {
         corpses[i].cutHoldSec = Math.max(0, (corpses[i].cutHoldSec ?? 0) - Math.max(0, dt) * 2);
       }
     }
@@ -170,6 +178,7 @@ export function stepHeavyCorpseCutHold(
     };
   }
 
+  cutterOf.set(target, player.slot);
   const prevHold = target.cutHoldSec ?? 0;
   if (prevHold <= TIMER_EPSILON) {
     triggerSomaticFearBeat(world, 'cut_name_or_reyes', 2.4);

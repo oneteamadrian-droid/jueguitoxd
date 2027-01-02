@@ -3,6 +3,7 @@
  * opens only for whoever stands there, and two people can have theirs open at the same time.
  */
 import type { World } from '../core/World';
+import { isLocalCoop } from './localCoop';
 import { createCoopDecisionVote, ensureDecisionWorldState, type ActiveDecisionModalState } from './decisionNodeRuntime';
 
 export type DecisionWindowKind = ActiveDecisionModalState['kind'];
@@ -18,7 +19,9 @@ export const WINDOW_BELONGS_TO: Readonly<Record<DecisionWindowKind, 'one' | 'squ
   squad_breach: 'lead',
 };
 
-export function openWindow(world: World, slot: number, modal: ActiveDecisionModalState): void {
+export function openWindow(world: World, by: number, modal: ActiveDecisionModalState): void {
+  // There is one screen and player 1 answers it, whoever touched the thing.
+  const slot = isLocalCoop(world) ? world.localSlot : by;
   const ds = ensureDecisionWorldState(world);
   if (WINDOW_BELONGS_TO[modal.kind] === 'one') (ds.ownWindows ??= {})[slot] = { ...modal, ownerSlot: slot };
   else ds.activeModal = { ...modal, ownerSlot: slot };

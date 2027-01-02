@@ -7,6 +7,8 @@ import { ACT1_LAMP_AMBER_HEX } from '../../data/visualPalette';
 import { WEAPON_META_MAP } from '../../data/weapons';
 import { isRunFantasyId } from '../../data/runFantasies';
 import type { GameController } from '../GameController';
+import type { PlayerEntity } from '../types';
+import type { World } from '../World';
 import { isAtWaypoint } from '../world/worldHudSnapshot';
 import { equipMasteredWeaponInHub, getCachedWorldSaveV2 } from '../save/worldSaveStore';
 import { resolveCrossRegionWaypoint } from '../worldRegion/regionRegistry';
@@ -132,6 +134,11 @@ export function askLead(ctrl: GameController, state: ControllerState, request: s
   notify(state, request);
   state.hearing = hearing;
   state.realAudio?.playTacticalPing('assist');
+}
+
+/** On one machine nothing is asked for: player 1 is on the same sofa. */
+export function tellLeadDecides(world: World, who: PlayerEntity): void {
+  world.spawnFloatingText(who.x, who.y - 46, `Eso lo decide ${world.getLocalPlayer().name}`, ACT1_LAMP_AMBER_HEX, 'voice', 1);
 }
 
 /** On the host. */

@@ -20,6 +20,7 @@ import { computeRpgDerivedBonuses } from '../rpg/rpgCharacter';
 import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { rollWeaponItemInstance } from '../rpg/rpgItemization';
 import { isRoomPacified } from '../../systems/corpseRising';
+import { isLocalCoop } from '../../systems/localCoop';
 import {
   isAct1SupplyFootlocker,
   openAct1SupplyFootlocker,
@@ -75,6 +76,12 @@ export function offerWeapon(
     return { equipped: true, needsSwap: false, duplicateGold: 0 };
   }
   world.pendingWeaponOffer = weapon;
+  if (isLocalCoop(world) && world.player.slot !== world.localSlot) {
+    // The window belongs to player 1: the second one swaps what they have in their hands.
+    if (preRolled) (world.player.weaponItems ??= {})[weapon] = preRolled;
+    replaceWeaponSlot(world, world.player.unlockedWeapons.indexOf(world.player.activeWeapon) === 1 ? 1 : 0);
+    return { equipped: true, needsSwap: false, duplicateGold: 0 };
+  }
   world.upgradeMode = 'weapon_swap';
   world.upgradeChoices = [];
   return { equipped: false, needsSwap: true, duplicateGold: 0 };
@@ -205,24 +212,26 @@ export function isNearWeaponDrop(world: World): boolean {
 export function openNpcOffers(world: World): boolean {
   const npc = world.room.npc;
   if (!npc || npc.usesLeft <= 0 || !isRoomPacified(world)) return false;
+  // On one machine player 1 buys, whoever called.
+  const buyer = isLocalCoop(world) ? world.getLocalPlayer() : world.player;
   world.rerollCountInModal = 0;
   world.bossWeaponOffer = null;
-  const rpgBonuses = computeRpgDerivedBonuses(profileOf(world, world.player));
-  const buildSnap = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
+  const rpgBonuses = computeRpgDerivedBonuses(profileOf(world, buyer));
+  const buildSnap = computeBuildCombatSnapshot(buyer, profileOf(world, buyer));
   if (npc.kind === 'blacksmith') {
     world.upgradeMode = 'blacksmith';
     world.upgradeChoices = buildBlacksmithUpgrades(
-      world.player,
+      buyer,
       world.economy.blacksmithUses,
       world.room.floorNumber,
       world.economy.sealedRelicPurchases,
       rpgBonuses.blacksmithDiscountPct + buildSnap.itemBonuses.shopDiscountPct,
-      profileOf(world, world.player),
+      profileOf(world, buyer),
     );
   } else {
     world.upgradeMode = 'healer';
     world.upgradeChoices = buildHealerServices(
-      world.player,
+      buyer,
       world.curses,
       world.economy.healerUses,
       world.room.floorNumber,

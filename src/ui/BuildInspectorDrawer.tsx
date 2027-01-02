@@ -10,6 +10,7 @@ import { EquipmentPaperDollTab } from './rpg/EquipmentPaperDollTab';
 import { RunRouteMapPanel } from './rpg/RunRouteMapModal';
 import { SkillTreeTab } from './rpg/SkillTreeTab';
 import { stepTab, useModalNav } from './useGamepadUi';
+import { isOnlineMode } from '../systems/localCoop';
 
 const MAIN_TABS = ['build', 'character', 'skills', 'equipment', 'route'] as const;
 export type InspectorMainTab = (typeof MAIN_TABS)[number];
@@ -225,7 +226,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
         {mainTab === 'route' && actRoute && (
           <RunRouteMapPanel
             actRoute={actRoute}
-            isMultiplayer={hud.multiplayerMode !== 'solo'}
+            isMultiplayer={isOnlineMode(hud.multiplayerMode)}
             onVoteDoor={onVoteDoor}
           />
         )}

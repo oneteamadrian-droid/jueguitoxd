@@ -8,6 +8,7 @@ import { LEAD_LINES, type LeadMatter } from '../../data/guestLines';
 import type { GameController } from '../GameController';
 import { sayLeadOnly } from './guestActions';
 import { emitNotice, NOTICES_OF_A_HAND, type ControllerState, type MpNotice } from './controllerState';
+import { isLocalCoop } from '../../systems/localCoop';
 
 export type HeardSound = readonly [name: string, ...args: unknown[]];
 
@@ -88,7 +89,11 @@ export function forSquad<T>(ctrl: GameController, state: ControllerState, fn: ()
 /** Lets go of the keys of whoever is acting, never of somebody else's. */
 export function releaseHands(ctrl: GameController, state: ControllerState): void {
   const { world } = ctrl;
-  if (world.player.slot === world.localSlot) ctrl.input.clearAll();
+  if (isLocalCoop(world)) {
+    // The window stops both: on one machine nobody else can let go for them.
+    ctrl.input.clearAll();
+    for (const input of state.localInputs.values()) input.clearAll();
+  } else if (world.player.slot === world.localSlot) ctrl.input.clearAll();
   else state.remoteInputs.get(world.player.slot)?.clear();
 }
 

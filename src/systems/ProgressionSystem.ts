@@ -13,6 +13,7 @@ import type { World } from '../core/World';
 import { findSafeArenaPosition } from '../core/world/worldGeometry';
 import { ENCOUNTER_CONSTANTS } from '../data/encounters';
 import { ACT_COMPLETE_TARGET_ID, EXPEDITION_STAGES_PER_ACT, formatShortActStage, STAGE_ADVANCE_TARGET_ID } from '../data/expeditionStages';
+import type { PlayerEntity } from '../core/types';
 import { deliverDoorReward } from './combatDoorRewards';
 import { spawnAmbushSecondWave } from './encounterHooks';
 import { onRoomClearedRelics } from './relicMobilityHooks';
@@ -20,6 +21,7 @@ import { onEquipmentRoomClear } from './rpg/equipmentCombatHooks';
 import { isOrbOrRestHealingBlocked } from './decisionNodeEffects';
 import { isRoomPacified } from './corpseRising';
 import { tickWagerAltar } from './decisionNodeRuntime';
+import { doorOpeners, forgetLocalGate, holdLocalGate, isLocalCoop, isOnlineSquad } from './localCoop';
 import { maybeDropNamePlate } from './echoNamesSystem';
 import { tickFactionWorldRuntime } from './factionWorldState';
 import { hasPendingCombatWaves, updateDynamicWaveDirector } from './waveDirector';
@@ -286,6 +288,7 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
   if (world.room.exitGate.unlocked) {
     const living = world.livingPlayers();
     const livingSlots = living.map((p) => p.slot);
+    const openers = doorOpeners(world, living);
     const routeDoors = world.room.routeDoors ?? [];
 
     // Tick active co-op door vote countdown or finalize an already-resolved unanimous vote
@@ -302,14 +305,19 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
 
     if (routeDoors.length > 0 && (!world.room.isBonusRoom || Boolean(world.runtime.stageGraph))) {
       const stepped = findSteppedRouteDoor(
-        living,
+        openers,
         routeDoors,
         world.room.width,
         world.room.height,
         ARENA_CONFIG.wallThickness,
       );
       if (stepped) {
-        if (world.players.length > 1 && routeDoors.length >= 2) {
+        if (isLocalCoop(world)) {
+          const inIt = living.every((p) => findSteppedRouteDoor([p], [stepped.door], world.room.width, world.room.height, ARENA_CONFIG.wallThickness));
+          if (holdLocalGate(world, stepped.door.id, inIt, dt)) return resolveGateEntryOutcome(world, stepped.door.id);
+          return { advanceDirectRoom: false, enterUpgradeDraft: false, triggerGameOver: false };
+        }
+        if (isOnlineSquad(world) && routeDoors.length >= 2) {
           if (!world.doorVote || !world.doorVote.active) {
             world.doorVote = createDoorVoteState(
               routeDoors.map((d) => d.id),
@@ -329,23 +337,21 @@ export function updateProgressionSystem(world: World, dt: number): ProgressionOu
     // Legacy single-gate fallback (Bonus rooms & headless tests positioning directly on exitGate)
     const gate = world.room.exitGate;
     const wall = ARENA_CONFIG.wallThickness;
-    let enteredGate = false;
-    for (const p of living) {
+    const entered = (p: PlayerEntity): boolean => {
       if (gate.direction === 'north') {
-        enteredGate = p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y < wall + p.radius + 6;
+        return p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y < wall + p.radius + 6;
       } else if (gate.direction === 'south') {
-        enteredGate =
-          p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y > world.room.height - wall - p.radius - 6;
+        return p.x > gate.x + 8 && p.x < gate.x + gate.width - 8 && p.y > world.room.height - wall - p.radius - 6;
       } else if (gate.direction === 'east') {
-        enteredGate =
-          p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x > world.room.width - wall - p.radius - 6;
+        return p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x > world.room.width - wall - p.radius - 6;
       } else {
-        enteredGate = p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x < wall + p.radius + 6;
+        return p.y > gate.y + 8 && p.y < gate.y + gate.height - 8 && p.x < wall + p.radius + 6;
       }
-      if (enteredGate) break;
-    }
-    if (enteredGate) {
-      return resolveGateEntryOutcome(world, routeDoors[0]?.id);
+    };
+    if (openers.some(entered)) {
+      if (!isLocalCoop(world) || holdLocalGate(world, 'exit', living.every(entered), dt)) return resolveGateEntryOutcome(world, routeDoors[0]?.id);
+    } else {
+      forgetLocalGate(world);
     }
   }
 

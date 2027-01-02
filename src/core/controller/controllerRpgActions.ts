@@ -36,6 +36,7 @@ import type { PlayerEntity } from '../types';
 import type { World } from '../World';
 import { castDoorVote, createDoorVoteState } from '../world/runDoors';
 import { emitHudNow, type ControllerRpgHost, type ControllerState } from './controllerState';
+import { isOnlineSquad, sharersOf } from '../../systems/localCoop';
 
 /**
  * Writes down a new build and gives it to its own body, never to the rest of the squad. A guest's is also sent to the
@@ -44,12 +45,18 @@ import { emitHudNow, type ControllerRpgHost, type ControllerState } from './cont
 function wearBuild(ctrl: ControllerRpgHost, next: RpgProfileV4, recordCodex: boolean | null = null): void {
   const { world } = ctrl;
   world.rpgProfile = updateCachedRpgProfile(next);
-  giveBuild(world, world.getLocalPlayer(), world.rpgProfile, false, recordCodex);
+  giveOwnBuild(world, false, recordCodex);
   sendOwnBuild(ctrl);
 }
 
 function sendOwnBuild(ctrl: ControllerRpgHost): void {
   if (ctrl.world.netRole === 'client') ctrl.net.sendAction({ type: 'loadout', loadout: extractSquadLoadoutSnapshot(ctrl.world.rpgProfile) });
+}
+
+/** Two on one machine fight with the one build there is. */
+function giveOwnBuild(world: World, rearm: boolean, recordCodex: boolean | null): void {
+  const own = world.getLocalPlayer();
+  for (const p of sharersOf(world, own)) giveBuild(world, p, world.rpgProfile, rearm, p === own ? recordCodex : recordCodex && false);
 }
 
 function giveBuild(world: World, p: PlayerEntity, profile: RpgProfileV4, rearm: boolean, recordCodex: boolean | null): void {
@@ -175,7 +182,7 @@ export function resetRpgClassSkillsAction(
 function wearGear(ctrl: ControllerRpgHost, next: RpgProfileV4): void {
   const { world } = ctrl;
   world.rpgProfile = updateCachedRpgProfile(next);
-  giveBuild(world, world.getLocalPlayer(), world.rpgProfile, ctrl.fsm.is('title') || ctrl.fsm.is('hub'), true);
+  giveOwnBuild(world, ctrl.fsm.is('title') || ctrl.fsm.is('hub'), true);
   sendOwnBuild(ctrl);
 }
 
@@ -302,7 +309,7 @@ export function voteRouteDoor(ctrl: ControllerRpgHost, state: ControllerState, d
   }
   const doors = ctrl.world.room.routeDoors ?? [];
   if (!doors.some((d) => d.id === doorId)) return;
-  if (ctrl.world.players.length > 1) {
+  if (isOnlineSquad(ctrl.world)) {
     if (!ctrl.world.doorVote || !ctrl.world.doorVote.active) {
       ctrl.world.doorVote = createDoorVoteState(
         doors.map((d) => d.id),

@@ -7,6 +7,7 @@ import { GAME_TITLE } from '../data/gameIdentity';
 import { TITLE_ACT_VIEWS } from '../data/titleTable';
 import { registerModalNav } from '../engine/input/gamepadNavigation';
 import { getReduceMotionPreference } from '../systems/atmosphereAndCamera';
+import { LocalCoopPanel } from './LocalCoopPanel';
 import { PWAInstallButton } from './PWAInstallButton';
 import { SettingsPanel } from './SettingsPanel';
 import { MaraTableScene } from './title/MaraTableScene';
@@ -38,6 +39,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ hud, controller, cha
   const [slotMode, setSlotMode] = useState<SlotPanelMode>('closed');
   const [confirmOverwriteSlot, setConfirmOverwriteSlot] = useState<CampaignSlotId | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showCoop, setShowCoop] = useState(false);
 
   const activeSlot = useMemo(
     () => slots.find((slot) => slot.slotId === activeSlotId) ?? slots[0] ?? null,
@@ -78,7 +80,7 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ hud, controller, cha
 
   const choose = (id: TitleOptionId): void => {
     controller.audio.unlock();
-    if (id === 'coop') onOpenMultiplayer();
+    if (id === 'coop') setShowCoop(true);
     else if (id === 'settings') setShowSettings(true);
     else if (id === 'new_campaign') {
       if (!anyOccupied) {
@@ -138,7 +140,10 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ hud, controller, cha
 
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => undefined);
   keyHandler.current = (e) => {
-    if (showSettings) {
+    if (showCoop) {
+      if (e.code !== 'Escape') return;
+      setShowCoop(false);
+    } else if (showSettings) {
       if (e.code !== 'Escape') return;
       setShowSettings(false);
     } else if (slotMode !== 'closed') {
@@ -285,6 +290,15 @@ export const TitleOverlay: React.FC<TitleOverlayProps> = ({ hud, controller, cha
           </div>
         )}
       </div>
+
+      {showCoop && (
+        <LocalCoopPanel
+          controller={controller}
+          playing={false}
+          onClose={() => setShowCoop(false)}
+          onOpenOnline={() => { setShowCoop(false); onOpenMultiplayer(); }}
+        />
+      )}
 
       {showSettings && (
         <div

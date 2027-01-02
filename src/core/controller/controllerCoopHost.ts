@@ -3,6 +3,7 @@ import { buildHostCampaign } from '../net/hostCampaign';
 import { buildNetSnapshot, buildPrivateState, capFxEvents } from '../netSnapshot';
 import type { PlayerEntity } from '../types';
 import type { RemoteClientAction } from '../../engine/MultiplayerClient';
+import { LocalPadInput } from '../../engine/LocalPadInput';
 import { RemoteInput } from '../../engine/RemoteInput';
 import {
   cycleHubDummyMode,
@@ -40,7 +41,9 @@ import { emitTacticalPing } from '../../systems/coopSynergyAndRescue';
 import { forgetWindowsOf } from '../../systems/decisionWindows';
 import { asPlayer } from './actorFeedback';
 import { receiveGuestBuild } from './controllerRpgActions';
-import { handleGuestDecision } from './guestActions';
+import { isLocalCoop } from '../../systems/localCoop';
+import { handleGuestDecision, tellLeadDecides } from './guestActions';
+import { keepLocalPairTogether } from './localCoop';
 import { interactAs } from './interactions';
 import { NetSecurityGuard, sanitizeNetPacket } from '../../engine/net/netSecurityGuard';
 import { emitHudNow, SNAPSHOT_EVERY_TICKS, type ControllerState } from './controllerState';
@@ -80,17 +83,18 @@ export function runSquadSystems(ctrl: GameController, state: ControllerState, dt
   if (w.players.length > 1) {
     for (const p of w.players) {
       if (p === local) continue;
-      const ri = state.remoteInputs.get(p.slot);
-      if (!ri) continue;
-      ri.advanceQueuedInput();
-      ri.tickBuffers(dt);
+      const hands = handsOf(state, p.slot);
+      if (!hands) continue;
+      hands.tickBuffers(dt);
       w.withPlayer(p, () => {
-        updateMovementSystem(w, ri, dt);
-        updateWeaponSystem(w, ri, dt, () => undefined);
+        updateMovementSystem(w, hands, dt);
+        updateWeaponSystem(w, hands, dt, () => undefined);
       });
-      drainRemoteOneShots(ctrl, state, p, ri);
+      changeWeapon(ctrl, p, hands);
+      if (takeInteract(hands)) interactAs(ctrl, state, p.slot);
     }
   }
+  keepLocalPairTogether(ctrl, dt);
 
   // The companion pet & Act 1 squad ally follow the first squad member still standing.
   const lead = w.livingPlayers()[0];
@@ -120,32 +124,44 @@ export function runHubSquadSystems(ctrl: GameController, state: ControllerState,
   if (w.players.length > 1) {
     for (const p of w.players) {
       if (p === local) continue;
-      const ri = state.remoteInputs.get(p.slot);
-      if (!ri) continue;
-      ri.advanceQueuedInput();
-      ri.tickBuffers(dt);
-      inputsBySlot.set(p.slot, ri);
-      const sw = ri.takeWeaponSwitch();
-      if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
-      const cy = ri.takeCycleDelta();
-      if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
-      if (ri.takeInteract()) {
+      const hands = handsOf(state, p.slot);
+      if (!hands) continue;
+      hands.tickBuffers(dt);
+      inputsBySlot.set(p.slot, hands);
+      changeWeapon(ctrl, p, hands);
+      if (takeInteract(hands)) {
         const near = getCityHubState(w)?.nearStationBySlot[p.slot];
-        if (near === 'expedition_portal') toggleHubPortalReady(w, p.slot);
-        else if (near === 'training_dummy') cycleHubDummyMode(w);
+        if (near === 'training_dummy') cycleHubDummyMode(w);
+        else if (near && isLocalCoop(w)) tellLeadDecides(w, p);
+        else if (near === 'expedition_portal') toggleHubPortalReady(w, p.slot);
       }
     }
   }
-  return updateCityHubSimulation(w, inputsBySlot, dt);
+  const outcome = updateCityHubSimulation(w, inputsBySlot, dt);
+  if (!outcome.launchExpedition) keepLocalPairTogether(ctrl, dt);
+  return outcome;
 }
 
-function drainRemoteOneShots(ctrl: GameController, state: ControllerState, p: PlayerEntity, ri: RemoteInput): void {
+/** Who moves that body: the pad on this machine, or what came over the network, which has a queue to catch up with. */
+function handsOf(state: ControllerState, slot: number): LocalPadInput | RemoteInput | null {
+  const local = state.localInputs.get(slot);
+  if (local) return local;
+  const remote = state.remoteInputs.get(slot) ?? null;
+  remote?.advanceQueuedInput();
+  return remote;
+}
+
+const takeInteract = (hands: LocalPadInput | RemoteInput): boolean =>
+  hands instanceof LocalPadInput ? hands.takeRequest('interact') : hands.takeInteract();
+
+function changeWeapon(ctrl: GameController, p: PlayerEntity, hands: LocalPadInput | RemoteInput): void {
   const w = ctrl.world;
-  const sw = ri.takeWeaponSwitch();
+  const sw = hands instanceof LocalPadInput ? null : hands.takeWeaponSwitch();
   if (sw !== null) w.withPlayer(p, () => w.switchWeaponSlot(sw));
-  const cy = ri.takeCycleDelta();
-  if (cy !== null && p.unlockedWeapons.length > 1) w.withPlayer(p, () => w.cycleWeapon(cy));
-  if (ri.takeInteract()) interactAs(ctrl, state, p.slot);
+  const cy = hands.takeCycleDelta();
+  if (cy === null || p.unlockedWeapons.length <= 1) return;
+  w.withPlayer(p, () => w.cycleWeapon(cy));
+  if (hands instanceof LocalPadInput) ctrl.audio.playWeaponSwitch();
 }
 
 export function handleRemoteAction(
