@@ -5,8 +5,10 @@ import { launchExpeditionFromHub } from '../../core/controller/controllerHubActi
 import { bindSceneEvents, skipCurrentScene } from '../../core/controller/controllerScenes';
 import { enterWorldRegionInController } from '../../core/controller/controllerWorldRegion';
 import { getSceneSnapshot, getStageNow, handleSceneKnock, isSceneActive, isStageFreezing, stepShownStage, type StageNow } from '../../core/narrative/sceneDirector';
-import { crowdedSpots, getStageFrame, requestStage, setStageStill, stagePlaceOf } from '../../core/narrative/stagedScenes';
+import { crowdedSpots, getStageFrame, requestStage, setStageHost, setStageStill, stagePlaceOf } from '../../core/narrative/stagedScenes';
 import { firstShotOf, shotStatesOf, stageFrameAt } from '../../core/narrative/stageFrame';
+import type { EnemyEntity } from '../../core/types';
+import type { World } from '../../core/World';
 import type { StoryFactId } from '../../core/narrative/storyFacts';
 import { applyNetNarrativeSnapshot, buildNetNarrativeSnapshot } from '../../core/net/narrativeNetSync';
 import { getNarrativeMemory, updateNarrativeMemory } from '../../core/save/worldSaveStore';
@@ -14,10 +16,17 @@ import { OLMEDO_PAPER_IDS } from '../../data/act2Scenes';
 import type { CampaignActId } from '../../data/campaignActs';
 import { STAGES, type StageStep } from '../../data/stages';
 import { createEnemy } from '../../entities/Enemy';
+import { addRegionMark } from '../../core/worldRegion/regionMarks';
+import { DEBT_MARK } from '../../data/allianceScenes';
+import { LOS_NUEVE_SOLDIER_IDS } from '../../data/act4Scenes';
+import { ensureAct3StoryState } from '../act3StorySystem';
+import { ensureAct4StoryState } from '../act4StorySystem';
 import { collectOlmedoPaper } from '../act2StorySystem';
 import { finishOlmedo, tryRecognizeOlmedo } from '../enemyAI/bosses/olmedoNarrativeAI';
+import { finishAda, tryRecognizeAda } from '../enemyAI/bosses/adaNarrativeAI';
 import { spawnRegionBoss } from '../regionActBoss';
 import { getStoryMarkers } from './storyBeatDriver';
+import type { StoryMarker } from './storyBeatTypes';
 import { isStoryTalking } from './storyLinePlayer';
 import { makeRig, place, region, tick, tickRaw, withFreshSaves, type Rig } from './storySceneRig.testkit';
 
@@ -30,7 +39,12 @@ interface Played {
   readonly facts?: readonly StoryFactId[];
   /** Writes this. */
   readonly leaves?: StoryFactId;
+  /** What has happened before in this outing. */
+  readonly before?: (world: World) => void;
 }
+
+const neraIsThere = (world: World): void => void (ensureAct3StoryState(world).neraEncounterStarted = true);
+const nineAreThere = (world: World): void => void Object.assign(ensureAct4StoryState(world), { watchEncounterStarted: true, collectedMemories: [...LOS_NUEVE_SOLDIER_IDS] });
 
 const PLAYED: readonly Played[] = [
   { key: 'nadir_joins', act: 'act_2_crucible', sector: 'ruined_courtyard', mark: 'nadir', leaves: 'act2.nadir.joined' },
@@ -40,12 +54,27 @@ const PLAYED: readonly Played[] = [
   { key: 'fire_burning', act: 'act_2_crucible', sector: 'crucible_sanctum', mark: 'fire:burning', facts: ['act2.descent.done'], leaves: 'act2.forge.burning' },
   { key: 'fire_doused', act: 'act_2_crucible', sector: 'crucible_sanctum', mark: 'fire:doused', facts: ['act2.descent.done'], leaves: 'act2.forge.doused' },
   { key: 'mara_confession', act: 'act_3_veil', sector: 'phase_cloister', mark: 'mara_confession', leaves: 'act3.mara.confessed' },
+  { key: 'wrong_memory_teo', act: 'act_3_veil', sector: 'capacitor_nave', mark: 'wrong_memory' },
+  { key: 'anhel_joins', act: 'act_3_veil', sector: 'relay_overlook', mark: 'anhel', leaves: 'act3.anhel.joined' },
+  { key: 'veyra_parley', act: 'act_3_veil', sector: 'phase_cloister', mark: 'veyra' },
+  { key: 'first_echo_mirror', act: 'act_3_veil', sector: 'static_promenade', mark: 'mirror', leaves: 'act3.echo.revealed' },
+  { key: 'nera_opens', act: 'act_3_veil', sector: 'resonator_causeway', mark: 'nera' },
+  ...(['delivered', 'rested', 'severed'] as const).map((id): Played => ({
+    key: `nera_${id}`, act: 'act_3_veil', sector: 'resonator_causeway', mark: `nera_decision:${id}`, leaves: `act3.nera.${id}`, before: neraIsThere,
+  })),
+  { key: 'third_post', act: 'act_4_ashes', sector: 'cenizas_r1_tercer_poste', mark: 'third_post' },
+  { key: 'leal_parley', act: 'act_4_ashes', sector: 'cenizas_l3_bastion_ceniza', mark: 'goran_leal:parley', leaves: 'act4.leal.spared' },
+  { key: 'km9_confession', act: 'act_4_ashes', sector: 'cenizas_l3_bastion_ceniza', mark: 'km9', leaves: 'act4.kael.confessed' },
+  { key: 'nine_open', act: 'act_4_ashes', sector: 'cenizas_l4_crater_eclipse', mark: 'los_nueve' },
+  ...(['relieved', 'enlisted', 'deceived'] as const).map((id): Played => ({
+    key: `nine_${id}`, act: 'act_4_ashes', sector: 'cenizas_l4_crater_eclipse', mark: `los_nueve_decision:${id}`, leaves: `act4.watch.${id}`, before: nineAreThere,
+  })),
 ];
 const LIMIT_SEC = { framing: 20, cinematic: 90 } as const;
 const ROADS: readonly StoryFactId[] = ['inter.diques.done', 'inter.cal.done', 'inter.pozo.done'];
 
 /** In the room, with its fights behind and the scene waiting. */
-function enter(p: Pick<Played, 'act' | 'sector' | 'facts'>, seed = 'STAGED'): Rig {
+function enter(p: Pick<Played, 'act' | 'sector' | 'facts' | 'before'>, seed = 'STAGED'): Rig {
   const rig = makeRig(seed);
   bindSceneEvents(rig.ctrl, rig.state);
   updateNarrativeMemory({ facts: [...ROADS, ...(p.facts ?? [])] });
@@ -53,6 +82,9 @@ function enter(p: Pick<Played, 'act' | 'sector' | 'facts'>, seed = 'STAGED'): Ri
   enterWorldRegionInController(rig.ctrl, rig.state, region(rig).state.regionId, p.sector);
   const { sector, state } = region(rig);
   state.clearedZoneIds.push(...sector.encounterZones.map((z) => z.zoneId));
+  // The roof of the debt has already come down.
+  addRegionMark(state, DEBT_MARK);
+  p.before?.(rig.world);
   tick(rig, 0.2);
   return rig;
 }
@@ -138,12 +170,16 @@ test('each scene is reached by playing, lasts what it may, and gives nor takes n
       start(rig, p);
       const had = belongings(rig);
       const spoken: string[] = [];
+      let shot = '';
       const sec = watch(rig, () => {
+        shot = getStageNow(rig.world)?.to ?? shot;
         const line = getSceneSnapshot(rig.world).currentLine?.text;
         if (line && line !== spoken.at(-1)) spoken.push(line);
         assert.ok((getStageFrame(rig.world)?.cast ?? []).every((c) => Number.isFinite(c.x) && Number.isFinite(c.y)));
       });
       assert.ok(sec <= LIMIT_SEC[def.kind], `${p.key}: ${sec.toFixed(1)} s`);
+      const last = stepsOf(def.script).map((s) => s.shot).filter(Boolean).at(-1);
+      assert.equal(shot, last, `${p.key}: it goes on to its end`);
       assert.ok(spoken.length > 0 && new Set(spoken).size === spoken.length, `${p.key}: no line twice`);
       if (def.kind === 'cinematic') assert.deepEqual(belongings(rig), had, `${p.key}: nothing ran below`);
       assert.ok(!isStageFreezing(rig.world));
@@ -290,11 +326,7 @@ test('Olmedo: recognised she sits among her pages, and finished they are on the 
       if (key === 'olmedo_rests') assert.ok(tryRecognizeOlmedo(world, boss).ok);
       else {
         finishOlmedo(world, boss);
-        boss.bossPhase = 3;
-        for (let i = 0; i < 9 && !boss.dying; i++) {
-          Object.assign(boss, { shield: 0, phaseTransitionTimer: 0, hp: 1 });
-          world.damageEnemy(boss, 99999, 1, 0, false);
-        }
+        fell(rig, boss);
       }
       for (let i = 0; i < 150 && !getStageNow(world); i++) tickRaw(rig);
       assert.equal(getStageNow(world)?.key, key);
@@ -302,6 +334,89 @@ test('Olmedo: recognised she sits among her pages, and finished they are on the 
       assert.ok(stagePlaceOf(world, key), 'the pages stay');
     }, ROADS);
   }
+});
+
+const fell = (rig: Rig, boss: EnemyEntity): void => {
+  boss.bossPhase = 3;
+  for (let i = 0; i < 9 && !boss.dying; i++) {
+    Object.assign(boss, { shield: 0, phaseTransitionTimer: 0, hp: 1 });
+    rig.world.damageEnemy(boss, 99999, 1, 0, false);
+  }
+};
+
+test('the ends of the other bosses are seen, and the last order only if the nine are at rest', () => {
+  const ends = [
+    { key: 'ada_rests', act: 'act_4_ashes', sector: 'cenizas_l6_deposito', boss: 'cinder_seraph' },
+    { key: 'ada_last_order', act: 'act_4_ashes', sector: 'cenizas_l6_deposito', boss: 'cinder_seraph', facts: ['act4.watch.relieved'] },
+    { key: 'ada_finished', act: 'act_4_ashes', sector: 'cenizas_l6_deposito', boss: 'cinder_seraph' },
+    { key: 'sovereign_falls', act: 'act_3_veil', sector: 'sovereign_spire_arena', boss: 'glass_sovereign' },
+  ] as const;
+  for (const end of ends) {
+    withFreshSaves(() => {
+      const rig = enter({ ...end, facts: 'facts' in end ? end.facts : [] });
+      const { world } = rig;
+      world.enemies.length = 0;
+      const boss = spawnRegionBoss(world, end.boss, { x: world.player.x + 160, y: world.player.y });
+      if (end.key === 'ada_rests' || end.key === 'ada_last_order') assert.ok(tryRecognizeAda(world, boss).ok);
+      else {
+        if (end.key === 'ada_finished') finishAda(world, boss);
+        fell(rig, boss);
+      }
+      for (let i = 0; i < 150 && !getStageNow(world); i++) tickRaw(rig);
+      assert.equal(getStageNow(world)?.key, end.key);
+      const spoken: string[] = [];
+      const hear = (text: string | undefined): void => void (text && text !== spoken.at(-1) && spoken.push(text));
+      assert.ok(watch(rig, () => hear(getSceneSnapshot(world).currentLine?.text)) <= LIMIT_SEC[STAGES[end.key].kind], end.key);
+      for (let i = 0; i < 600; i++) {
+        tickRaw(rig);
+        hear(world.encounter.bossTauntTimer > 0 ? world.encounter.bossTaunt : undefined);
+      }
+      const order = 'Se acabó. Pueden descansar.';
+      assert.equal(spoken.filter((t) => t === order).length, end.key === 'ada_last_order' ? 1 : 0, `${end.key}: the order, once`);
+      assert.equal(getNarrativeMemory().facts.includes('act4.kael.unheard'), end.key === 'ada_last_order');
+    }, ROADS);
+  }
+});
+
+test('the call of the ninth kilometre: two knocks say who it was, and silence writes nothing', () => {
+  const p = PLAYED.find((q) => q.key === 'km9_confession')!;
+  for (const how of ['knock', 'silence', 'heard'] as const) {
+    withFreshSaves(() => {
+      const rig = enter(p);
+      if (how === 'heard') {
+        // With the war in the room he says it all the same, and the two knocks can still be given.
+        setStageHost(rig.world, () => false);
+        const at = (): StoryMarker => getStoryMarkers(rig.world).find((m) => m.beatId === 'km9' || m.beatId === 'km9_answer')!;
+        place(rig, at().x, at().y);
+        for (let i = 0; i < 4000 && at()?.beatId !== 'km9_answer'; i++) tickRaw(rig);
+        place(rig, at().x, at().y);
+        for (const held of [true, false, true, false]) {
+          rig.ctrl.input.setVirtualInteract(held);
+          for (let i = 0; i < 6; i++) tickRaw(rig);
+        }
+      } else {
+        start(rig, p);
+        watch(rig, () => { if (how === 'knock' && getSceneSnapshot(rig.world).awaitingKnock) handleSceneKnock(rig.world); });
+      }
+      const { facts } = getNarrativeMemory();
+      assert.ok(facts.includes('act4.kael.confessed'));
+      assert.equal(facts.includes('act4.kael.shared'), how !== 'silence', how);
+    }, ROADS);
+  }
+});
+
+test('if you go on aiming at Leal, nobody stays there as a statue', () => {
+  const p = PLAYED.find((q) => q.key === 'leal_parley')!;
+  withFreshSaves(() => {
+    const rig = enter(p);
+    assert.ok(stagePlaceOf(rig.world, p.key));
+    const m = getStoryMarkers(rig.world).find((q) => q.choiceId === 'fight')!;
+    place(rig, m.x, m.y);
+    rig.ctrl.input.setVirtualInteract(true);
+    for (let i = 0; i < 200 && stagePlaceOf(rig.world, p.key); i++) tickRaw(rig);
+    assert.equal(stagePlaceOf(rig.world, p.key), null);
+    assert.equal(getStageNow(rig.world), null);
+  }, ROADS);
 });
 
 test('before anybody comes near, a place is its first shot', () => {

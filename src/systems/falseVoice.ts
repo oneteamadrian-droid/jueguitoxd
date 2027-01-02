@@ -7,6 +7,7 @@ import { crowdFor } from '../core/config';
 import { getWorldCampaignContext } from '../core/rpg/campaignAndContracts';
 import type { Vec2 } from '../core/types';
 import type { World } from '../core/World';
+import { isStagedSceneOn } from '../core/narrative/sceneDirector';
 import { ACT4_CENIZAS_ACT_ID } from '../core/worldRegion/act4CenizasLoader';
 import { addRegionMark, hasRegionMark } from '../core/worldRegion/regionMarks';
 import type { WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
@@ -71,6 +72,8 @@ export function tickFalseVoice(world: World, sector: WorldSectorIR, state: World
     if (!isTrapTime(world, sector, state)) return;
     traps.set(world, (t = { sectorId: sector.id, phase: 'calm', clock: 0 }));
   }
+  // It waits for the others to finish: two scenes at once are none.
+  if (isStagedSceneOn(world)) return;
   const living = world.enemies.some((e) => !e.dying && e.hp > 0);
   t.clock += dt;
   if (t.phase === 'calm') {

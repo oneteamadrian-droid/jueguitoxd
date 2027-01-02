@@ -64,6 +64,7 @@ export const STORY_FACT_IDS = [
   'act4.echo.ignored',
   'act4.leal.spared',
   'act4.kael.confessed',
+  'act4.kael.shared',
   'act4.kael.unheard',
   'act4.watch.relieved',
   'act4.watch.enlisted',

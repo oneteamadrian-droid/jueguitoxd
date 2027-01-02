@@ -12,7 +12,11 @@ import { arm, boot, face, farSide, leg, pouch } from './figureParts';
 import type { Motion } from './figurePose';
 
 export type LineUniform = 'pacto' | 'nueve' | 'vigilia' | 'veyra';
-export interface LineLook { readonly uniform: LineUniform }
+export interface LineLook {
+  readonly uniform: LineUniform;
+  /** The rifle looks at the ground. */
+  readonly lowered?: boolean;
+}
 
 const LEATHER = material(FIGURE_HEX.leather, 'cloth', 0.9);
 const STEEL = material(FIGURE_HEX.gunmetal, 'metal', 1);
@@ -135,9 +139,12 @@ function lineFigure(uniform: LineUniform): Figure<LineLook> {
       id: 'rifle', facings: 8, turns: true, cell: PART_LONG_CELL,
       at: (m) => [4 + m.lean * 5 - m.strike * 5 + m.wind * 2, -38 + m.crouch - m.bob],
       behind: (facing) => Math.sin(facing) < -0.3,
-      paint(pen, m) {
-        rifle(pen, uniform);
-        arm(pen, c.coat, c.glove, -7, 2, 11 + m.wind * 2, 1.4, 1, 6.2);
+      key: (look) => (look.lowered ? 'down' : 'up'),
+      paint(pen, m, look) {
+        pen.at(0, look.lowered ? 3 : 0, look.lowered ? 0.95 : 0, () => {
+          rifle(pen, uniform);
+          arm(pen, c.coat, c.glove, -7, 2, 11 + m.wind * 2, 1.4, 1, 6.2);
+        });
       },
     }],
   };

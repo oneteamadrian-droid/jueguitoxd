@@ -33,6 +33,8 @@ export interface StoryChoice {
   readonly run: StoryRun;
   /** Scene of `data/stages/` that shows what it does. */
   readonly stage?: StageKeyOf;
+  /** The words of its scene, when they are not the ones it writes. What is left over is heard afterwards. */
+  readonly told?: (written: readonly StoryLine[]) => { readonly seen: readonly StoryLine[]; readonly heard: readonly StoryLine[] };
 }
 
 /** The scene, when it depends on what was done. */

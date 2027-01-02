@@ -6,7 +6,7 @@ import { ACT1_LAMP_AMBER_HEX, ELEMENTAL_LIGHT_HEX, FIGURE_HEX, PROP_GLOW_HEX, PR
 import type { StageThingId } from '../../data/stages/stageTypes';
 import type { Figure } from '../atlas/figureBodies';
 import { mixHex } from './figureColor';
-import { LIVING_PEN } from './allyFigures';
+import { LIVING_PEN, markName, NAME_PEN, nameLook } from './allyFigures';
 import { material, type Pen } from './figureKit';
 import { arm, face, farSide, leg, pouch } from './figureParts';
 import type { Motion } from './figurePose';
@@ -201,4 +201,26 @@ function nera(pen: Pen, m: Motion): void {
   });
 }
 
+const FELT = nameLook(FIGURE_HEX.noiseSteelPale);
+
+/** Somebody who had a grey hat, of felt, and remembers the hat. */
+function hatMan(pen: Pen, m: Motion): void {
+  const down = m.crouch - m.bob;
+  leg(pen, m, 1, FELT.trousers, FELT.leather, { hipX: -3, hipY: -23 + down, footX: -4.6, width: 6.8, reach: 5 });
+  leg(pen, m, 0, FELT.trousers, FELT.leather, { hipX: 3, hipY: -23 + down, footX: 4.6, width: 7.2, reach: 5 });
+  pen.at(0, -21 + down, 0.02 + m.lean * 0.5, () => {
+    arm(pen, farSide(FELT.coat), FELT.skin, 6.6, -18, 7, -2, -1, 5.6);
+    pen.shape(FELT.coat, [-9, -20.5, -4.6, -24.4, 5.2, -24.4, 9.2, -20.5, 8.6, -4, 11, 15, -10.6, 15, -8.8, -4], { round: 2.4 });
+    pen.line(FELT.line, 1, [1.6, -23, 1.4, -4, 2.4, 14], 0.6);
+    arm(pen, FELT.coat, FELT.skin, -6.4, -18, -6, -1, 1, 5.8);
+    pen.limb(FELT.skin, [0, -23, 1.2, -27.6], 4.8, 4.6);
+    face(pen, 1.6, -31.6, 5.6, { skin: FELT.skin, line: FELT.line, pain: 0, eyes: 'open' });
+    pen.shape(FELT.second, [-11, -35.6, 14, -36.6, 15, -34, -11.6, -32.8], { round: 1.4 });
+    pen.shape(FELT.second, [-5.6, -35, -4.8, -43.4, 1, -45, 7, -43.6, 8, -35.8], { round: 2 });
+    pen.line(FELT.line, 1.8, [-5.4, -36.6, 8, -37.2], 0.8);
+  });
+  markName(pen, m, 62, -32, -25, -4);
+}
+
+export const HAT_FIGURE: Figure<StageThingLook> = { id: 'stage_hat', height: 62, size: 0.9, radius: 14, pen: NAME_PEN, glow: [FIGURE_HEX.nameCut], body: hatMan };
 export const NERA_FIGURE: Figure<StageThingLook> = { id: 'stage_nera', kind: 'friendly', height: 60, size: 0.9, radius: 14, pen: LIVING_PEN, glow: [], body: nera };

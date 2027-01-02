@@ -175,6 +175,7 @@ export const HUB_NPCS: readonly HubNpcDef[] = [
       afterAct3: 'Esto ya es la guerra. Cuente. Si no sabe qué hacer, cuente a los suyos.',
       afterAct5: 'Repítame el chiste del zapador. Esta vez tengo tiempo.',
       reactiveLines: [
+        { id: 'kael_shared_call', requiresFacts: ['act4.kael.shared'], priority: 96, text: 'He corregido el parte del kilómetro nueve. Donde ponía «nadie contestó» ahora pone la verdad. Su nombre no sale. El mío sí.' },
         { id: 'kael_montes_relieved', requiresFacts: ['act1.montes.relieved'], priority: 90, text: 'Cinco y doce de la mañana, siete años tarde. Pero la capitana entregó la puerta. Eso queda en el parte.' },
         { id: 'kael_montes_finished', requiresFacts: ['act1.montes.finished'], priority: 86, text: 'Objetivo abatido a las cinco y doce. El muro está en silencio. No es lo mismo que descansar, pero nos deja bajar al Crisol.' },
         { id: 'kael_gate_batteries', requiresFacts: ['act1.gate.batteries'], priority: 82, text: 'Desobedecí al canal del Pacto para que apagaran esas baterías. No me arrepiento. Cuente a los suyos antes de bajar.' },

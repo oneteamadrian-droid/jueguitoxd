@@ -67,6 +67,8 @@ export function stageFloorSpot(world: World, at: StagePlace, p: Vec2): Vec2 | nu
 /** Nobody lies on top of an altar. */
 const BESIDE_PX = 64;
 const ROOM_PX = 20;
+/** And nobody grows out of a wall. */
+const ELBOW_PX = 30;
 /** Nor in front of a door. */
 const DOOR_PX = 56;
 const isNear = (x: number, y: number, left: number, top: number, w: number, h: number, by: number): boolean => x > left - by && x < left + w + by && y > top - by && y < top + h + by;
@@ -109,6 +111,7 @@ export function crowdedSpots(world: World, def: StageDef, at: { readonly x: numb
     const y = at.y + s.y;
     if (!isOpenFloor(sector, x, y)) count += 2;
     else if (
+      !isOpenFloor(sector, x - ELBOW_PX, y) || !isOpenFloor(sector, x + ELBOW_PX, y) ||
       things.some((t) => Math.hypot(t.x - x, t.y - y) < t.r) || solids.some((o) => isNear(x, y, o.x, o.y, o.w, o.h, ROOM_PX)) ||
       sector.gates.some((g) => isNear(x, y, g.x, g.y, g.width, g.height, DOOR_PX))
     ) count++;
@@ -143,7 +146,7 @@ export function buildStageSteps(def: StageDef, script: readonly StageStep[], tol
       });
     } else {
       pick(lines, step.say).forEach((line, i) => out.push({
-        ...(i === 0 ? cues : {}), kind: 'said', id: `said_${out.length}_${line.text.length}`, who: line.speaker, name: speakerName(line.speaker),
+        ...(i === 0 ? cues : {}), kind: 'said', id: `said_${out.length}_${line.text.length}`, who: line.speaker, name: def.names?.[line.speaker] ?? speakerName(line.speaker),
         speaker: def.byRadio?.includes(line.speaker) ? radioIdOf(line.speaker) : null, text: line.text,
         durationMs: (storyLineDurationSec(line) + (step.hold ?? 0)) * 1000,
       }));
@@ -213,6 +216,9 @@ export function leaveStagePlace(world: World, key: string): void {
   if (def.rest) keepWaiting(world, { ...at, key }, def.rest);
   else places.get(world)?.delete(def.place);
 }
+
+/** What they waited for went another way. */
+export const dropStagePlace = (world: World, key: string): void => void places.get(world)?.delete(STAGES[key].place);
 
 /** How many of those who wait there would be under this spot. */
 export function waitingAround(world: World, key: string, p: Vec2): number {

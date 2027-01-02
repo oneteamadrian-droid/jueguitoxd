@@ -10,6 +10,7 @@
  * Pure headless TypeScript (zero DOM, zero Math.random).
  */
 import type { CopiedPlayerHabit, NarrativeMemory } from '../../../core/narrative/narrativeMemory';
+import { offerStage } from '../../../core/narrative/stagedScenes';
 import { hasStoryFact } from '../../../core/narrative/storyFacts';
 import type { RunSaveStorageLike } from '../../../core/save/runSaveTypes';
 import { getNarrativeMemory } from '../../../core/save/worldSaveStore';
@@ -299,7 +300,9 @@ export function onSovereignDefeated(world: World, boss: EnemyEntity): readonly A
   if (st.defeated) return [];
   st.defeated = true; st.routineBlockActive = false; st.mirrorsShowFullSquad = false; st.mirrorsShowEmptyRoom = true;
   const maraLine = SOVEREIGN_DEFEAT_EXCHANGE[1];
-  emitSovereignCue(world, st, { speaker: 'mara', breath: 'R', text: maraLine.text, phase: 'defeat', pauseSec: 3.0 });
+  offerStage(world, { key: 'sovereign_falls', x: boss.x, y: boss.y, lines: SOVEREIGN_DEFEAT_EXCHANGE }, () => {
+    emitSovereignCue(world, st, { speaker: 'mara', breath: 'R', text: maraLine.text, phase: 'defeat', pauseSec: 3.0 });
+  });
   world.bus.emit('sovereignDefeated', { bossId: boss.id, maraLine: maraLine.text, emptyRoomTableAndTwoChairs: true });
   return SOVEREIGN_DEFEAT_EXCHANGE;
 }
