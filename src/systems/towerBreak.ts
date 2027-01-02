@@ -73,6 +73,8 @@ export function askNadirToHold(world: World): void {
 /** The room is won with her still up there and the tower on its feet: her order comes from who can give it. */
 export function endTowerBreak(world: World, line: LineRunState, isKaelUp: boolean): void {
   const br = line.towerBreak;
+  const her = getCompanion(world, 'nadir');
+  if (her) her.stands = false;
   if (!br) return;
   if (!br.relieved) {
     comeDown(world, line);
@@ -107,15 +109,16 @@ function fall(world: World, line: LineRunState, tower: LineProp): void {
 }
 
 /** One step of it, with the battle on. `isOver`: nobody is left to come nor standing. */
-export function tickTowerBreak(world: World, line: LineRunState, sent: number, isKaelUp: boolean, isOver: boolean, dt: number): void {
+export function tickTowerBreak(world: World, line: LineRunState, sent: number, sinceSec: number, isKaelUp: boolean, isOver: boolean, dt: number): void {
   const tower = towerOf(line);
   if (!tower) return;
   const br = line.towerBreak;
   if (!br) {
     const her = getCompanion(world, 'nadir');
     if (sent < RULES.fromAssault || !her?.up || isTowerDown()) return;
-    line.towerBreak = { left: RULES.standsSec, asked: false, relieved: false };
     her.stands = true;
+    if (sinceSec < RULES.afterSec) return;
+    line.towerBreak = { left: RULES.standsSec, asked: false, relieved: false };
     emitCombatPresentationFx(world, { type: 'tower_hit', x: tower.x, y: tower.y, radius: RULES.fallPx });
     interruptStoryLines(world, [told(LINES.hit), ...(isKaelUp ? [kael(LINES.kael)] : []), nadir(LINES.stays)]);
     tower.amount = LEAN_MIN;

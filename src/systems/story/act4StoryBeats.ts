@@ -12,7 +12,7 @@ import {
 import { COMPANION_IDS, COMPANION_MARKS, COMPANIONS, type CompanionId } from '../../data/companions';
 import { DEPOSITO_LINES, DEPOSITO_POSTS, DEPOSITO_ROOM, DEPOSITO_TOWER, FALSE_VOICE_ROOM } from '../../data/deposito';
 import { answerYhara, askForTheTower, canAskForTheTower, isYharaAsking } from '../depositoBattle';
-import { ANHEL_LINES, TOWER_BREAK, TOWER_LINES } from '../../data/breakingPoints';
+import { ANHEL_LINES, ASK_FOR_A_LIFE_SEC, TOWER_BREAK, TOWER_LINES } from '../../data/breakingPoints';
 import { askAnhelToDim, isAnhelStanding, leaveAnhelWithThem, missingForHisTrust, whereAnhelStands } from '../anhelStand';
 import { askNadirToHold, isTowerAnswerable, isWatchRelieved, relieveNadir, towerTrust, type TowerTrust } from '../towerBreak';
 import { getLine } from '../lineSoldierTypes';
@@ -219,14 +219,14 @@ export const ACT4_STORY_SCRIPT: ActStoryScript = {
     {
       id: 'deposito_tower_break', sectorId: DEPOSITO_ROOM, at: { exact: (_, world) => getLine(world)?.props.find((p) => p.kind === 'tower') ?? null, flat: true },
       done: ({ world }) => !isTowerAnswerable(world),
-      choices: [...relieveChoices, { id: 'hold', label: TOWER_LINES.ask, run: askNadirToHold }],
+      choices: [...relieveChoices, { id: 'hold', label: TOWER_LINES.ask, holdSec: ASK_FOR_A_LIFE_SEC, run: askNadirToHold }],
     },
     {
       id: 'anhel_stand', sectorId: FALSE_VOICE_ROOM, at: { exact: (_, world) => whereAnhelStands(world), flat: true },
       done: ({ world }) => !isAnhelStanding(world),
       choices: [
         { id: 'dim', label: ANHEL_LINES.dim, locked: ({ memory }) => { const left = missingForHisTrust(memory); return left > 0 ? ANHEL_LINES.dimLocked(left) : null; }, run: askAnhelToDim },
-        { id: 'leave', label: ANHEL_LINES.leave, run: leaveAnhelWithThem },
+        { id: 'leave', label: ANHEL_LINES.leave, holdSec: ASK_FOR_A_LIFE_SEC, run: leaveAnhelWithThem },
       ],
     },
     returnHomeBeat('cenizas_l6_deposito', 'cz_l6_ada_rivas'),

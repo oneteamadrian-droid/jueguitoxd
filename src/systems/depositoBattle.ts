@@ -351,7 +351,7 @@ function tickFight(world: World, floor: Floor, line: LineRunState, b: Battle, dt
   tickLine(world, floor, line, b, dt);
   watchTheWays(world, line, b);
   const isEmpty = b.sent === DEPOSITO_ASSAULTS.length && b.waiting.length === 0 && isRoomPacified(world);
-  tickTowerBreak(world, line, b.sent, isKaelUp(line), isEmpty, dt);
+  tickTowerBreak(world, line, b.sent, b.sinceSec, isKaelUp(line), isEmpty, dt);
 }
 
 // ---------------------------------------------------------------- the end

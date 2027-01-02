@@ -4,10 +4,15 @@
  * `systems/towerBreak.ts` and `systems/anhelStand.ts`. Nobody is lost anywhere else.
  */
 
+/** Asking for somebody's life is not done in passing, and [E] is also what you fight with. */
+export const ASK_FOR_A_LIFE_SEC = 3;
+
 /** Her tower: the fourth assault hits one of its legs while she is up. */
 export const TOWER_BREAK = {
   /** Kael sends everybody: from this assault on, whoever is up there is on a tower that burns. */
   fromAssault: 4,
+  /** After his order, and after what she has to say about it. */
+  afterSec: 5,
   standsSec: 25,
   /** Enemies at its foot bring it down sooner, each of them by this share, three at most. */
   footPx: 150,

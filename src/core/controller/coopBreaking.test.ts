@@ -6,7 +6,7 @@ import { getLine } from '../../systems/lineSoldierTypes';
 import { getStoryMarkers } from '../../systems/story/storyBeatDriver';
 import { getActiveWorldRegion } from '../../systems/worldRegionRuntime';
 import { ensureAct4StoryState } from '../../systems/act4StorySystem';
-import { FALSE_VOICE_ROOM } from '../../data/deposito';
+import { DEPOSITO_ASSAULTS, FALSE_VOICE_ROOM } from '../../data/deposito';
 import { TwoMachines } from '../coopRig/twoMachines.testkit';
 import { hasStoryFact, recordStoryFact, type StoryFactId } from '../narrative/storyFacts';
 import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest } from '../save/worldSaveStore';
@@ -54,7 +54,12 @@ test('Two people under the tower: the guest sees it lean and fall, and only Tres
       if (her) her.wound.aguante = 6;
       spots.forEach((at, slot) => put(rig, slot, at));
     };
-    wait(rig, 150, () => { stay(); if (getCompanion(world, 'nadir')?.up && !getLine(world)?.towerBreak) world.enemies.length = 0; }, () => Boolean(getLine(world)?.towerBreak));
+    let isLast = false;
+    wait(rig, 150, () => {
+      stay();
+      isLast ||= world.encounter.bossTaunt === DEPOSITO_ASSAULTS[DEPOSITO_ASSAULTS.length - 1].order;
+      if (getCompanion(world, 'nadir')?.up && !isLast) world.enemies.length = 0;
+    }, () => Boolean(getLine(world)?.towerBreak));
     assert.ok(getLine(world)!.towerBreak);
     wait(rig, 0.4, stay);
     const leaning = guestSees(rig);

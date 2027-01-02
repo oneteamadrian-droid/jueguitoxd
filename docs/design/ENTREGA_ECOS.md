@@ -27,7 +27,7 @@ Va en dos partes: primero **los dos puntos de quiebre** y todo lo que cambia cua
 
 ## Nadir: la torre (Depósito, cuarto asalto)
 
-Empieza cuando está arriba en el asalto de «Todos». Sube sola si un flanco se rompe, o si se lo pides tú cuando remataste a Lía. «Todos» también la cuenta a ella: si la habían retirado herida en esta batalla, vuelve vendada. Medido antes de añadirlo, caía herida mucho antes del cuarto asalto y nadie habría visto la torre. **Quien trae gente bastante para que ningún flanco se rompa no pasa por aquí.**
+Empieza cuando está arriba en el asalto de «Todos». Sube sola si un flanco se rompe, o si se lo pides tú cuando remataste a Lía. «Todos» también la cuenta a ella: si la habían retirado herida en esta salida, estaba detrás de la línea y vuelve vendada. Medido antes de añadirlo, caía herida mucho antes del cuarto asalto y nadie habría visto la torre. **Quien trae gente bastante para que ningún flanco se rompa no pasa por aquí.**
 
 Le dan a una pata de la torre. Kael le dice que baje. «Si bajo, que sea porque me relevan.» La torre aguanta un tiempo, y menos con enemigos al pie. Arriba nadie puede tocarla: lo que cae es la torre.
 
