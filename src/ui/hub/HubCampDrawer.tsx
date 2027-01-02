@@ -10,6 +10,7 @@ import type { DecisionActionPayload } from '../../core/controller/controllerDeci
 import type { HudSnapshot } from '../../core/types';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import { HubWorldBackboneBar } from '../hud/WorldBackboneModals';
+import { useModalNav } from '../useGamepadUi';
 
 interface HubCampDrawerProps {
   hud: HudSnapshot;
@@ -42,6 +43,7 @@ export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
   onOpenNotebook, onOpenContracts, onOpenCodex, onOpenInfirmary, onOpenBrunDesk,
   onOpenCrucibleBoard, onDispatchDecision, onReturnToTitle,
 }) => {
+  const navRef = useModalNav<HTMLElement>('hub-camp-drawer', onClose);
   const hub = hud.hub;
   if (!hub) return null;
 
@@ -77,7 +79,7 @@ export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         className="modal-scroll-stage w-full min-h-full flex flex-col items-end justify-start p-3 sm:p-5"
       >
-        <aside className="crucible-modal-shell w-full max-w-[440px] my-auto shrink-0 p-4 sm:p-5 text-left flex flex-col gap-3.5">
+        <aside ref={navRef} data-gamepad-nav-root="true" className="crucible-modal-shell w-full max-w-[440px] my-auto shrink-0 p-4 sm:p-5 text-left flex flex-col gap-3.5">
           <div className="flex items-start justify-between gap-3 border-b border-[#2f2d29] pb-3">
             <div className="min-w-0">
               <div className="text-[13px] text-[#c9973e]">
@@ -106,6 +108,7 @@ export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
                 key={item.testId}
                 type="button"
                 data-testid={item.testId}
+                data-pad-first={item === links[0] ? '' : undefined}
                 onClick={item.onClick}
                 className={`y2k-card min-h-[52px] px-3 py-2 text-left cursor-pointer flex flex-col justify-center ${
                   item.accent ? 'border-[#a47c43]' : ''

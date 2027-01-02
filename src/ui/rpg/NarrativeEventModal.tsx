@@ -1,5 +1,6 @@
 import React from 'react';
 import type { HudSnapshot, UpgradeOption } from '../../core/types';
+import { useModalNav } from '../useGamepadUi';
 import { RPG_ATTRIBUTE_META, RPG_FACTION_META, type RpgFactionId } from '../../data/rpgCore';
 
 interface NarrativeEventModalProps {
@@ -22,6 +23,7 @@ export const NarrativeEventModal: React.FC<NarrativeEventModalProps> = ({
   onSelect,
   onDismiss,
 }) => {
+  const navRef = useModalNav('narrative-event-modal', onDismiss);
   const ev = hud.activeNarrativeEvent;
   const rawEyebrow = ev?.eyebrow ?? 'Encuentro';
   const eyebrowParts = rawEyebrow.split(/\/{2}/);
@@ -33,7 +35,7 @@ export const NarrativeEventModal: React.FC<NarrativeEventModalProps> = ({
       className="fixed inset-0 z-30 flex flex-col items-center justify-start bg-[#05060b]/84 select-none modal-backdrop-scroll"
     >
       <div className="modal-scroll-stage w-full min-h-full flex flex-col items-center justify-start">
-        <div className="crucible-modal-shell w-full max-w-4xl p-4 sm:p-5 flex flex-col gap-4 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
+        <div ref={navRef} className="crucible-modal-shell w-full max-w-4xl p-4 sm:p-5 flex flex-col gap-4 my-auto shrink-0 modal-card-compact modal-pad-tight overflow-y-auto safe-overlay-scroll text-[#ece3cf]">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#2f2d29] pb-3">
             <div className="min-w-0 flex-1">
               <div className="text-[13px] text-[#c9973e]">{eyebrowText}</div>

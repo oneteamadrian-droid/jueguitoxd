@@ -16,7 +16,7 @@ import { getActiveSectorLookup, getEffectiveCollisionCell } from './worldRegionC
 import { isSectorSecretOpened } from './worldRegionSecrets';
 
 export type InputGlyphMode = 'pc' | 'gamepad' | 'touch';
-export type InputGlyphToken = 'PARRY' | 'DASH' | 'HEAVY' | 'TERRAIN' | 'M' | 'Q' | 'C' | 'V';
+export type InputGlyphToken = 'PARRY' | 'DASH' | 'HEAVY' | 'TERRAIN' | 'M' | 'Q' | 'C' | 'V' | 'E' | 'F' | 'TAB';
 
 export interface DiegeticOnboardingCueDef {
   readonly id: DiegeticCueId;
@@ -89,13 +89,16 @@ export function isDiegeticCueId(v: string): v is DiegeticCueId {
 
 export function resolveInputGlyph(token: InputGlyphToken, mode: InputGlyphMode): string {
   if (mode === 'gamepad') {
-    if (token === 'PARRY') return 'LB/B';
-    if (token === 'DASH') return 'A/RT';
+    if (token === 'PARRY') return 'RB';
+    if (token === 'DASH') return 'LB';
     if (token === 'HEAVY') return 'RB';
-    if (token === 'M') return 'VIEW';
-    if (token === 'Q') return 'X';
-    if (token === 'C') return 'Y';
-    if (token === 'V') return 'D-UP';
+    if (token === 'M') return 'D-UP';
+    if (token === 'Q') return 'LT';
+    if (token === 'C') return 'B';
+    if (token === 'V') return 'VIEW';
+    if (token === 'E') return 'A';
+    if (token === 'F') return 'RB';
+    if (token === 'TAB') return 'D-RIGHT';
     return '⬡';
   }
   if (mode === 'touch') {
@@ -106,6 +109,7 @@ export function resolveInputGlyph(token: InputGlyphToken, mode: InputGlyphMode):
     if (token === 'Q') return 'HAB';
     if (token === 'C') return 'PULSO';
     if (token === 'V') return 'PING';
+    if (token === 'E' || token === 'F') return token;
     return '⬡';
   }
   if (token === 'PARRY') return 'RMB/E';
@@ -115,6 +119,8 @@ export function resolveInputGlyph(token: InputGlyphToken, mode: InputGlyphMode):
   if (token === 'Q') return 'Q';
   if (token === 'C') return 'C';
   if (token === 'V') return 'V';
+  if (token === 'E' || token === 'F') return token;
+  if (token === 'TAB') return 'Tab';
   return '⬡';
 }
 

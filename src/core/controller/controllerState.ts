@@ -11,6 +11,9 @@ export type HudSubscriber = (snapshot: HudSnapshot) => void;
 export type MpNotice =
   | { kind: 'toast'; text: string }
   | { kind: 'menu' }
+  /** The pad asks for the map or the build; whoever draws them decides, as with [M] and [Tab]. */
+  | { kind: 'toggle_map' }
+  | { kind: 'toggle_build' }
   | { kind: 'radio'; comm: RadioCommDef }
   | { kind: 'radio_knock'; commId: string }
   | { kind: 'radio_flush' }

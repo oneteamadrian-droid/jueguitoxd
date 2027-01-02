@@ -6,6 +6,7 @@ import type { CharacterAppearance, WeaponId } from '../core/types';
 import type { RpgClassId } from '../data/classes';
 import { KIT_OPTIONS, SECOND_SWATCHES, type HeroKit, type KitPartKey, type KitSwatch } from '../data/heroKit';
 import { BACK, FRONT, HeroPreviewCanvas, HeroTile, WHOLE, type Framing } from './wardrobe/HeroPicture';
+import { stepTab, useModalNav } from './useGamepadUi';
 import { WeaponBench } from './wardrobe/WeaponBench';
 
 type WardrobeTab = 'head' | 'back' | 'shoulders' | 'chest' | 'legs' | 'belt' | 'paint' | 'bench' | 'outfits';
@@ -172,11 +173,14 @@ export const CharacterCustomizer: React.FC<CharacterCustomizerProps> = ({ appear
     setTurned(next === 'back');
     setArmed(next === 'bench' || next === 'outfits' || next === 'back');
   };
+  const navRef = useModalNav('character-customizer-modal', onClose, {
+    onTabSwitch: (dir) => open(stepTab(TABS.map((entry) => entry.id), tab, dir)),
+  });
   const pieces = (part: KitPartKey): React.ReactNode => <PieceGrid part={part} appearance={appearance} classId={classId} onWear={wear} />;
 
   return (
     <div data-testid="character-customizer-modal" className="fixed inset-0 z-40 select-none bg-[#05060b]/92 flex items-center justify-center p-2 sm:p-4 [@media(max-height:500px)]:!p-0" role="dialog" aria-modal="true" aria-label="Vestir a Tres">
-      <div className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#3a352c] p-3 sm:p-5 [@media(max-height:500px)]:!p-2 flex flex-col gap-3 [@media(max-height:500px)]:!gap-1.5 min-h-0">
+      <div ref={navRef} data-gamepad-nav-root="true" className="y2k-frame w-full max-w-6xl h-full max-h-[860px] border-[#3a352c] p-3 sm:p-5 [@media(max-height:500px)]:!p-2 flex flex-col gap-3 [@media(max-height:500px)]:!gap-1.5 min-h-0">
         <div className="flex items-center justify-between gap-3 shrink-0 pb-2 border-b border-[#2f2d29]">
           <div className="min-w-0">
             <h2 className="m-0 font-display font-semibold text-xl sm:text-[22px] text-[#ece3cf]">Vestir a Tres</h2>

@@ -29,6 +29,7 @@ import { GATE_SCENE_TEXTS, GATE_SCENE_TIMING } from '../../systems/gateSceneSyst
 import { WaypointFastTravelModal } from './WorldBackboneModals';
 import { CrucibleSeedBoardModal } from '../CrucibleSeedBoardModal';
 import { CruciblePanelShell } from '../CruciblePanelShell';
+import { useModalNav } from '../useGamepadUi';
 
 interface DecisionHudAndModalProps {
   decisions?: HudDecisionSnapshot;
@@ -46,6 +47,8 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
   const [kaelBeat2Visible, setKaelBeat2Visible] = useState(false);
   const modal = decisions?.activeModal ?? null;
   const isCompuertaModal = modal?.kind === 'squad_breach';
+  // Nobody walks away from the gate: it is answered, not closed.
+  const gateRef = useModalNav('decision-modal-squad_breach', () => undefined, { enabled: isCompuertaModal && !modal?.readOnlyForGuest });
 
   useEffect(() => {
     if (!isCompuertaModal) {
@@ -77,6 +80,8 @@ export const DecisionHudAndModal: React.FC<DecisionHudAndModalProps> = ({
           className="fixed inset-0 z-30 flex items-center justify-center px-4 pointer-events-none select-none"
         >
           <div
+            ref={gateRef}
+            data-gamepad-nav-root="true"
             className="pointer-events-auto w-full max-w-[640px] border p-4 sm:p-5 flex flex-col gap-3 shadow-2xl"
             style={{
               backgroundColor: `${FIGURE_HEX.hollow}f2`,

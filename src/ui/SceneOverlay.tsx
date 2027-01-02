@@ -203,7 +203,7 @@ export const SceneOverlay: React.FC<SceneOverlayProps> = ({
                 <span className="w-[2px] h-[10px]" style={{ backgroundColor: PICKUP_ROLE_HEX }} />
               </span>
               <span>
-                [T] / Select · {scene.knockPromptLabel ?? 'Contesta'}
+                [T] / Cruceta ◀ · {scene.knockPromptLabel ?? 'Contesta'}
               </span>
             </button>
           )}

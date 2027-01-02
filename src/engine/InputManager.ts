@@ -1,14 +1,17 @@
 import { screenToWorldWithCamera } from '../systems/atmosphereAndCamera';
-import type { InputSnapshot, PlayerInputSource, PointerState } from './inputTypes';
+import { TAP_BUFFER_SEC, type InputSnapshot, type PadInputSink, type PlayerInputSource, type PointerState } from './inputTypes';
 
 export type { InputSnapshot, PlayerInputSource, PointerState } from './inputTypes';
+
+/** Pixels the mouse has to really travel to take the aim back from the pad. */
+const MOUSE_HANDOFF_PX = 6;
 
 /**
  * Unified input hub separating continuous held intents from edge-triggered
  * justPressed actions, with dash/shot/melee/ability input buffering, focus-loss cleanup,
  * live DOMRect screen-to-world projection, mouse-wheel weapon switching, and virtual mobile sticks.
  */
-export class InputManager implements PlayerInputSource {
+export class InputManager implements PlayerInputSource, PadInputSink {
   private readonly keysHeld = new Set<string>();
   private readonly keysJustPressed = new Set<string>();
 
@@ -26,6 +29,11 @@ export class InputManager implements PlayerInputSource {
   private virtualInteractHeld = false;
   private virtualMedkitHeld = false;
   private virtualRadioHeld = false;
+  private corpseCutHeld = false;
+  /** The aim belongs to the pad: it outlives the stick and every `clearAll`, until the mouse really moves. */
+  private padAim = false;
+  private mouseAt: { x: number; y: number } | null = null;
+  private mouseAnchor: { x: number; y: number } | null = null;
   /** Share of the walking speed left with the radio up, for this step. Null with the hands on the weapon. */
   private radioStance: number | null = null;
   private meleeFromInteract = false;
@@ -107,6 +115,7 @@ export class InputManager implements PlayerInputSource {
     }
     this.canvas = null;
     this.canvasRect = null;
+    this.padAim = false;
     this.clearAll();
   }
 
@@ -127,6 +136,7 @@ export class InputManager implements PlayerInputSource {
   }
 
   public setVirtualAim(dx: number, dy: number, firing: boolean): void {
+    this.padAim = false;
     const mag = Math.hypot(dx, dy);
     if (mag > 0.14) {
       this.virtualAimActive = true;
@@ -138,12 +148,30 @@ export class InputManager implements PlayerInputSource {
     }
   }
 
+  public setPadAim(angle: number): void {
+    this.padAim = true;
+    this.virtualAimActive = true;
+    this.virtualAimAngle = angle;
+    this.mouseAnchor = this.mouseAt;
+    // A mouse lying still on the canvas aims at nothing: no reticle, no lamp and no skill goes to it.
+    this.pointer.inside = false;
+  }
+
+  public setPadFire(held: boolean): void {
+    if (held && !this.virtualPrimaryHeld) this.flickBufferTimer = TAP_BUFFER_SEC.fire;
+    this.virtualPrimaryHeld = held;
+  }
+
+  public setCorpseCut(held: boolean): void {
+    this.corpseCutHeld = held;
+  }
+
   public setVirtualTrack(active: boolean): void {
     this.virtualSecondaryHeld = active;
   }
 
   public triggerVirtualDash(): void {
-    this.dashBufferTimer = 0.14;
+    this.dashBufferTimer = TAP_BUFFER_SEC.dash;
   }
 
   public setVirtualInteract(held: boolean): void {
@@ -168,16 +196,20 @@ export class InputManager implements PlayerInputSource {
   }
 
   public triggerVirtualMelee(): void {
-    this.meleeBufferTimer = 0.16;
+    this.meleeBufferTimer = TAP_BUFFER_SEC.melee;
     this.meleeFromInteract = false;
   }
 
   public triggerVirtualAbility(): void {
-    this.abilityBufferTimer = 0.18;
+    this.abilityBufferTimer = TAP_BUFFER_SEC.ability;
   }
 
   public triggerVirtualClassSkill(): void {
-    this.classSkillBufferTimer = 0.18;
+    this.classSkillBufferTimer = TAP_BUFFER_SEC.classSkill;
+  }
+
+  public triggerVirtualReload(): void {
+    this.reloadBufferTimer = TAP_BUFFER_SEC.reload;
   }
 
   /** For a door: forgets what was tapped and keeps what the player still holds, so nobody stops walking or shooting. */
@@ -199,9 +231,10 @@ export class InputManager implements PlayerInputSource {
     this.secondaryHeld = false;
     this.virtualMoveX = 0;
     this.virtualMoveY = 0;
-    this.virtualAimActive = false;
+    this.virtualAimActive = this.padAim;
     this.virtualPrimaryHeld = false;
     this.virtualSecondaryHeld = false;
+    this.corpseCutHeld = false;
     this.virtualInteractHeld = false;
     this.virtualMedkitHeld = false;
     this.virtualRadioHeld = false;
@@ -326,6 +359,7 @@ export class InputManager implements PlayerInputSource {
       interactHeld: this.virtualInteractHeld || this.keysHeld.has('KeyE'),
       medkitHeld: this.virtualMedkitHeld || this.keysHeld.has('KeyH'),
       radioHeld: this.virtualRadioHeld || this.keysHeld.has('KeyT') || this.keysJustPressed.has('KeyT'),
+      corpseCutHeld: armed && this.corpseCutHeld,
       meleeFromInteract: this.meleeFromInteract,
       primaryHeld: armed && (this.primaryHeld || this.virtualPrimaryHeld || this.keysHeld.has('KeyJ')),
       primaryJustPressed: armed && (this.primaryJustPressed || this.flickBufferTimer > 0),
@@ -409,8 +443,20 @@ export class InputManager implements PlayerInputSource {
     if (!rect) return;
     this.pointer.screenX = e.clientX - rect.left;
     this.pointer.screenY = e.clientY - rect.top;
+    if (e.pointerType !== 'touch') this.mouseAt = { x: e.clientX, y: e.clientY };
+    if (this.padAim && !this.takeAimBack(e)) return;
     this.pointer.inside = true;
   };
+
+  /** True once the mouse has travelled far enough since the pad last aimed. */
+  private takeAimBack(e: PointerEvent): boolean {
+    if (e.pointerType === 'touch') return false;
+    const from = (this.mouseAnchor ??= { x: e.clientX, y: e.clientY });
+    if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < MOUSE_HANDOFF_PX) return false;
+    this.padAim = false;
+    this.virtualAimActive = false;
+    return true;
+  }
 
   private readonly handlePointerDown = (e: PointerEvent): void => {
     this.handlePointerMove(e);

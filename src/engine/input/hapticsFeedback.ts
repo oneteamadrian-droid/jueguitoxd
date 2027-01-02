@@ -48,6 +48,8 @@ export interface HapticPadLike {
 export interface TriggerHapticOptions {
   readonly intensityScale: number;
   readonly enabled?: boolean;
+  /** Only that pad, and never the phone. Without it, the first pad that can shake. */
+  readonly padIndex?: number;
   readonly getPads?: () => ReadonlyArray<HapticPadLike | null>;
   readonly vibrate?: (ms: number) => boolean | void;
 }
@@ -83,7 +85,8 @@ export function triggerTactileHaptic(
       : typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function'
         ? (Array.from(navigator.getGamepads()) as ReadonlyArray<HapticPadLike | null>)
         : [];
-    const pad = pads.find((p): p is HapticPadLike => Boolean(p && p.connected && p.vibrationActuator?.playEffect));
+    const canShake = (p: HapticPadLike | null | undefined): boolean => Boolean(p?.connected && p.vibrationActuator?.playEffect);
+    const pad = opts.padIndex === undefined ? pads.find(canShake) : [pads[opts.padIndex]].find(canShake);
     if (pad?.vibrationActuator?.playEffect) {
       void pad.vibrationActuator.playEffect('dual-rumble', {
         startDelay: 0,
@@ -96,6 +99,7 @@ export function triggerTactileHaptic(
   } catch {
     /* ignore unsupported actuator */
   }
+  if (opts.padIndex !== undefined) return false;
 
   try {
     const vibrateFn =

@@ -9,8 +9,10 @@ import { BuildSynergyPanel } from './rpg/BuildSynergyPanel';
 import { EquipmentPaperDollTab } from './rpg/EquipmentPaperDollTab';
 import { RunRouteMapPanel } from './rpg/RunRouteMapModal';
 import { SkillTreeTab } from './rpg/SkillTreeTab';
+import { stepTab, useModalNav } from './useGamepadUi';
 
-export type InspectorMainTab = 'build' | 'character' | 'skills' | 'equipment' | 'route';
+const MAIN_TABS = ['build', 'character', 'skills', 'equipment', 'route'] as const;
+export type InspectorMainTab = (typeof MAIN_TABS)[number];
 
 interface BuildInspectorDrawerProps {
   hud: HudSnapshot;
@@ -59,6 +61,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
 }) => {
   const [mainTab, setMainTab] = useState<InspectorMainTab>(initialTab);
   const [mobileTab, setMobileTab] = useState<BuildSubTab>('relics');
+  const navRef = useModalNav('build-inspector-drawer', onClose, { onTabSwitch: (dir) => setMainTab((tab) => stepTab(MAIN_TABS, tab, dir)) });
   useEffect(() => {
     setMainTab(initialTab);
   }, [initialTab]);
@@ -97,6 +100,7 @@ export const BuildInspectorDrawer: React.FC<BuildInspectorDrawerProps> = ({
       onClick={onClose}
     >
       <div
+        ref={navRef}
         className="crucible-modal-shell w-full max-w-5xl max-h-[86dvh] modal-card-compact flex flex-col overflow-hidden text-[#ece3cf]"
         onClick={(e) => e.stopPropagation()}
       >

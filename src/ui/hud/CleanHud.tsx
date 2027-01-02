@@ -119,7 +119,7 @@ export const CleanHud: React.FC<CleanHudProps> = ({ hud, mobileLayout, inputMode
       {/* Away from the fight, what can be done here may share the screen with a voice */}
       {prompting && (promptHasLine || !inCombat) && (
         <div className="absolute inset-x-0 bottom-[24%] flex justify-center">
-          <InteractionPrompts hud={hud} actions={actions} variant="plain" />
+          <InteractionPrompts hud={hud} actions={actions} variant="plain" inputMode={inputMode} />
         </div>
       )}
       {hud.isBonusRoom && playing && (

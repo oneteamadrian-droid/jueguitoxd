@@ -101,7 +101,7 @@ export function updateWeaponSystem(
     trackAdaRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
     trackVossChairRecognizeInput(world, player, Boolean(snap.interactHeld)) ||
     trackStoryInteractInput(world, player, Boolean(snap.interactHeld));
-  const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld), dt);
+  const heavyCut = stepHeavyCorpseCutHold(world, player, Boolean(snap.interactHeld || snap.secondaryHeld || snap.corpseCutHeld), dt);
   const wantedFire = input.consumeFlickBuffer() || snap.primaryHeld;
   const isLent = isWeaponHandedOver(world, player);
   if (isLent && (input.consumeReloadBuffer?.() || wantedFire)) warnLent(world, player);

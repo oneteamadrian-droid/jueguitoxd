@@ -13,12 +13,14 @@ import { RELIC_CATALOG, RELIC_RARITY_META, RELIC_TAG_LABELS, TAG_SYNERGIES } fro
 import { CATALYST_CATALOG, RUN_FANTASY_CATALOG } from '../data/runFantasies';
 import { CodexBestiaryAffixes } from './CodexBestiaryAffixes';
 import { CodexSynergyTab } from './CodexSynergyTab';
+import { stepTab, useModalNav } from './useGamepadUi';
 
 interface CodexModalProps {
   onClose: () => void;
 }
 
-type CodexTab = 'relics' | 'fantasies' | 'synergies' | 'weapons' | 'bestiary' | 'events' | 'expeditions';
+const CODEX_TABS = ['relics', 'fantasies', 'synergies', 'weapons', 'bestiary', 'events', 'expeditions'] as const;
+type CodexTab = (typeof CODEX_TABS)[number];
 
 const NORMAL_ENEMY_LABELS: ReadonlyArray<{ id: string; name: string; role: string }> = [
   { id: 'feinter', name: 'Acechador de Hoja', role: 'Asesino encapuchado de cuchillas curvas y fintas' },
@@ -45,6 +47,7 @@ function toSentenceCaseIfAllCaps(text: string): string {
 
 export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
   const [tab, setTab] = useState<CodexTab>('relics');
+  const navRef = useModalNav('codex-modal', onClose, { onTabSwitch: (dir) => setTab((t) => stepTab(CODEX_TABS, t, dir)) });
   const codex = useMemo(() => getCodexSnapshot(), []);
   const expeditionLog = useMemo(() => getCachedRpgProfile().campaignState?.expeditionLog ?? [], []);
 
@@ -82,7 +85,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
       data-testid="codex-modal"
       className="fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 safe-pad-overlay bg-[#05060b]/88 select-none"
     >
-      <div className="crucible-modal-shell w-full max-w-4xl max-h-[86dvh] modal-card-compact modal-pad-tight flex flex-col p-4 sm:p-5 overflow-hidden">
+      <div ref={navRef} className="crucible-modal-shell w-full max-w-4xl max-h-[86dvh] modal-card-compact modal-pad-tight flex flex-col p-4 sm:p-5 overflow-hidden">
         <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-[#2f2d29] shrink-0">
           <div>
             <div className="text-[13px] text-[#c9973e]">

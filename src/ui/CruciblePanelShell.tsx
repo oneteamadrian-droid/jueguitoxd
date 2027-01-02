@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { registerModalNav } from '../engine/input/gamepadNavigation';
+import React, { useEffect } from 'react';
+import { useModalNav } from './useGamepadUi';
 
 export type CruciblePanelAccent = 'gold' | 'crimson' | 'cyan' | 'violet';
 
@@ -35,20 +35,7 @@ export const CruciblePanelShell: React.FC<CruciblePanelShellProps> = ({
   onTabSwitch,
   children,
 }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const onCloseRef = useRef(onClose);
-  const onTabSwitchRef = useRef(onTabSwitch);
-  onCloseRef.current = onClose;
-  onTabSwitchRef.current = onTabSwitch;
-
-  useEffect(() => {
-    return registerModalNav({
-      id: testId,
-      getContainer: () => containerRef.current,
-      onClose: () => onCloseRef.current(),
-      onTabSwitch: (dir) => onTabSwitchRef.current?.(dir),
-    });
-  }, [testId]);
+  const containerRef = useModalNav(testId, onClose, { onTabSwitch });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
