@@ -39,6 +39,7 @@ import {
 } from '../../systems/weaponMemorySystem';
 import { radioOnBossEntry } from './controllerRadioComms';
 import { BOSS_INTRO_DURATION, emitHudNow, type ControllerState } from './controllerState';
+import { isOnlineCoop } from '../../systems/localCoop';
 
 // ===============================================================================================
 // Soundtrack, hit-stop, camera trauma & atmosphere pulses
@@ -118,21 +119,14 @@ export function syncSoundtrack(ctrl: GameController): void {
   ctrl.audio.setMusicState('explore', biome, false);
 }
 
-/** Differentiated hit-stop: solo pauses sim; co-op freezes local presentation only (never stalls net ticks). */
+/** Differentiated hit-stop: on one machine it pauses the sim; online it freezes local presentation only (never stalls net ticks). */
 export function hitstop(ctrl: GameController, seconds: number, targetEntityId: number | null = null): void {
-  const isCoop = ctrl.world.netRole !== 'solo' || ctrl.world.players.length > 1;
-  ctrl.loop.triggerHitstop(seconds, { isCoop, targetEntityId });
+  ctrl.loop.triggerHitstop(seconds, { isCoop: isOnlineCoop(ctrl.world), targetEntityId });
 }
 
-/** Epic brief slow-motion strictly restricted to solo sessions so co-op never desyncs. */
+/** Epic brief slow-motion strictly restricted to one machine so online co-op never desyncs. */
 export function slowMo(ctrl: GameController, scale: number, durationSec: number): void {
-  if (
-    ctrl.world.netRole !== 'solo' ||
-    ctrl.world.multiplayerMode !== 'solo' ||
-    ctrl.world.players.length > 1
-  ) {
-    return;
-  }
+  if (isOnlineCoop(ctrl.world)) return;
   ctrl.loop.triggerSlowMo(scale, durationSec);
 }
 

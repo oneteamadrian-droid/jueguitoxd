@@ -1,6 +1,6 @@
 import { MAX_PLAYERS } from '../config';
 import { getCachedWorldSaveV2 } from '../save/worldSaveStore';
-import type { PlayerEntity, RoomLayout, SquadSeat, WeaponId } from '../types';
+import type { PlayerEntity, RoomLayout, SquadSeat, Vec2, WeaponId } from '../types';
 import type { World } from '../World';
 import { loadPlayerName, UNNAMED_SEAT } from '../outfits';
 import { createPlayer } from '../../entities/Player';
@@ -12,6 +12,7 @@ import { applyEquipmentStartingLoadout } from '../../systems/rpg/equipmentCombat
 import { clearTransientRoomState, initAmbientMotes } from './worldRoomLifecycle';
 import { initWorldTacticalProps } from './tacticalRoomProps';
 import { updateCoopSynergyAndRescue } from '../../systems/coopSynergyAndRescue';
+import { isLocalCoop } from '../../systems/localCoop';
 import { resetPlayerCombatCommitment } from '../../systems/weapons/combatCommitmentAndParry';
 
 export function getSpawnOffset(index: number, count: number): { x: number; y: number } {
@@ -25,6 +26,18 @@ function readLifetimeKills(): Partial<Record<WeaponId, number>> {
   return Object.fromEntries(Object.entries(weaponMasteryProgress).map(([id, seen]) => [id, seen.kills]));
 }
 
+/** The body of one seat, armed with the build of whoever sits there. */
+export function createSeatPlayer(world: World, seat: SquadSeat, at: Vec2): PlayerEntity {
+  const p = createPlayer(at, { slot: seat.slot, name: seat.name, appearance: seat.appearance });
+  const seatProfile = profileOf(world, seat);
+  if (seat.slot === world.localSlot) p.weaponKills = readLifetimeKills();
+  applyClassStartingLoadout(p, seatProfile);
+  applyEquipmentStartingLoadout(p, seatProfile);
+  syncRpgBonusesToPlayer(p, seatProfile);
+  p.buildSnapshot = computeBuildCombatSnapshot(p, seatProfile);
+  return p;
+}
+
 /** (Re)creates every squad member from `squadRoster` and points `player` at the local one. */
 export function initPlayers(world: World): void {
   const seats: SquadSeat[] =
@@ -34,17 +47,9 @@ export function initPlayers(world: World): void {
   const spawn = world.room.playerSpawn;
   const list: PlayerEntity[] = seats.map((seat, i) => {
     const off = getSpawnOffset(i, seats.length);
-    const p = createPlayer(
-      { x: spawn.x + off.x, y: spawn.y + off.y },
-      { slot: seat.slot, name: seat.name, appearance: seat.appearance },
-    );
-    const seatProfile = profileOf(world, seat);
-    if (seat.slot === world.localSlot) p.weaponKills = readLifetimeKills();
-    applyClassStartingLoadout(p, seatProfile);
-    applyEquipmentStartingLoadout(p, seatProfile);
-    syncRpgBonusesToPlayer(p, seatProfile);
-    p.buildSnapshot = computeBuildCombatSnapshot(p, seatProfile);
-    return p;
+    // On one machine player 1 may change clothes between outings. Online the seat keeps what the lobby agreed.
+    const own = seat.slot === world.localSlot && isLocalCoop(world) ? { ...seat, appearance: world.appearance } : seat;
+    return createSeatPlayer(world, own, { x: spawn.x + off.x, y: spawn.y + off.y });
   });
   const isAway = (p: PlayerEntity): boolean => world.awayPlayers.some((gone) => gone.slot === p.slot);
   world.awayPlayers = list.filter(isAway);

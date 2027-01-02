@@ -197,6 +197,8 @@ export interface HudSnapshot {
   upgradeChoices: UpgradeOption[];
   defeatReason: string;
   multiplayerMode: MultiplayerMode;
+  /** Two on this machine: whose pad went quiet. The game waits for it. */
+  padLost?: 'J1' | 'J2' | null;
   localPlayerSlot: number;
   playerCount: number;
   difficultyLabel: string;

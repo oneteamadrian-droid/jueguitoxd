@@ -10,6 +10,7 @@ import { WEAPON_META_MAP } from '../../data/weapons';
 import { getCachedWorldSaveV2, recordWeaponMasteryKill, updateCachedWorldSaveV2 } from '../save/worldSaveStore';
 import type { PlayerEntity, WeaponId } from '../types';
 import type { World } from '../World';
+import { isLocalCoop } from '../../systems/localCoop';
 import { grantCraftMaterials, grantRuneToInventory, rollDeterministicRuneDrop } from './blacksmithCrafting';
 import { grantWeaponMasteryXp } from './rpgBuilds';
 import { grantRpgXp, syncRpgBonusesToPlayer } from './rpgCharacter';
@@ -82,7 +83,8 @@ export function take(world: World, e: Earning): boolean {
 /** Host and solo: `who` earns it, wherever their save is. */
 export function earn(world: World, who: PlayerEntity, e: Earning): boolean {
   if (world.netRole === 'client') return false;
-  if (who.slot === world.localSlot) return take(world, e);
+  // On one machine there is one save: what the second player finds goes into it.
+  if (who.slot === world.localSlot || isLocalCoop(world)) return take(world, e);
   world.guestEarnings?.(who.slot, e);
   return true;
 }
@@ -94,7 +96,8 @@ export function earnRune(world: World, who: PlayerEntity, count = 1): void {
 
 /** What the whole squad has done together: the experience of a kill, or the spoils of a boss. */
 export function earnAll(world: World, each: (who: PlayerEntity) => Earning): void {
-  for (const p of world.players) earn(world, p, each(p));
+  const earners = isLocalCoop(world) ? [world.getLocalPlayer()] : world.players;
+  for (const p of earners) earn(world, p, each(p));
 }
 
 const MAX_AT_ONCE = 50_000;

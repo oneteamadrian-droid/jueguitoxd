@@ -30,6 +30,7 @@ import { forwardRadioFx } from '../net/netFxPipeline';
 import { getWorldCampaignContext } from '../rpg/campaignAndContracts';
 import { getNarrativeMemory } from '../save/worldSaveStore';
 import { syncSoundtrack } from './controllerAtmosphereBridge';
+import { isLocalCoop } from '../../systems/localCoop';
 import { blurActiveElement, emitHudNow, type ControllerState } from './controllerState';
 
 export { abortActiveScene, getActiveSceneCameraFrame, isBlockingSceneActive, isSceneActive, isStageFreezing };
@@ -208,6 +209,7 @@ function standForStage(world: World, dt: number): void {
 export function stepStagedCinematic(ctrl: GameController, state: ControllerState, dt: number): boolean {
   if (!isStageFreezing(ctrl.world)) return false;
   for (const input of state.remoteInputs.values()) input.clear();
+  if (isLocalCoop(ctrl.world)) for (const input of state.localInputs.values()) input.clearAll();
   standForStage(ctrl.world, dt);
   tickSceneForPhase(ctrl, dt);
   return true;

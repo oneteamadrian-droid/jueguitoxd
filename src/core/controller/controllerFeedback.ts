@@ -9,8 +9,10 @@ import { completeOnboardingCue } from '../../systems/diegeticOnboarding';
 import { markEchoNameRestedThisSession, subscribeEchoNamePresentationCue } from '../narrative/echoNamesCues';
 import { hasPendingCombatWaves } from '../../systems/waveDirector';
 import { getSceneSnapshot } from '../narrative/sceneDirector';
+import { isLocalCoop, isOnlineCoop } from '../../systems/localCoop';
 import { sayLeadOnly } from './guestActions';
 import { interactAs } from './interactions';
+import { pollPartnerPad } from './localCoop';
 import { isKnockHeldBack } from './controllerRadioComms';
 import { isBlockingSceneActive, isSceneActive, isStageFreezing, skipCurrentScene } from './controllerScenes';
 import { getBodyInfectionPhase } from '../../systems/infectionState';
@@ -52,6 +54,7 @@ function answerStage(ctrl: GameController, state: ControllerState): void {
 }
 
 export function pollGamepad(ctrl: GameController, state: ControllerState): void {
+  pollPartnerPad(ctrl, state);
   if (hasOpenModalNav()) {
     state.gamepad.suppressUntilReleased(ctrl.input);
     return;
@@ -404,7 +407,7 @@ export function handleShortcut(ctrl: GameController, state: ControllerState, cod
     else if (code === 'Digit2') switchWeaponSlotShortcut(ctrl, state, 1);
     else if (code === 'KeyV') ctrl.cycleWeapon(1);
     else if (code === 'KeyT') ctrl.knockRadio();
-    else if (code === 'Escape') { if (ctrl.world.netRole !== 'solo') ctrl.pause(); else ctrl.returnToTitle(); }
+    else if (code === 'Escape') { if (isOnlineCoop(ctrl.world) || isLocalCoop(ctrl.world)) ctrl.pause(); else ctrl.returnToTitle(); }
     return;
   }
   if (phase === 'boss_intro') { if (code === 'Space' || code === 'Enter' || code === 'Escape') ctrl.skipBossIntro(); return; }

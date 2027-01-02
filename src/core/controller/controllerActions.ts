@@ -17,7 +17,9 @@ import { forSquad, releaseHands } from './actorFeedback';
 import type { DifficultyModeId } from '../../data/difficultyModes';
 import { FEEL, type HitstopScale, type ShakeScale } from '../../data/feel';
 import type { BloomQuality, GraphicsQualitySetting } from '../../data/visualPalette';
+import { isLocalCoop, isOnlineCoop, isOnlineSquad } from '../../systems/localCoop';
 import { launchExpeditionFromHub } from './controllerHubActions';
+import { letGo, mayResumeWithPads, releaseLocalPads, removeLocalCoopPartner } from './localCoop';
 import { coopAfterRunStart } from './controllerCoopHost';
 import { enterBossIntro, syncSoundtrack } from './controllerFeedback';
 import { enterUpgradePhase } from './controllerModals';
@@ -51,8 +53,9 @@ export function getSnapshot(ctrl: GameController, state: ControllerState): HudSn
   const hud = w.withPlayer(local, () =>
     w.buildHudSnapshot(ctrl.fsm.phase, ctrl.audio.isMuted, ctrl.loop.tickCount, ctrl.audio.isMusicMuted),
   );
-  hud.modalSecondsLeft = w.players.length > 1 ? Math.max(0, Math.ceil(state.session.modalSecondsLeft)) : 0;
-  if (w.players.length > 1 && w.modalOwnerSlot !== local.slot) {
+  hud.padLost = state.padLost;
+  hud.modalSecondsLeft = isOnlineSquad(w) ? Math.max(0, Math.ceil(state.session.modalSecondsLeft)) : 0;
+  if (isOnlineSquad(w) && w.modalOwnerSlot !== local.slot) {
     // Someone else is choosing: never leak their offers into this player's window.
     hud.upgradeChoices = [];
     hud.bossWeaponOffer = null;
@@ -194,13 +197,14 @@ export function setSeed(ctrl: GameController, state: ControllerState, seed: stri
 }
 
 export function pause(ctrl: GameController, state: ControllerState): void {
-  // A squad run never freezes for everybody: pause just opens the personal menu (leave / resume).
-  if (ctrl.world.netRole !== 'solo' || ctrl.world.players.length > 1) {
+  // Online nothing freezes for everybody: pause just opens the personal menu (leave / resume).
+  if (isOnlineCoop(ctrl.world)) {
     emitNotice(state, { kind: 'menu' });
     return;
   }
   const phase = ctrl.fsm.phase;
-  if (phase === 'playing' || phase === 'upgrade' || phase === 'boss_intro') {
+  // Alone there is nothing to stop in Amarra. With two, either of them may need the other to stand still.
+  if (phase === 'playing' || phase === 'upgrade' || phase === 'boss_intro' || (phase === 'hub' && isLocalCoop(ctrl.world))) {
     state.pausedFromPhase = phase;
     ctrl.audio.setMusicState('paused', ctrl.world.room.biomeId, false);
     ctrl.input.clearAll();
@@ -210,12 +214,12 @@ export function pause(ctrl: GameController, state: ControllerState): void {
 }
 
 export function resume(ctrl: GameController, state: ControllerState): void {
-  if (ctrl.fsm.is('paused')) {
+  if (ctrl.fsm.is('paused') && mayResumeWithPads(ctrl, state)) {
     const target = state.pausedFromPhase;
     state.pausedFromPhase = 'playing';
     ctrl.audio.unlock();
     ctrl.input.clearAll();
-    state.gamepad.suppressUntilReleased(ctrl.input);
+    letGo(ctrl, state);
     ctrl.loop.resetAccumulator();
     ctrl.fsm.transition(target);
     syncSoundtrack(ctrl);
@@ -228,6 +232,7 @@ export function resume(ctrl: GameController, state: ControllerState): void {
 
 export function returnToTitle(ctrl: GameController, state: ControllerState): void {
   state.pausedFromPhase = 'playing';
+  removeLocalCoopPartner(ctrl, state);
   teardownRunRadio(ctrl, state);
   ctrl.input.clearAll();
   ctrl.loop.resetAccumulator();
@@ -243,6 +248,7 @@ export function returnToTitle(ctrl: GameController, state: ControllerState): voi
 }
 
 export function destroy(ctrl: GameController, state: ControllerState): void {
+  releaseLocalPads(ctrl, state);
   ctrl.audio.stopRadioAudio?.();
   ctrl.audio.stopAllMusic();
   state.canvas.removeEventListener('pointerdown', state.handleFirstUserGesture);

@@ -7,6 +7,7 @@ import { EQUIPMENT_TEMPLATE_MAP } from '../../data/equipment';
 import { HeroPreviewCanvas } from '../wardrobe/HeroPicture';
 import { ClassSelectorPanel } from '../rpg/ClassSelectorPanel';
 import { EquipmentPaperDollTab } from '../rpg/EquipmentPaperDollTab';
+import { isOnlineMode } from '../../systems/localCoop';
 
 type LockerTab = 'hero' | 'gear';
 
@@ -34,7 +35,7 @@ export function resolvePreviewWeapon(hud: HudSnapshot) {
 /** Tres's locker: who goes out, dressed how, and carrying what. */
 export const LockerPanel: React.FC<LockerPanelProps> = ({ hud, controller, onOpenAppearance, onOpenBlacksmith }) => {
   const [tab, setTab] = useState<LockerTab>('hero');
-  const solo = hud.multiplayerMode === 'solo';
+  const solo = !isOnlineMode(hud.multiplayerMode);
   const equipment = hud.rpg?.equipment;
   const previewWeapon = resolvePreviewWeapon(hud);
   const weaponMemoryLines = controller.describeWeaponMemory(previewWeapon);

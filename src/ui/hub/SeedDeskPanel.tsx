@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { GameController } from '../../core/GameController';
 import type { HudSnapshot } from '../../core/types';
 import { ShareSeedButton } from '../ShareSeedButton';
+import { isOnlineMode } from '../../systems/localCoop';
 
 interface SeedDeskPanelProps {
   hud: HudSnapshot;
@@ -33,7 +34,7 @@ export const SeedDeskPanel: React.FC<SeedDeskPanelProps> = ({ hud, controller, d
         Otra
       </button>
       <ShareSeedButton seed={hud.seed} label="Compartir" />
-      {hud.multiplayerMode === 'solo' && (
+      {!isOnlineMode(hud.multiplayerMode) && (
         <button type="button" data-testid="daily-button" onClick={() => controller.startDailyChallenge()} className="y2k-btn-ghost min-h-[44px] px-3 border-[#a47c43] text-sm font-medium cursor-pointer">
           Reto de hoy{dailyBest > 0 ? ` · tu marca: ${dailyBest.toLocaleString('es')}` : ''}
         </button>

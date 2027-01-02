@@ -94,8 +94,8 @@ export class Camera {
     return Math.min(FEEL.camera.maxZoom, +(base + hiResFactor).toFixed(3));
   }
 
-  public updateZoom(viewportWidth: number, viewportHeight: number, isBossRoom: boolean, dt: number): void {
-    const target = this.computeTargetZoom(viewportWidth, viewportHeight, isBossRoom);
+  public updateZoom(viewportWidth: number, viewportHeight: number, isBossRoom: boolean, dt: number, maxZoom = Infinity): void {
+    const target = Math.min(maxZoom, this.computeTargetZoom(viewportWidth, viewportHeight, isBossRoom));
     const blend = 1 - Math.exp(-FEEL.camera.zoomLerpRate * Math.max(0, dt));
     this.baseZoom += (target - this.baseZoom) * blend;
     this.zoom = this.baseZoom;

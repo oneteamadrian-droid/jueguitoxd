@@ -12,6 +12,7 @@ import {
   snapCameraToLocal,
   type ControllerState,
 } from './controllerState';
+import { isLocalCoop, isOnlineSquad } from '../../systems/localCoop';
 
 // ---------------------------------------------------------------- upgrade windows (one owner at a time)
 
@@ -24,7 +25,7 @@ export function enterUpgradePhase(ctrl: GameController, state: ControllerState):
     abandonModal(ctrl, state);
     return;
   }
-  w.modalOwnerSlot = w.player.slot;
+  w.modalOwnerSlot = isLocalCoop(w) ? w.localSlot : w.player.slot;
   state.session.modalSecondsLeft = MODAL_TIMEOUT_SECONDS;
   ctrl.fsm.transition('upgrade');
 }
@@ -33,7 +34,7 @@ export function enterUpgradePhase(ctrl: GameController, state: ControllerState):
 export function runAsModalOwner(ctrl: GameController, fromSlot: number, fn: () => void): void {
   const w = ctrl.world;
   const owner = w.getPlayerBySlot(w.modalOwnerSlot) ?? w.player;
-  if (w.players.length > 1 && fromSlot !== owner.slot) return;
+  if (isOnlineSquad(w) && fromSlot !== owner.slot) return;
   w.withPlayer(owner, fn);
 }
 

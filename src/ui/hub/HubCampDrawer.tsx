@@ -10,6 +10,7 @@ import type { DecisionActionPayload } from '../../core/controller/controllerDeci
 import type { HudSnapshot } from '../../core/types';
 import { TACTICAL_CONTRACT_MAP } from '../../data/factionContracts';
 import { HubWorldBackboneBar } from '../hud/WorldBackboneModals';
+import { isOnlineMode } from '../../systems/localCoop';
 import { useModalNav } from '../useGamepadUi';
 
 interface HubCampDrawerProps {
@@ -27,6 +28,7 @@ interface HubCampDrawerProps {
   onOpenBrunDesk: () => void;
   onOpenCrucibleBoard: () => void;
   onDispatchDecision: (action: DecisionActionPayload) => void;
+  onOpenLocalCoop: () => void;
   onReturnToTitle: () => void;
 }
 
@@ -41,7 +43,7 @@ interface CampLinkItem {
 export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
   hud, onClose, onOpenMap, onOpenArmory, onOpenLocker, onOpenForge, onOpenNameWall,
   onOpenNotebook, onOpenContracts, onOpenCodex, onOpenInfirmary, onOpenBrunDesk,
-  onOpenCrucibleBoard, onDispatchDecision, onReturnToTitle,
+  onOpenCrucibleBoard, onDispatchDecision, onOpenLocalCoop, onReturnToTitle,
 }) => {
   const navRef = useModalNav<HTMLElement>('hub-camp-drawer', onClose);
   const hub = hud.hub;
@@ -66,6 +68,12 @@ export const HubCampDrawer: React.FC<HubCampDrawerProps> = ({
     { testId: 'hub-open-codex-button', label: 'Códice', detail: 'Registro de hallazgos y archivo de campaña', onClick: onOpenCodex },
     { testId: 'hub-open-infirmary-button', label: 'Enfermería de Mara', detail: bed7Active ? 'La cama siete sigue tibia' : 'Sala de camas y guardia', accent: bed7Active, onClick: onOpenInfirmary },
     ...(hub.brunState === 'desk' ? [{ testId: 'hub-open-brun-desk-button', label: 'Mesa de Brun', detail: 'Registro de suministros de intendencia', onClick: onOpenBrunDesk }] : []),
+    ...(isOnlineMode(hud.multiplayerMode) ? [] : [{
+      testId: 'hub-open-local-coop-button',
+      label: 'Mismo PC (2 jugadores)',
+      detail: hud.multiplayerMode === 'local' ? 'Cambiar mandos o seguir en solitario' : 'Alguien más se sienta contigo',
+      onClick: onOpenLocalCoop,
+    }]),
     { testId: 'hub-return-title-button', label: 'Mesa de Mara', detail: 'Volver al menú principal', onClick: onReturnToTitle },
   ];
 

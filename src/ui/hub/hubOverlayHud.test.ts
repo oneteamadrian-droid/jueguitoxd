@@ -162,6 +162,7 @@ test('HubCampDrawer exposes every camp service, full catalogs, Name Wall, Map, T
       onOpenBrunDesk: noop,
       onOpenCrucibleBoard: noop,
       onDispatchDecision: noop,
+      onOpenLocalCoop: noop,
       onReturnToTitle: noop,
     }),
   );

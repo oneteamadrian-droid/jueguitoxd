@@ -42,6 +42,8 @@ import * as saveActions from './controller/controllerSaveActions';
 import * as worldRegionActions from './controller/controllerWorldRegion';
 import { dispatchDecisionAction, type DecisionActionPayload } from './controller/controllerDecisions';
 import { emitHudNow } from './controller/controllerState';
+import * as localCoop from './controller/localCoop';
+import type { PadPairing } from './controller/localCoop';
 import { chooseActiveSquadAlly, type SquadPointChoiceResult } from '../systems/squadRosterSystem';
 import { describeWeaponMemory } from '../systems/weaponMemorySystem';
 import type { SquadAllyId } from '../data/squadAllies';
@@ -247,6 +249,22 @@ export class GameController extends GameControllerBase {
 
   public returnToTitle(): void {
     actions.returnToTitle(this, this.state);
+  }
+
+  // ---- two on this machine ----
+  /** Every way of sharing out the pads that are plugged in now; empty without one for the second player. */
+  public listPadPairings(): PadPairing[] { return localCoop.listPadPairings(); }
+  public getPadPairing(): PadPairing | null { return localCoop.getPadPairing(this.state); }
+  public setPadPairing(pads: PadPairing): boolean { return localCoop.getPadPairing(this.state) !== null && localCoop.bindLocalPads(this, this.state, pads); }
+  /** From the title both come in through Amarra. */
+  public startLocalCoop(pads?: PadPairing): boolean {
+    if (!localCoop.addLocalCoopPartner(this, this.state, pads)) return false;
+    if (this.fsm.is('title')) this.enterCityHub();
+    return true;
+  }
+  /** The second player leaves. If the game was stopped for them, it goes on. */
+  public continueSolo(): void {
+    if (localCoop.removeLocalCoopPartner(this, this.state)) this.resume();
   }
   public getSuspendSavePreview(): RunSavePreview | null { return saveActions.getSuspendSavePreview(this); }
   public resumeSuspendedRun(): boolean { return saveActions.resumeSuspendedRun(this, this.state); }

@@ -12,6 +12,7 @@ import {
   type RelicId,
   type TagSynergyId,
 } from '../data/relics';
+import { sharersOf } from './localCoop';
 import { getExpandedRelicStats } from './relicExpandedHooks';
 import { evaluatePlayerSynergies, markPlayerSynergiesDirty } from './synergyEvaluator';
 import {
@@ -156,14 +157,32 @@ export function getGoldMultiplierFromRelics(player: PlayerEntity): number {
 // RELIC ACQUISITION & BANNER FEEDBACK
 // =========================================================================
 
+/** Two on one machine carry the same relics: after player 1 gives some away, the other one does too. */
+export function shareRelicsOf(world: World, from: PlayerEntity): void {
+  for (const p of sharersOf(world, from)) {
+    if (p === from) continue;
+    p.relics = { ...from.relics };
+    p.relicOrder = [...from.relicOrder];
+    invalidatePlayerStatCache(p, 'all');
+    markPlayerSynergiesDirty(world, p.slot);
+  }
+}
+
+/** On one machine it is for both. The one who found it goes last: theirs is the banner. */
 export function grantRelic(world: World, player: PlayerEntity, relicId: RelicId): {
   stacks: number;
   activatedSynergies: TagSynergyId[];
 } {
+  if (!RELIC_MAP[relicId]) return { stacks: 0, activatedSynergies: [] };
+  for (const p of sharersOf(world, player)) if (p !== player) giveRelic(world, p, relicId);
+  return giveRelic(world, player, relicId);
+}
+
+function giveRelic(world: World, player: PlayerEntity, relicId: RelicId): {
+  stacks: number;
+  activatedSynergies: TagSynergyId[];
+} {
   const def = RELIC_MAP[relicId];
-  if (!def) {
-    return { stacks: 0, activatedSynergies: [] };
-  }
   const prevSynergyIds = new Set(computeActiveTagSynergies(player.relics).map((s) => s.id));
   const current = getRelicCount(player, relicId);
   const nextStacks = Math.min(def.maxStacks, current + 1);

@@ -31,6 +31,7 @@ import { getPendingDoorRewardLabel } from '../../systems/combatDoorRewards';
 import { buildHudDecisionSnapshot } from '../../systems/decisionHudSnapshot';
 import { isWaveringEchoInReach } from '../../systems/echoWavering';
 import { getActiveArenaBossState } from '../../systems/enemyAI/arenaBossAI';
+import { isLocalCoop } from '../../systems/localCoop';
 import { getPlayerMedkitState } from '../../systems/medkitSystem';
 import { buildDialVoiceHud } from '../../systems/radioDial';
 import {
@@ -519,6 +520,7 @@ export function buildHudSnapshot(
         activeWeapon: p.activeWeapon,
         accentColor: p.appearance.visorColor,
         isLocal: p.slot === world.localSlot,
+        ...(isLocalCoop(world) && p.slot !== world.localSlot ? { ammo: buildHudWeaponAmmo(world, p)[p.activeWeapon] } : {}),
       }),
     ),
     minimap: buildHudMinimapSnapshot(world),

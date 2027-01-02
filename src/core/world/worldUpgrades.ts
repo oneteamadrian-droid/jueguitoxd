@@ -4,7 +4,7 @@ import {
   buildHealerServices,
   CURSED_PACT_POOL,
 } from '../upgrades';
-import type { EnemyEntity, UpgradeOption } from '../types';
+import type { EnemyEntity, PlayerEntity, UpgradeOption } from '../types';
 import type { World } from '../World';
 import { computeRerollCost } from '../../data/balance';
 import { DOOR_REWARD_BALANCE } from '../../data/doorRewards';
@@ -16,6 +16,7 @@ import {
   skipUpgradeForGold as skipRelicDraftForGold,
   type RelicDraftTier,
 } from '../../systems/RelicSystem';
+import { sharersOf } from '../../systems/localCoop';
 import { isUpgradedDoorRelicDraft } from '../../systems/combatDoorRewards';
 import { applyUpgradeOption } from '../../systems/upgradeDescriptors';
 
@@ -146,6 +147,28 @@ export function skipUpgradeForGold(world: World): number {
   return skipRelicDraftForGold(world);
 }
 
+/** What is done to a body is for both; weapons are each one's own, and relics are shared where they are given. */
+const SHARED_EFFECTS: ReadonlySet<string> = new Set(['stage_perk', 'cursed_pact', 'healer_service']);
+
+function shareUpgradeWith(world: World, p: PlayerEntity, option: UpgradeOption): void {
+  if (!option.effect || !SHARED_EFFECTS.has(option.effect.kind)) return;
+  // The numbers reach who is on the ground too, and they stay on the ground.
+  const { hp, trailHp } = p;
+  applyUpgradeOption(world, p, option);
+  if (hp <= 0) Object.assign(p, { hp, trailHp });
+  p.buildSnapshot = computeBuildCombatSnapshot(p, profileOf(world, p));
+}
+
+function raiseWholeArsenal({ stats }: PlayerEntity): void {
+  stats.flickDamage = Math.round(stats.flickDamage * 1.15);
+  stats.shotgunDamage = Math.round(stats.shotgunDamage * 1.15);
+  stats.sniperDamage = Math.round(stats.sniperDamage * 1.15);
+  stats.plasmaDamage = Math.round(stats.plasmaDamage * 1.15);
+  stats.rocketDamage = Math.round(stats.rocketDamage * 1.15);
+  stats.stingerDamage = Math.round(stats.stingerDamage * 1.15);
+  stats.exoticDamageMult = capExoticDamageMult((stats.exoticDamageMult ?? 1) * 1.15);
+}
+
 export function applyUpgradeById(world: World, upgradeId: string): boolean {
   const found = world.upgradeChoices.find((u) => u.id === upgradeId);
   if (!found) return false;
@@ -177,6 +200,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
 
   applyUpgradeOption(world, world.player, found);
   world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));
+  for (const p of sharersOf(world, world.player)) if (p !== world.player) shareUpgradeWith(world, p, found);
   world.appliedUpgrades.push(found.title);
 
   if (found.serviceKey === 'purify_curse' && world.curses > 0) {
@@ -243,15 +267,7 @@ export function applyUpgradeById(world: World, upgradeId: string): boolean {
         world.pendingAdvanceAfterWeaponSwap = true;
       }
     } else {
-      world.player.stats.flickDamage = Math.round(world.player.stats.flickDamage * 1.15);
-      world.player.stats.shotgunDamage = Math.round(world.player.stats.shotgunDamage * 1.15);
-      world.player.stats.sniperDamage = Math.round(world.player.stats.sniperDamage * 1.15);
-      world.player.stats.plasmaDamage = Math.round(world.player.stats.plasmaDamage * 1.15);
-      world.player.stats.rocketDamage = Math.round(world.player.stats.rocketDamage * 1.15);
-      world.player.stats.stingerDamage = Math.round(world.player.stats.stingerDamage * 1.15);
-      world.player.stats.exoticDamageMult = capExoticDamageMult(
-        (world.player.stats.exoticDamageMult ?? 1) * 1.15,
-      );
+      for (const p of sharersOf(world, world.player)) raiseWholeArsenal(p);
       world.appliedUpgrades.push('Maestría de Arsenal (+15%)');
     }
     world.player.buildSnapshot = computeBuildCombatSnapshot(world.player, profileOf(world, world.player));

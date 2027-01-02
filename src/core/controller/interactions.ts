@@ -33,7 +33,8 @@ import {
 import { checkpointCalmRoom } from './controllerSaveActions';
 import { emitHudNow, notify, type ControllerState } from './controllerState';
 import { enterWorldRegionInController } from './controllerWorldRegion';
-import { askLead } from './guestActions';
+import { isLocalCoop } from '../../systems/localCoop';
+import { askLead, tellLeadDecides } from './guestActions';
 
 type Touched = Exclude<WorldRegionInteractResult, { kind: 'none' }>;
 export type RegionActKind = Touched['kind'];
@@ -146,7 +147,10 @@ export function interactWorldRegionInController(ctrl: GameController, state: Con
   const res = interactWorldRegionNearby(ctrl.world, actor);
   if (res.kind === 'none' || ('nodeId' in res && isStoryOwnedNode(ctrl.world, res.nodeId))) return false;
   const act = REGION_ACTS[res.kind] as RegionAct<RegionActKind>;
-  if (act.by === 'lead' && actor.slot !== ctrl.world.localSlot) askLead(ctrl, state, act.asks!(actor.name));
+  if (act.by === 'lead' && actor.slot !== ctrl.world.localSlot) {
+    if (isLocalCoop(ctrl.world)) tellLeadDecides(ctrl.world, actor);
+    else askLead(ctrl, state, act.asks!(actor.name));
+  }
   else act.run(ctrl, state, res, actor);
   if (ctrl.fsm.is('playing')) emitHudNow(ctrl, state);
   return true;
@@ -190,7 +194,9 @@ export function interactAs(ctrl: GameController, state: ControllerState, slot: n
   if (!actor || actor.hp <= 0 || !ctrl.fsm.is('playing') || isWaveringEchoInReach(world, actor) || isEndingHandNeeded(world, actor)) return false;
   const mark = getStoryMarkInReach(world, actor);
   if (mark) {
-    if (!mayAnswerStory(world, mark, slot)) asPlayer(ctrl, state, slot, () => turnDown(ctrl, state, mark, actor.name));
+    if (mayAnswerStory(world, mark, slot)) return false;
+    if (isLocalCoop(world)) tellLeadDecides(world, actor);
+    else asPlayer(ctrl, state, slot, () => turnDown(ctrl, state, mark, actor.name));
     return false;
   }
   const used = asPlayer(ctrl, state, slot, () => ROOM_THINGS.some((thing) => thing.use(ctrl, state, actor)));

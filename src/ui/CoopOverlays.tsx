@@ -1,11 +1,12 @@
 import React from 'react';
 import type { HudSnapshot } from '../core/types';
+import { isOnlineMode } from '../systems/localCoop';
 import { ReconnectBanner } from './ReconnectBanner';
 import { useModalNav } from './useGamepadUi';
 
 /** Squad health list (desktop side column, ultra-compact translucent top strip on mobile) + modal owner banner. */
 export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> = ({ hud, compactMobile = false }) => {
-  if (hud.squad.length <= 1) return null;
+  if (hud.squad.length <= 1 || !isOnlineMode(hud.multiplayerMode)) return null;
   const upgradeOpen = hud.phase === 'upgrade';
   const iOwn = hud.modalOwnerSlot === hud.localPlayerSlot;
   const owner = hud.squad.find((m) => m.slot === hud.modalOwnerSlot);
@@ -152,6 +153,25 @@ export const SquadHud: React.FC<{ hud: HudSnapshot; compactMobile?: boolean }> =
 
       <ReconnectBanner reconnect={hud.netReconnect} />
     </>
+  );
+};
+
+/** The second player on this screen: what they have left, in one line that stays even in a clean fight. */
+export const PartnerChip: React.FC<{ hud: HudSnapshot }> = ({ hud }) => {
+  const partner = hud.multiplayerMode === 'local' ? hud.squad.find((m) => !m.isLocal) : undefined;
+  if (!partner) return null;
+  const low = partner.downed || partner.hp / Math.max(1, partner.maxHp) <= 0.25;
+  return (
+    <div
+      data-testid="partner-chip"
+      aria-label={`Estado de ${partner.name}`}
+      className="pointer-events-none fixed right-3 top-[68px] z-10 flex items-center gap-2 px-2 py-1 bg-[#0e0f11]/75 border border-[#2f2d29] text-[13px] font-mono-tabular text-[#ece3cf] select-none"
+    >
+      <span className="inline-block w-2 h-2 shrink-0" style={{ backgroundColor: partner.accentColor }} />
+      <span>{partner.name}</span>
+      <span className={low ? 'text-[#d9776c]' : ''}>{partner.downed ? 'Caído' : `${partner.hp}/${partner.maxHp}`}</span>
+      {!partner.downed && partner.ammo && <span className="text-[#c9973e]">{partner.ammo.rounds} · {partner.ammo.reserve}</span>}
+    </div>
   );
 };
 

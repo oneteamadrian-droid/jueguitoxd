@@ -68,6 +68,7 @@ import { tickDescent } from './descent';
 import { tickFurnace } from './furnace';
 import { tickFurnaceQueue } from './furnaceQueue';
 import { closeLine } from './lineSoldiers';
+import { doorOpeners, isLocalCoop, LOCAL_GATE_PULL_SEC } from './localCoop';
 import { tickSahriDebt } from './sahriDebt';
 import { tickDeposito } from './depositoBattle';
 import { ensureFallenEchoRunState } from './fallenEchoSystem';
@@ -365,13 +366,16 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
   let activeGate: SectorGateEntityIR | null = null;
   let activeInsideSlots: number[] = [];
   const fleeing = isFlightOn(world, state, sector);
+  const local = isLocalCoop(world);
+  const opener = doorOpeners(world, alive)[0]?.slot ?? world.localSlot;
+  const gateWaitSec = local ? LOCAL_GATE_PULL_SEC : COOP_SECTOR_GATE_COUNTDOWN_SEC;
   if (alive.length > 0 && (fleeing || !(areRegionDoorsHeld(world) || isBrineRunning(world) || isEndingOn(world)))) {
     const entry = fleeing ? findEntryGate(world, sector) : null;
     for (let g = 0; g < sector.gates.length; g++) {
       const gate = sector.gates[g];
       if (gate === entry || !isRegionGateUnlocked(state, gate.lockKey)) continue;
       const slots = alive.filter((p) => pointInRect(p.x, p.y, gate, p.radius * 0.5)).map((p) => p.slot);
-      if (slots.length > 0 && slots.length * 2 >= alive.length) {
+      if (local ? slots.includes(opener) : slots.length > 0 && slots.length * 2 >= alive.length) {
         activeGate = gate;
         activeInsideSlots = slots;
         break;
@@ -387,13 +391,13 @@ export function updateWorldRegionRuntime(world: World, dt: number): WorldRegionS
       return { active: true, transitionedToSectorId: activeGate.targetSectorId, transitionedGateEdge: gateEdge, encounterTriggeredZoneId, encounterClearedZoneId, checkpointNeeded: true };
     }
     const prev = state.gateTransition;
-    const remaining = prev && prev.gateId === activeGate.id ? Math.max(0, prev.countdownSec - dt) : COOP_SECTOR_GATE_COUNTDOWN_SEC;
+    const remaining = prev && prev.gateId === activeGate.id ? Math.max(0, prev.countdownSec - dt) : gateWaitSec;
     state.gateTransition = {
       gateId: activeGate.id,
       targetSectorId: activeGate.targetSectorId,
       targetSpawnId: activeGate.targetSpawnId,
       countdownSec: +remaining.toFixed(3),
-      maxCountdownSec: COOP_SECTOR_GATE_COUNTDOWN_SEC,
+      maxCountdownSec: gateWaitSec,
       insideSlots: activeInsideSlots,
       aliveCount: alive.length,
     };

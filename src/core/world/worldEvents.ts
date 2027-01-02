@@ -4,7 +4,7 @@ import { RPG_ATTRIBUTE_META, RPG_FACTION_META, RPG_XP_REWARDS, type RpgFactionId
 import { SeededRng } from '../../engine/SeededRng';
 import { invalidatePlayerStatCache } from '../combat/playerStatCache';
 import { createEnemy } from '../../entities/Enemy';
-import { grantRelic } from '../../systems/RelicSystem';
+import { grantRelic, shareRelicsOf } from '../../systems/RelicSystem';
 import { countCommonRelicStacks, transmuteThreeCommonsIntoRare } from '../../systems/relicExpandedHooks';
 import { recordCodexDiscovery } from '../codex';
 import { adjustFactionReputation, syncRpgBonusesToPlayer } from '../rpg/rpgCharacter';
@@ -12,7 +12,8 @@ import { awardWorldRpgXp } from '../rpg/rpgEncounterDirector';
 import { evolveWeaponItem } from '../rpg/rpgItemization';
 import { updateCachedRpgProfile } from '../rpg/rpgPersistence';
 import { isRoomPacified } from '../../systems/corpseRising';
-import type { UpgradeOption } from '../types';
+import { sharersOf } from '../../systems/localCoop';
+import type { PlayerEntity, UpgradeOption } from '../types';
 import type { World } from '../World';
 import { getBiomeForkChoices } from './runMap';
 import { findSafeArenaPosition } from './worldGeometry';
@@ -38,10 +39,8 @@ export function canSelectNarrativeChoice(world: World, choice: NarrativeChoiceDe
   return { allowed: true };
 }
 
-export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
-  const p = world.player;
-  const eff = choice.effect;
-
+/** What an event does to a body and to its numbers. */
+function applyNarrativeBody(p: PlayerEntity, eff: NarrativeChoiceDef['effect']): void {
   if (eff.maxHpDelta) {
     p.stats.maxHp = Math.max(2, p.stats.maxHp + eff.maxHpDelta);
     p.maxHp = p.stats.maxHp;
@@ -51,12 +50,6 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
   if (eff.hpDelta) {
     p.hp = Math.max(1, Math.min(p.maxHp, p.hp + eff.hpDelta));
     p.trailHp = Math.max(p.hp, p.trailHp);
-  }
-  if (eff.goldDelta) {
-    world.gold += eff.goldDelta;
-  }
-  if (eff.curseDelta) {
-    world.curses += eff.curseDelta;
   }
   if (eff.maxManaDelta) {
     p.stats.maxMana += eff.maxManaDelta;
@@ -74,7 +67,6 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
     p.stats.exoticCooldownMult = Math.max(0.55, +((p.stats.exoticCooldownMult ?? 1) * mult).toFixed(3));
   }
   if (eff.upgradeActiveWeapon) {
-    p.weaponLevels[p.activeWeapon] = (p.weaponLevels[p.activeWeapon] ?? 0) + 1;
     p.stats.flickDamage = Math.round(p.stats.flickDamage * 1.15);
     p.stats.shotgunDamage = Math.round(p.stats.shotgunDamage * 1.15);
     p.stats.sniperDamage = Math.round(p.stats.sniperDamage * 1.15);
@@ -83,6 +75,25 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
     p.stats.stingerDamage = Math.round(p.stats.stingerDamage * 1.15);
     p.stats.exoticDamageMult = +((p.stats.exoticDamageMult ?? 1) * 1.15).toFixed(3);
   }
+}
+
+export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): void {
+  const p = world.player;
+  const eff = choice.effect;
+
+  for (const one of sharersOf(world, p)) {
+    // The numbers reach who is on the ground too, and they stay on the ground.
+    const { hp, trailHp } = one;
+    applyNarrativeBody(one, eff);
+    if (one !== p && hp <= 0) Object.assign(one, { hp, trailHp });
+  }
+  if (eff.goldDelta) {
+    world.gold += eff.goldDelta;
+  }
+  if (eff.curseDelta) {
+    world.curses += eff.curseDelta;
+  }
+  if (eff.upgradeActiveWeapon) p.weaponLevels[p.activeWeapon] = (p.weaponLevels[p.activeWeapon] ?? 0) + 1;
   if (eff.evolveActiveWeapon) {
     const evolved = evolveWeaponItem(p, p.activeWeapon, profileOf(world, p));
     if (evolved) {
@@ -107,6 +118,7 @@ export function applyNarrativeChoice(world: World, choice: NarrativeChoiceDef): 
       removed = true;
       break;
     }
+    if (removed) shareRelicsOf(world, p);
     world.gold += removed ? eff.sacrificeCommonForGold : Math.round(eff.sacrificeCommonForGold * 0.45);
   }
   if (eff.grantRelicRarity) {
@@ -236,6 +248,7 @@ export function transmuteCommonRelicsInSanctuary(world: World): boolean {
   if (!world.room.isBonusRoom) return false;
   if (countCommonRelicStacks(world.player) < 3) return false;
   const reward = transmuteThreeCommonsIntoRare(world, world.player, (w, p, id) => {
+    shareRelicsOf(w, p);
     grantRelic(w, p, id);
   });
   if (!reward) return false;

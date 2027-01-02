@@ -25,7 +25,9 @@ import type { HudSnapshot, NetFxEvent, NetWorldSnapshot, RoomLayout } from '../t
 import { GamepadAdapter } from '../../engine/GamepadAdapter';
 import type { MultiplayerLobbyState } from '../../engine/MultiplayerClient';
 import { ClientPredictor } from '../../engine/net/netPrediction';
+import type { LocalPadInput } from '../../engine/LocalPadInput';
 import type { RemoteInput } from '../../engine/RemoteInput';
+import { frameLocalPair, isLocalCoop } from '../../systems/localCoop';
 import type { LeadMatter } from '../../data/guestLines';
 import type { Earning } from '../rpg/earnings';
 import type { Hearing } from './actorFeedback';
@@ -73,6 +75,16 @@ export interface ControllerState {
   readonly lobbyListeners: Set<(s: MultiplayerLobbyState) => void>;
   readonly noticeListeners: Set<(n: MpNotice) => void>;
   readonly remoteInputs: Map<number, RemoteInput>;
+
+  // ---- two on this machine (`localCoop.ts`) ----
+  readonly localInputs: Map<number, LocalPadInput>;
+  partnerPad: GamepadAdapter;
+  /** The pad of each one. Null for player 1 is the keyboard; null for the second, that there is nobody. */
+  slot0PadIndex: number | null;
+  slot1PadIndex: number | null;
+  padLost: 'J1' | 'J2' | null;
+
+  // ---- co-op, continued ----
   readonly fxBuffer: NetFxEvent[];
   lastInProgress: boolean;
   netTick: number;
@@ -131,6 +143,11 @@ export function createControllerState(
     lobbyListeners: new Set<(s: MultiplayerLobbyState) => void>(),
     noticeListeners: new Set<(n: MpNotice) => void>(),
     remoteInputs: new Map<number, RemoteInput>(),
+    localInputs: new Map<number, LocalPadInput>(),
+    partnerPad: new GamepadAdapter({ padIndex: -1 }),
+    slot0PadIndex: null,
+    slot1PadIndex: null,
+    padLost: null,
     fxBuffer: [],
     lastInProgress: false,
     netTick: 0,
@@ -165,9 +182,11 @@ export function blurActiveElement(): void {
 export function snapCameraToLocal(ctrl: GameController): void {
   const me = ctrl.world.getLocalPlayer();
   const { width, height } = ctrl.renderer.getViewportMetrics();
-  const targetZoom = ctrl.camera.computeTargetZoom(width, height, ctrl.world.room.isBossRoom);
-  ctrl.camera.setZoom(targetZoom);
-  ctrl.camera.snapToClamped(me.x, me.y, ctrl.world.room.width, ctrl.world.room.height, width, height);
+  const ownZoom = ctrl.camera.computeTargetZoom(width, height, ctrl.world.room.isBossRoom);
+  const pair = frameLocalPair(ctrl.world, { width, height }, ownZoom);
+  const at = pair ?? me;
+  ctrl.camera.setZoom(pair?.maxZoom ?? ownZoom);
+  ctrl.camera.snapToClamped(at.x, at.y, ctrl.world.room.width, ctrl.world.room.height, width, height);
 }
 
 /** What one hand says, and nobody else has to read. The rest of the notices travel on their own. */
@@ -228,7 +247,7 @@ export function buildHudKey(snap: HudSnapshot): string {
   const medKey = snap.medkits
     ? `${snap.medkits.charges}/${snap.medkits.maxCharges}:${snap.medkits.channeling ? Math.round(snap.medkits.channelPct * 12) : 0}`
     : 'nm';
-  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Object.values(snap.weaponAmmo).map((a) => `${a.rounds}/${a.reserve}`).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${hubKey}|${stageKey}|${decKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.masterVolume}|${snap.musicVolume}|${snap.sfxVolume}|${snap.shakeScale}|${snap.hitstopScale}|${snap.lowQualityLighting ? 1 : 0}|${snap.bloomQuality}|${snap.graphicsQuality}|${snap.difficultyMode ?? 'asedio'}|${medKey}|${snap.somaticFear?.state ?? 'calm'}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}`).join(',')}|${netKey}|${act1Key}|${snap.contextLost ? 1 : 0}|${renKey}`;
+  return `${snap.phase}|${snap.upgradeMode}|${snap.pendingWeaponOffer ?? 'none'}|${snap.aestheticMode}|${snap.activeAesthetic}|${appKey}|${snap.hp}|${Math.ceil(snap.trailHp)}|${snap.mana}|${snap.lowManaFlash}|${Math.round(snap.dashReadyPct * 20)}|${Math.round(snap.meleeReadyPct * 12)}|${Math.round(snap.abilityReadyPct * 12)}|${snap.hyperReflexActive}|${snap.activeWeapon}|${snap.unlockedWeapons.join(',')}|${Object.values(snap.weaponLevels).join(',')}|${Object.values(snap.weaponAmmo).map((a) => `${a.rounds}/${a.reserve}`).join(',')}|${Math.round(snap.weaponCooldownPct * 12)}|${Math.round((snap.weaponChargePct ?? 0) * 20)}|${snap.activeSynergies.length}|${relicKey}|${rpgKey}|${routeKey}|${hubKey}|${stageKey}|${decKey}|${snap.playerFrozen}|${snap.playerPoisoned}|${snap.nearBonusAltar}|${snap.nearGashapon}|${snap.gashaponUsesLeft}|${snap.nearChallengeObelisk}|${snap.challengeState}:${snap.challengeWave}|${snap.nearNpc ?? 'none'}:${snap.npcUsesLeft}|${snap.nearWeaponDrop ?? 'none'}|${snap.gashaponMessage}|${snap.pet?.kind ?? 'none'}|${snap.score}|${snap.gold}|${snap.curses}|${snap.rerollCost}|${snap.combo.toFixed(1)}|${snap.roomNumber}|${snap.isBonusRoom}|${snap.enemiesRemaining}|${snap.roomCleared}|${snap.trackingLocked}|${snap.avgReactionMs}|${snap.muted}|${snap.musicMuted}|${snap.masterVolume}|${snap.musicVolume}|${snap.sfxVolume}|${snap.shakeScale}|${snap.hitstopScale}|${snap.lowQualityLighting ? 1 : 0}|${snap.bloomQuality}|${snap.graphicsQuality}|${snap.difficultyMode ?? 'asedio'}|${medKey}|${snap.somaticFear?.state ?? 'calm'}|${bossKey}|${mutatorKey}|${px},${py}|${snap.minimap.hazards.length}|${snap.modalOwnerSlot}:${snap.modalSecondsLeft}|${snap.squad.map((m) => `${m.hp}${m.downed ? 'd' : ''}${Math.round(m.reviveProgress * 8)}${m.ammo ? `a${m.ammo.rounds}/${m.ammo.reserve}` : ''}`).join(',')}:${snap.multiplayerMode}:${snap.padLost ?? ''}|${netKey}|${act1Key}|${snap.contextLost ? 1 : 0}|${renKey}`;
 }
 
 export interface ControllerSnapshotHost {
@@ -254,13 +273,14 @@ export function emitHudNow(ctrl: ControllerSnapshotHost, state: ControllerState)
 /** Records a finished run in the persistent profile and announces new personal records. */
 export function recordFinishedRun(ctrl: GameController, state: ControllerState): void {
   const w = ctrl.world;
-  const key = !ctrl.isMultiplayerRun() && w.seed === dailySeed() ? dailyKey() : null;
+  const coop = ctrl.isMultiplayerRun() || isLocalCoop(w);
+  const key = !coop && w.seed === dailySeed() ? dailyKey() : null;
   const { profile, records } = applyRun(state.profile, {
     stage: w.room.floorNumber,
     roomInStage: w.room.roomInStage,
     kills: state.session.runKills,
     seconds: state.session.runSeconds,
-    coop: ctrl.isMultiplayerRun(),
+    coop,
     score: w.score,
     dailyKey: key,
   });
