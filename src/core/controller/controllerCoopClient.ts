@@ -451,15 +451,16 @@ function evaluateLocalShotFxGate(
   return { allowed: true, interval, recoverySlowSec };
 }
 
-/**
- * Captures the guest's local 60 Hz input command (including real world cursor coordinates),
- * runs client-side locomotion prediction, plays gated local dash/shot feedback, and transmits the command.
- */
+/** What a guest sends while nobody moves. */
 const STILL: Partial<PlayerInputCommand> = {
   moveX: 0, moveY: 0, hasExplicitAim: false, hasAimWorld: false, primaryHeld: false, primaryJustPressed: false, secondaryHeld: false, dashPressed: false,
   meleePressed: false, abilityPressed: false, classSkillPressed: false, reloadPressed: false, interactHeld: false, medkitHeld: false,
 };
 
+/**
+ * Captures the guest's local 60 Hz input command (including real world cursor coordinates),
+ * runs client-side locomotion prediction, plays gated local dash/shot feedback, and transmits the command.
+ */
 export function sendCoopClientInput(ctrl: GameController, state: ControllerState, dt: number): void {
   const w = ctrl.world;
   const me = w.getLocalPlayer();

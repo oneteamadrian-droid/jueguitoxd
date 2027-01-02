@@ -85,7 +85,7 @@ function thingsOf(world: World, sector: WorldSectorIR): readonly Taken[] {
     const machine = planRoomMachine(regionId, sector);
     const at = (p: Vec2 | null, r: number): Taken[] => (p ? [{ x: p.x, y: p.y, r }] : []);
     all = [
-      ...sector.interactables.map((n) => ({ x: n.x, y: n.y, r: BESIDE_PX })), 
+      ...sector.interactables.map((n) => ({ x: n.x, y: n.y, r: BESIDE_PX })),
       ...at(machine?.lever ?? null, BESIDE_PX), ...at(machine?.at ?? null, BESIDE_PX), ...at(machine && { x: machine.at.x, y: machine.at.y - HANGS_PX }, MACHINE_PX),
       ...at(planTrailSpot(regionId, sector), BESIDE_PX), ...at(planRoutePiece(sector), BESIDE_PX), ...at(planVoiceSpot(sector), BESIDE_PX),
     ];
@@ -170,12 +170,12 @@ export function requestStage(world: World, req: StageRequest): boolean {
 
 /** A fight that is ending: the last body falls first. */
 const OFFER_SEC = 2.5;
-const offers = new WeakMap<World, { readonly req: StageRequest; readonly unseen: () => void; left: number }>();
+const offers = new WeakMap<World, { readonly req: StageRequest; readonly unseen: () => void; readonly room: string; left: number }>();
 
 /** The end of a boss. It is seen as soon as the room is quiet, and if that does not come in time it is heard. */
 export function offerStage(world: World, req: StageRequest, unseen: () => void): void {
   if (!hosts.has(world) || world.netRole === 'client') unseen();
-  else if (!requestStage(world, req)) offers.set(world, { req, unseen, left: OFFER_SEC });
+  else if (!requestStage(world, req)) offers.set(world, { req, unseen, room: roomOf(world), left: OFFER_SEC });
 }
 
 // ------------------------------------------------------------------ the places, before and after
@@ -270,8 +270,8 @@ export function finishStage(world: World, at: StagePlace): void {
 export function watchStage(world: World, dt: number): void {
   const offer = offers.get(world);
   if (offer) {
-    const seen = requestStage(world, offer.req);
-    offer.left -= dt;
+    offer.left = offer.room === roomOf(world) ? offer.left - dt : 0;
+    const seen = offer.left > 0 && requestStage(world, offer.req);
     if (seen || offer.left <= 0) offers.delete(world);
     if (!seen && offer.left <= 0) offer.unseen();
   }
