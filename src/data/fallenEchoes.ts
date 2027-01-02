@@ -12,6 +12,8 @@ export const ECHO_ROOM_KINDS: readonly RoomClimaxKind[] = ['squad', 'rescue', 's
 
 /** In Act 4 Nadir is always where you left her. */
 export const NADIR_LAST_POST = { regionId: 'cenizasAct4', zoneId: 'cz_l6_deposito_front' } as const;
+/** In the last act there is one place for whoever swore something. */
+export const OATH_ROOM = { regionId: 'tronoAct5', zoneId: 'tr_l2_salon_armies' } as const;
 
 /**
  * Nadir does not leave her post. First a shot that goes past, always: it is her way of saying where she is. Then two

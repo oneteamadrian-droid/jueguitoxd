@@ -9,22 +9,29 @@ import { ensureAct4StoryState } from '../../systems/act4StorySystem';
 import { DEPOSITO_ASSAULTS, FALSE_VOICE_ROOM } from '../../data/deposito';
 import { TwoMachines } from '../coopRig/twoMachines.testkit';
 import { hasStoryFact, recordStoryFact, type StoryFactId } from '../narrative/storyFacts';
-import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest } from '../save/worldSaveStore';
+import { createDefaultWorldSaveV2, getNarrativeMemory, resetWorldSaveV2CacheForTest, updateNarrativeMemory } from '../save/worldSaveStore';
 import type { Vec2 } from '../types';
+import type { World } from '../World';
+import type { CampaignActId } from '../../data/campaignActs';
 import type { ControllerState } from './controllerState';
 import { enterWorldRegionInController } from './controllerWorldRegion';
 
 const ROADS: readonly StoryFactId[] = ['inter.diques.done', 'inter.cal.done', 'inter.pozo.done'];
-const open = async (seed: string, room: string, ...facts: StoryFactId[]): Promise<TwoMachines> => {
-  const rig = await TwoMachines.open(seed, {
-    host: (m) => { resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100)); for (const f of [...ROADS, ...facts]) recordStoryFact(m.ctrl.world, f); },
-  });
+const launch = async (seed: string, actId: CampaignActId, before: (world: World) => void): Promise<TwoMachines> => {
+  const rig = await TwoMachines.open(seed, { host: (m) => { resetWorldSaveV2CacheForTest(createDefaultWorldSaveV2(100)); before(m.ctrl.world); } });
   rig.tap('host', 'Escape');
-  rig.host.ctrl.launchExpeditionFromHub('act_4_ashes');
+  rig.host.ctrl.launchExpeditionFromHub(actId);
   rig.steps(6);
+  return rig;
+};
+const enter = (rig: TwoMachines, regionId: string, room: string): void => {
+  enterWorldRegionInController(rig.host.ctrl, (rig.host.ctrl as unknown as { state: ControllerState }).state, regionId, room);
+  rig.steps(6);
+};
+const open = async (seed: string, room: string, ...facts: StoryFactId[]): Promise<TwoMachines> => {
+  const rig = await launch(seed, 'act_4_ashes', (world) => { for (const f of [...ROADS, ...facts]) recordStoryFact(world, f); });
   ensureAct4StoryState(rig.host.ctrl.world).warningDecisions.fake_kael_voice = 'believe';
-  enterWorldRegionInController(rig.host.ctrl, (rig.host.ctrl as unknown as { state: ControllerState }).state, 'cenizasAct4', room);
-  rig.steps(6);
+  enter(rig, 'cenizasAct4', room);
   return rig;
 };
 const put = (rig: TwoMachines, slot: number, at: Vec2): void => {
@@ -113,6 +120,46 @@ test('Two people among the nine: the guest holds him up, and sees the lantern th
     const seen = guestSees(rig);
     assert.deepEqual(seen.companions, []);
     assert.ok(seen.props.some((p) => p.kind === 'lantern'));
+  } finally {
+    await rig.close();
+  }
+});
+
+test('Two people before the same echo: he calls one and then the other by their name, and the guest can let him rest', async () => {
+  const rig = await launch('LISTA', 'act_2_crucible', (world) => {
+    for (const f of ROADS) recordStoryFact(world, f);
+    updateNarrativeMemory({ fallenAllies: ['anhel'] });
+  });
+  try {
+    const { world } = rig.host.ctrl;
+    world.runtime.fallenEcho!.targetEligibleRoom = 0;
+    enter(rig, 'crucible_region_1', 'ruined_courtyard');
+    const echo = () => world.enemies.find((e) => e.fallenEchoAllyId === 'anhel' && !e.dying);
+    const safe = (): void => { for (const p of world.players) { p.hp = p.maxHp; p.invulnTimer = 1; } };
+    wait(rig, 6, safe, () => Boolean(echo()));
+    const him = echo()!;
+    getActiveWorldRegion(world)!.state.activeEncounterWaves = null;
+    const called = new Set<string>();
+    const seen = new Set<string>();
+    wait(rig, 14, () => {
+      safe();
+      world.enemies = world.enemies.filter((e) => e.fallenEchoAllyId);
+      put(rig, 0, { x: him.x + 150, y: him.y });
+      put(rig, 1, { x: him.x - 150, y: him.y });
+      for (const c of world.runtime.fallenEcho!.pendingCharges) called.add(c.name!);
+      for (const name of rig.guest((m) => (m.ctrl.world.runtime.fallenEcho?.pendingCharges ?? []).map((c) => c.name ?? ''))) seen.add(name);
+    }, () => seen.has('Ana') && seen.has('Leo'));
+    for (const name of ['Sivane', 'Efrén', 'Ana', 'Leo']) assert.ok(called.has(name) && seen.has(name), `${name} is on both screens`);
+    assert.equal(rig.guest((m) => m.ctrl.world.enemies.find((e) => e.fallenEchoAllyId)?.fallenEchoAllyId), 'anhel');
+    world.damageEnemy(him, 1e6, 1, 0, false);
+    for (const p of world.players) p.invulnTimer = 30;
+    put(rig, 0, { x: him.x + 400, y: him.y });
+    put(rig, 1, { x: him.x + 40, y: him.y });
+    rig.steps(4);
+    rig.hold('guest', 'KeyE', 90);
+    assert.deepEqual(getNarrativeMemory().restedNames, ['anhel']);
+    rig.steps(8);
+    assert.equal(rig.guest((m) => m.ctrl.world.enemies.some((e) => e.fallenEchoAllyId)), false);
   } finally {
     await rig.close();
   }

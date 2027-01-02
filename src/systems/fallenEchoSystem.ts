@@ -24,8 +24,9 @@ import type { EnemyArchetype, EnemyEntity, Vec2 } from '../core/types';
 import { getWorldRegionById } from '../core/worldRegion/ldtkLoader';
 import type { EncounterZoneEntityIR, WorldRegionRuntimeState, WorldSectorIR } from '../core/worldRegion/worldRegionTypes';
 import { clampEntityToArena, resolveCircleVsRect, type World } from '../core/World';
-import { ECHO_REGION_IDS, ECHO_ROOM_KINDS, NADIR_LAST_POST } from '../data/fallenEchoes';
+import { ECHO_REGION_IDS, ECHO_ROOM_KINDS, NADIR_LAST_POST, OATH_ROOM } from '../data/fallenEchoes';
 import { DEPOSITO_TOWER } from '../data/deposito';
+import { isDescentRoom } from '../data/descent';
 import { FALLEN_ECHO_NAMES, isFallenAllyId, type FallenAllyId } from '../data/squadAllies';
 import { ELEMENTAL_LIGHT_HEX } from '../data/visualPalette';
 import { SeededRng } from '../engine/SeededRng';
@@ -33,6 +34,7 @@ import { createEnemy } from '../entities/Enemy';
 import { findPlannedClimax } from './climaxPlan';
 import { closeListLight, followListLight, pickNadirPost } from './companionEchoes';
 import { cutCorpsesInBlast } from './corpseRising';
+import { isDepositoPending } from './depositoBattle';
 import { getEchoNameId, isEchoWavering } from './echoWavering';
 import { ensureSafeSpawnClearance } from './encounterDirector';
 import { isWholeRoomZone } from './regionRoomFight';
@@ -176,6 +178,8 @@ export function isFallenEchoEligibleRoom(world: World): boolean {
   if (world.netRole === 'client') return false;
   if (world.room.isBossRoom || world.room.isBonusRoom) return false;
   if (world.runtime.cityHub || world.runtime.campaignCtx?.isHubMode) return false;
+  // The room that is built before a connected map opens is never seen: whoever came back in it would be wasted.
+  if (world.runtime.campaignCtx?.isOnMap) return false;
   const diff = resolveWorldDifficultyContext(world);
   return diff.actOrder >= 2 || diff.stageIndex >= 3;
 }
@@ -217,7 +221,7 @@ const towerPlace = (sector: WorldSectorIR): Vec2 => ({ x: DEPOSITO_TOWER[0] * se
 
 /** An ordinary fight of these maps: the room is not already about somebody else, and nobody has to run from it. */
 function isEchoZone(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR): boolean {
-  return isWholeRoomZone(world, state.regionId, sector, zone) && ECHO_ROOM_KINDS.includes(findPlannedClimax(state.regionId, state.layoutSeed, zone.zoneId)?.kind ?? 'squad');
+  return !isDescentRoom(sector.id) && isWholeRoomZone(world, state.regionId, sector, zone) && ECHO_ROOM_KINDS.includes(findPlannedClimax(state.regionId, state.layoutSeed, zone.zoneId)?.kind ?? 'squad');
 }
 
 /** Nobody else is going to be fought on the way: if it has to be somewhere, it is here. */
@@ -226,18 +230,22 @@ function isLastEchoZone(world: World, state: WorldRegionRuntimeState, zone: Enco
     z.zoneId !== zone.zoneId && !state.triggeredZoneIds.includes(z.zoneId) && !state.clearedZoneIds.includes(z.zoneId) && isEchoZone(world, sector, state, z)));
 }
 
-/** Called once the fight of a room has started and everybody else is already on the floor. */
-export function returnEchoToRoom(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR, storage?: RunSaveStorageLike | null): EnemyEntity | null {
+/**
+ * Called once the fight of a room has started and everybody else is already on the floor. Where the fight has its own
+ * clock (`depositoBattle.ts`), Nadir waits for the assault in which she fell, and the battle says when that is.
+ */
+export function returnEchoToRoom(world: World, sector: WorldSectorIR, state: WorldRegionRuntimeState, zone: EncounterZoneEntityIR, isHerMinute = false, storage?: RunSaveStorageLike | null): EnemyEntity | null {
   if (world.netRole === 'client' || !ECHO_REGION_IDS.includes(state.regionId)) return null;
   const run = ensureFallenEchoRunState(world, storage);
   const { restedNames } = getNarrativeMemory(storage);
   const allyId = run.spawnedAllyId ?? selectFallenEchoAlly(world.seed, { fallenAllies: run.fallenAtRunStart, restedNames });
   if (!allyId || run.isSettled || restedNames.includes(allyId)) return null;
   const isAtHerPost = allyId === 'nadir' && state.regionId === NADIR_LAST_POST.regionId;
+  if (isHerMinute ? !isAtHerPost : isAtHerPost && isDepositoPending(world)) return null;
   if (run.spawnedThisRun) {
     if (run.zoneId !== zone.zoneId) return null;
-  } else if (isAtHerPost) {
-    if (zone.zoneId !== NADIR_LAST_POST.zoneId) return null;
+  } else if (isAtHerPost || state.regionId === OATH_ROOM.regionId) {
+    if (zone.zoneId !== (isAtHerPost ? NADIR_LAST_POST : OATH_ROOM).zoneId) return null;
   } else {
     if (!isEchoZone(world, sector, state, zone)) return null;
     const roomIndex = run.eligibleRoomsSeen;
